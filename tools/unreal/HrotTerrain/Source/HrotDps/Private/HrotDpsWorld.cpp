@@ -2276,7 +2276,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	E.Person.Speed = In.Speed;
 	In.LastGait = E.LastGait;
 	{   // U-76: how fast HROT turns him (the drawn pose's heading), smoothed over ~0.25 s - the turn-on-the-spot clips are looped while he turns
-		const double Yaw = HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
+		// U-104: the DRAWN heading (Place turns him at most MaxPersonTurnDegPerSec toward HROT's) - the turn clips play while he visibly turns
+		const double Yaw = A ? A->GetActorRotation().Yaw : HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
 		if (E.LastYawDeg < 1e8 && Dt > 1e-4)
 		{
 			const float Raw = float(FMath::FindDeltaAngleDegrees(E.LastYawDeg, Yaw) / Dt);
@@ -4793,7 +4794,7 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	// parent - the US soldier's leader (SkeletalMesh_0) hangs under a component that carries his 90 cm origin height; its own relative missed it
 	const FTransform Rel = Body->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
 	const FVector Sc = A->GetActorScale3D().GetAbs();
-	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
+	FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();   // (U-104: eased onto HROT's heading at the end of an exit)
 	FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
 	// U-99 (live 2027-01-01, lc-showcase-car-theft: the thief's "animation played but DID NOT MOVE himself in the car ... on the exit fully INSIDE
 	// THE CAR"): the boarding clips carry the walk into / out of the seat on the ROOT bone (measured: 178 cm across the door); the crowd bodies'
@@ -4831,6 +4832,10 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 			const FVector Hrot = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetLocation();
 			ActorP.X = FMath::Lerp(ActorP.X, Hrot.X, double(Ease));
 			ActorP.Y = FMath::Lerp(ActorP.Y, Hrot.Y, double(Ease));
+			// and his heading onto HROT's (the facing he keeps once the clip ends - no turn snap after it)
+			FQuat HrotQ = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetRotation();
+			if (E.MeshYaw != 0) HrotQ = HrotQ * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			ActorQ = FQuat::Slerp(ActorQ, HrotQ, Ease);
 		}
 	}
 	const FTransform To(ActorQ, ActorP, S);
@@ -4969,6 +4974,23 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			T.SetRotation(FRotator(E.SwimPitch, Yaw, 0).Quaternion() * FRotator(0, Yaw, 0).Quaternion().Inverse() * T.GetRotation());
 		}
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
+		// U-104 (user 2027-01-02: police getting out "finishing their animation as standing, facing from the cruiser, then pausing for a short while, and
+		// then suddenly turning very fast, almost like teleported, 180 degrees ... should be smooth, interpolated"): a person on foot is TURNED toward
+		// HROT's heading at most MaxPersonTurnDegPerSec from where his body faces now (continuous from the exit clip) - a jump becomes a short turn,
+		// which the turn clips step through (ApplyPerson measures the DRAWN turn)
+		if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && E.Person.CarryRole == 0 && E.AboardVehicleId == 0 && !E.bFirstPlace)
+		{
+			const double Dt = FMath::Clamp(Real - E.LastTurnPlaceReal, 0.0, 0.2);
+			const double From = A->GetActorRotation().Yaw, Want = T.GetRotation().Rotator().Yaw;
+			const double D = FMath::FindDeltaAngleDegrees(From, Want), Step = MaxPersonTurnDegPerSec * Dt;
+			if (FMath::Abs(D) > Step && Dt > 0)
+			{
+				FRotator R = T.GetRotation().Rotator(); R.Yaw = From + FMath::Sign(D) * Step;
+				T.SetRotation(R.Quaternion());
+				if (LabState == 1 && Real - E.LastTurnLogReal > 0.1) { E.LastTurnLogReal = Real; UE_LOG(LogHrotDpsWorld, Display, TEXT("lab turn: %s drawn %.0f, HROT %.0f (%.0f to go)"), *E.Name, R.Yaw, Want, D - FMath::Sign(D) * Step); }
+			}
+		}
+		E.bFirstPlace = false; E.LastTurnPlaceReal = Real;
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
 		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)

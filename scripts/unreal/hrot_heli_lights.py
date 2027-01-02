@@ -39,7 +39,12 @@ JOBS = {
         lights=heli(-250, 129, 171, (-460, 0, 334), (250, 0, 44), (400, 0, 44), (-150, 0, 203))),
     # U-104 (live 2027-01-02: "the firetruck is coming to the fire without beacons" - HROT had its Beacon group on, mask 0x10): two blue flashing
     # lenses on the cab roof's front corners, placed from the body's bounds ("auto"); the truck's own head / tail / brake lights are kept
-    "/Game/Hrot/Vehicles/DA_Truck_FireUral.DA_Truck_FireUral": dict(lights="auto_roof_beacons", keep_lights=True),
+    # the user (2027-01-02, the lab picture): "the fire truck actually has the beacons behind the crew compartment on the roof. The blue beacons, one
+    # on each side" - measured on the kit's doors (front x 103..179, rear x 1..77, tops z 244; y +-90): the crew cab's roof ends at x ~0, z ~255; the
+    # model's own dark-blue beacon domes sit ~35 cm ahead of that (the lab picture) - the lit lenses go ON them
+    "/Game/Hrot/Vehicles/DA_Truck_FireUral.DA_Truck_FireUral": dict(lights=[
+        dict(kind="Beacon", at=(30, -80, 255), c=BLUE, lens=14, cd=120, r=300, hz=1.5, ph=0.0),
+        dict(kind="Beacon", at=(30, 80, 255), c=BLUE, lens=14, cd=120, r=300, hz=1.5, ph=0.5)], keep_lights=True),
 }
 
 def auto_roof_beacons(kit):

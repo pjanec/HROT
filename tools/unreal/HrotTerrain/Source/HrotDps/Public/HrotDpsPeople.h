@@ -134,7 +134,10 @@ namespace HrotDpsPeople
 	// U-76 (user 2026-12-30: the Mixamo "turn - weapon aimed" set, standing / crouching / prone x left / right): in-place step loops of ~1 s (measured:
 	// the pelvis keeps its heading - HROT does the turning); shown while he stands still and turns faster than TurnOnDegPerSec (off under
 	// TurnOffDegPerSec), one cycle per TurnClipDegPerSec
-	inline constexpr float TurnOnDegPerSec = 30.f, TurnOffDegPerSec = 12.f, TurnClipDegPerSec = 90.f;
+	// U-104 (user 2027-01-02: "the soldiers with rifle, when prone or when crouched ... are still not using the turning left-right animations ... driven
+	// just by yaw"): measured in the lab - at 20 deg/s no stance stepped (the clips started only above 30), at 60 the crouch and prone turns played.
+	// HROT's turns while aiming are slower - the clips now start at 12 deg/s (stop below 6), played at >= 0.6x
+	inline constexpr float TurnOnDegPerSec = 12.f, TurnOffDegPerSec = 6.f, TurnClipDegPerSec = 90.f;
 	inline constexpr float CarriedForwardCm = 20.f;   // the carried man's root ahead of his carrier's - U-98 (user, live twice: "the patient is still too far from his hands", "~1 meter way too far"): the lab's pelvis gap 91 cm at 80, 20 cm at 20, 45 cm (behind) at 0
 	inline constexpr float CarriedLoopEnd = 0.9f, CarriedLayDownEnd = 7.5f;
 	// U-75 b (user 2026-12-30: the Mixamo "Tender Placement" pair, carrier + carried, 9.27 s, one take): played from PlaceFrom (the walk-in before

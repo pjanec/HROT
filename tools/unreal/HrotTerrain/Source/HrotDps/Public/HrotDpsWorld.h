@@ -438,6 +438,7 @@ private:
 		int64 MunitionType = 0;
 		// U-104 E: HROT's Appearance (DPS_Appearance): 0 unknown, 1 male, 2 female - the body is chosen by it
 		uint8 Sex = 0; bool bHasAppearance = false; uint8 Redressed = 0;
+		bool bFirstPlace = true; double LastTurnPlaceReal = 0, LastTurnLogReal = 0;   // U-104: the drawn turn's limiter (Place)
 		bool bStanding = false, bStandingDecided = false; double FirstSeenReal = -1.0;   // a weapon system with a standing kit, no vehicle near it (decided 1 s after it first appears)
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
@@ -724,6 +725,8 @@ private:
 	 *  its BodyClass blueprint's; cached */
 	uint8 KitSex(const UHrotPersonKit* K) const;
 	mutable TMap<const UHrotPersonKit*, uint8> KitSexes;
+	/** U-104: how fast a person's drawn body may turn toward HROT's heading (deg/s) - a heading jump is shown as a short turn */
+	double MaxPersonTurnDegPerSec = 300.0;
 	void OnAppearance(const struct FHrotDpsSample& S);
 	void UpdateRiding(FEnt& E);
 	/** U-19g: the ONE owner of "is somebody aboard": a person entity whose seat (PersonState.SeatVehicleId) or ParentId is a vehicle crews it; written to
@@ -756,6 +759,7 @@ private:
 	struct FLabStep
 	{
 		double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With;
+		float TurnDegPerSec = 0;   // U-104: HROT turning him on the spot (deg/s, + = to his left, ENU) - the turn clips
 		// U-95: a door crossing (PersonState.LinkKind 9 / 10, LinkOpeningId, LinkSide, LinkVehicleId, LinkFrom / LinkTo, LinkDuration), as HROT sends it;
 		// its ends in the VEHICLE's frame (m, x forward, +y left, z up from its ground) - the type's door point and seat point
 		uint8 Link = 0, LinkOpening = 255, LinkSide = 0; FString LinkVehicle; FVector3d LinkFrom = FVector3d::ZeroVector, LinkTo = FVector3d::ZeroVector; float LinkDuration = 0;

@@ -119,6 +119,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.LinkFrom = Vec(S, TEXT("from")); St.LinkTo = Vec(S, TEXT("to")); St.LinkDuration = float(N(TEXT("duration"), 0));
 				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
 				St.HeldLook = uint8(N(TEXT("heldLook"), 0));
+				St.TurnDegPerSec = float(N(TEXT("turn"), 0));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
@@ -244,6 +245,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 			if (E.Actor.IsValid() && E.LightMask != R.LightMask) { E.LightMask = R.LightMask; ApplyLights(E); }
 			continue;
 		}
+		R.Heading += FMath::DegreesToRadians(double(S->TurnDegPerSec)) * Dt;   // U-104: a turn on the spot
 		const FVector3d Fwd(FMath::Cos(R.Heading), FMath::Sin(R.Heading), 0);
 		const FLabRow* With = nullptr;
 		for (const FLabRow& O : LabRows) if (!S->With.IsEmpty() && O.Name == S->With) With = &O;
