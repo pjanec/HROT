@@ -24,6 +24,6 @@ current-answer: the note
 | `EmbarkNodesTests` + `TreatCasualtyTests` | ✅ 80 / 80 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; the new rail red-proved |
 | `ir-traffic-accident` | ✅ PASS |
 | `lc-showcase-traffic-accident` | ⚠ 1 red: the police car's point (above), after ship's change |
-| smoke | ⏳ with CE-13462 / CE-13474 done |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 06:22 → 07:32 (69 min), `scripts/smoke-run.sh` at `1ed487c79` (CE-13462 ①/② and CE-13474 ② together) |
 
 Ids allocated: none.

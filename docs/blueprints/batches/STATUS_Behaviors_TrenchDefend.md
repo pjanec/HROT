@@ -13,7 +13,9 @@ related-designs:
 Self-wake-up: `trig_015daaem4DjxRfaxPRdophn4` (hourly :40, this session) — ⚠ its stored prompt still says "merge every lane"; under the lane protocol of `2026-12-31` only `origin/coordinator` is merged (scheduled tasks are never edited by a lane — told to the coordinator).
 Tracker: CE-13358 `🟡 BUILDING (behaviors)` (R-4470).
 
-## 0. ⭐ `2027-01-01` 23:55 — CE-13464 FIXED (smoke 78 / 78 at `7859fbc93`). ⏸ CE-13462 waits on two user decisions ([Urban Incident §20.1f](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md)): who leaves with a loaded ambulance · how the dead go to the hospital.
+## 0. ⭐ `2027-01-02` 07:35 — smoke 78 / 78 at `1ed487c79`. ⏸ Waiting on two user decisions: CE-13462 ② (may a person carry the dead — R-2009 C3 vs R-4462; [note](NOTE_Behaviors_To_Coordinator_CE13462_Blocked_On_C3.md)) · CE-13474 ① (CPR beside the car — what is drawn; [note](NOTE_Behaviors_To_Coordinator_CE13474.md)). CE-13462 ① and CE-13474 ② built; CE-13464 fixed.
+
+## 0e. ⭐ `2027-01-01` 23:55 — CE-13464 FIXED (smoke 78 / 78 at `7859fbc93`). ⏸ CE-13462 waits on two user decisions ([Urban Incident §20.1f](../../designs/urban-incident/DESIGN_Urban_Incident_Response.md)): who leaves with a loaded ambulance · how the dead go to the hospital.
 
 ## 0d. ⭐ `2027-01-01` 19:45 — CE-13455, CE-13456, CE-13458 FIXED; smoke 78 / 78 at `ed19c4e42` ([note](NOTE_Behaviors_To_Coordinator_CE13456_CE13458.md)). Now CE-13462 (the medics never finish at the armed response; [note](NOTE_Coordinator_To_Behaviors_CE13462.md)). One decision open: the air ambulance's paramedic stays aboard.
 
