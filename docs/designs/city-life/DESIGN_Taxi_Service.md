@@ -387,7 +387,7 @@ time. A destination nearer to one direction stays there, and so does a PRIORITY 
 📐 `lc-showcase-taxi`: a taxi stood at the lights for a minute after SUMO had ended its drive, and another taxi drove into it (0.9 m apart, centre to centre). SUMO's own copy was gone, and the body feed still left it out as *"SUMO drives it"* until its
 next order. ⇒ the feed hands over where our handed-over vehicles stand, and the session, which alone knows, tells SUMO of those whose drive it has ended or refused. Every vehicle of ours in traffic: a police car, an ambulance.
 
-### 9.9 A new order keeps the same car in the traffic *(CE-15058, `2027-01-01`, BUILT, in HROT after the SumoSharp sync; `TrafficSession.ApplyHandovers`, SumoSharp `RetargetExternalVehicle`)*
+### 9.9 A new order keeps the same car in the traffic *(CE-15058, `2027-01-01`, BUILT; `TrafficSession.ApplyHandovers`, SumoSharp `RetargetExternalVehicle`)*
 
 📐 `tx-cruise` 283–286 s: a taxi 5 m before a junction got its next leg. The SUMO car was taken out and spawned anew, so for one step nobody saw it: the taxi waiting for it pulled out, and they touched. Our body stood for half a second and hopped 5 m.
 ⇒ SUMO re-aims the SAME car. Taken out and spawned stays where re-aiming is not possible: its priority or type changed, it is inside a junction, or our body is more than 20 m from it (it was moved).

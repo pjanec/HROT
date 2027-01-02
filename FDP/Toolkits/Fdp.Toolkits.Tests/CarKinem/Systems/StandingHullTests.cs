@@ -106,6 +106,24 @@ namespace CarKinem.Tests.Systems
             Assert.True(there); Assert.True(deep < 0.05f, $"{deep:0.00} m inside");
         }
 
+        /// <summary>⭐⭐ <c>CE-13470</c> (lc-showcase-traffic-accident: bearers with a dying man stood 200 s where two crashed cars touch) — cars bumper to bumper are ONE obstacle: he goes round the lot by the shortest way, wherever
+        /// his path meets them. 🔴 Red-proof: each car by itself ⇒ he turns back and forth where they touch.</summary>
+        [Theory]
+        [InlineData(4.5f, 1f, 2)]
+        [InlineData(2.5f, 6f, 2)]
+        [InlineData(3.6f, 3.5f, 2)]
+        [InlineData(10f, 4f, 3)]
+        public void CE13470_CarsBumperToBumper_AreGoneRoundAsOne(float fromX, float toX, int cars)
+        {
+            var hulls = new Entity[cars];
+            for (int i = 0; i < cars; i++) hulls[i] = Car(new Vector2(i * 7.1f, i == 1 ? 0.6f : 0f));
+            Vector2 goal = new(toX, 6f);
+            var man = Man(new Vector2(fromX, -5f), goal);
+            var (deepest, there) = Walk(man, goal, 60f, hulls);
+            Assert.True(there, $"he never got there: {At(man)}");
+            Assert.True(deepest < 0.05f, $"{deepest:0.00} m inside a car");
+        }
+
         /// <summary>★ A row of cars parked nose to tail, 1.2 m between them: round or between, never through one.</summary>
         [Fact]
         public void CE16047_ARowOfParkedCars_IsNotWalkedThrough()

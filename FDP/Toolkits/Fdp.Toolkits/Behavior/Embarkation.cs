@@ -889,6 +889,12 @@ namespace Fdp.Toolkit.Behavior
             => repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Possession.PossessedBy>() && repo.HasComponent<Fdp.Toolkit.Behavior.Possession.PossessedBy>(man);
 
         /// <summary>⭐ <c>CE-13409</c> — a person who cannot sit up by himself.</summary>
+        /// <summary>⭐ <c>CE-13474</c> — a WOUNDED man (hurt, still on his feet) and an AMBULANCE-service vehicle: he is a patient, not a passenger beside the driver.</summary>
+        private static bool WoundedIntoAnAmbulance(EntityRepository repo, Entity man, Entity vehicle)
+            => repo.IsAlive(man) && Fdp.Toolkit.Combat.Injury.StateOf(repo, man) == Fdp.Toolkit.Combat.InjuryState.Wounded
+               && Fdp.Toolkit.Combat.CombatTkb.TryGetTemplate(repo, vehicle, out var t)
+               && t.GetDescriptor<Fdp.Toolkit.Tkb.Domain.EmergencyServiceDto>()?.Service == Fdp.Toolkit.Tkb.Domain.EmergencyService.Ambulance;
+
         private static bool LaidInTheBack(EntityRepository repo, Entity man)
             => repo.IsAlive(man) && !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
 
@@ -902,7 +908,9 @@ namespace Fdp.Toolkit.Behavior
             if ((role == SeatRole.Driver || role == SeatRole.Passenger) && IsPlayer(repo, passenger)
                 && BoardingDoors.SeatAtDoor(repo, passenger, vehicle, role) is var byDoor && byDoor >= 0) return byDoor;
             // ⭐ CE-13409 (Vehicle Appearance §6h) — and a man who is DOWN: he is laid in the back, through the rear doors, never put in the seat beside the driver
-            if (role != SeatRole.Passenger || !(Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger) || LaidInTheBack(repo, passenger))
+            // ⭐⭐ CE-13474 — and a WOUNDED man boarding an AMBULANCE rides in the back too (the stretcher's place, through its rear doors). 📐 lc-showcase-traffic-accident
+            //   (the user, live): the hurt driver, told to walk to it (CE-15056), got in by the CAB passenger door, twice
+            if (role != SeatRole.Passenger || !(Fdp.Toolkit.Civilians.CustodyRules.InCustody(repo, passenger) || LaidInTheBack(repo, passenger) || WoundedIntoAnAmbulance(repo, passenger, vehicle))
                 || !repo.IsAlive(vehicle) || !Has<PassengerBuffer>(repo, vehicle)) return FreeSeat(repo, vehicle, role);
             ref readonly var buffer = ref repo.GetComponentRO<PassengerBuffer>(vehicle);
             bool declared = Has<CarrierSeats>(repo, vehicle);

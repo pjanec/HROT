@@ -55,6 +55,19 @@
    "before": 60
   },
   {
+   "name": "(R5) REALISM: the panic runs AWAY - at least 80% of the crowd 50 m further from the blast 30 s after it (CE-13468 DONE WHEN 5)",
+   "on": "grows",
+   "who": "*Concertgoer",
+   "from": [
+    300,
+    482
+   ],
+   "since": "the blast",
+   "by": 50,
+   "quantifier": "atLeast:80%",
+   "before": 35
+  },
+  {
    "name": "(R) nobody stands on top of a tree: no one is more than 2 m off the ground (CE-13469)",
    "never": {
     "on": "field",
@@ -71,5 +84,10 @@
     "who": "*Concertgoer"
    }
   }
- ]
+ ],
+ "anchors": {
+  "the blast": {
+   "on": "blast"
+  }
+ }
 }

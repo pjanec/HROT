@@ -652,6 +652,16 @@ namespace Hrot.AI.Behaviors.Brains
                 if (v.IsNull || !CombatLife.IsAlive(world, v) || !world.HasComponent<SimTransform>(v)) continue;
                 int unit = CommandPictureOps.NetIdOf(world, v);
                 if (book.HeldElsewhere(slot, unit)) continue;   // ⭐ CE-13432 — another incident's
+                // ⭐⭐ CE-13465 (Everyday Calls §17.3c) — its officer reported a LARGE animal: his car follows it, he stays aboard
+                if (picture.LargeAnimal != 0 && picture.Ordered(unit, IncidentOrders.GaveArrest))
+                {
+                    if (picture.Ordered(unit, IncidentOrders.GaveFollow)) continue;
+                    CommandOrders.Assign(world, self, v, BehaviorNames.FollowAnimal, string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"{{\"scene\":[{picture.Point.X:R},{picture.Point.Y:R},{picture.Point.Z:R}]}}"), newOrder: true);
+                    picture.Give(unit, IncidentOrders.GaveFollow);
+                    picture.LastOrderAt = now;
+                    continue;
+                }
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (!AtItsStand(world, v, at, EmergencyService.Police, PoliceStandM, ref picture, now) || !Standing(world, v)) continue;
                 var scene = picture.Point;
@@ -909,6 +919,8 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 if (BringIn(ref picture, self, world, v, unit, now)) { pending = true; continue; }
                 if (picture.Ordered(unit, IncidentOrders.GaveHome)) continue;
+                // ⭐ CE-13465 — it followed the animal, so it stands at no stand of the scene: home from where it is. 📐 s6-buffalo: taken for one that "left by itself", it stood there for good
+                if (picture.Ordered(unit, IncidentOrders.GaveFollow)) { DriveHome(ref picture, self, world, v, unit, now); pending = true; continue; }
                 bool idle = !CommandOrders.Busy(world, self, v);
                 if (!idle && !IncidentMachine.Runs(world, self, v, BehaviorNames.EmergencyRun, RunHash)) continue;                       // on another job of its own
                 if (!IncidentMachine.OnScene(in picture, world, v, SupportCommandBehavior.KindOf(world, g))) continue;   // it left by itself

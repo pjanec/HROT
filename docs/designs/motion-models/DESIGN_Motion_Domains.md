@@ -2,7 +2,7 @@
 state: LIVE
 updated: 2027-01-02 (§5o CE-13468 a person walks believably — civilians: human turn rate, standing is standing, eased avoidance; design, terrain) · 2027-01-01 (§5n CE-16047 a walker goes round a vehicle that stands — design; ship) · 2026-12-27 (§5m CE-18079 a long tick is integrated in substeps of at most 0.1 s — no weave at a speed-up; backend) · 2026-12-15 (§5h.2 CE-3573 / CE-3574 a dead body is no obstacle; a possessed man down ignores the operator; backend) · 2026-12-14 (§5k CE-2557 a path step held where the path leaves the mesh is taken · §5k CE-2552 the on-mesh guard never slides a walker back; behaviors, cross-lane) · 2026-11-23 (§5f CE-5052 the hull's edges are traced too; terrain, cross-lane) · 2026-11-18 (§5j CE-2450 a walker's bent step at a wall takes the path's step; backend) · 2026-11-08 (§5i CE-4345 the turn falls with speed — one steer limit, possessed and AI; backend) · 2026-10-22 (§5f.1 a corner's rise is from its own ground — the hill attack's ramp, CE-4041; behaviors, cross-lane) · 2026-10-21 (§5h.1 AQ99 C — a man down is stepped over where there is no way round; behaviors, cross-lane) · 2026-10-20 (§5h CE-2321 a man down is never pushed nor turned, R-3027 · §5g CE-3287 a wreck / a parked vehicle is never pushed · §5f CE-3286 decided and designed: the hull guard + the backing recovery, R-3025 · §5e measured) · 2026-10-16 (§5c CE-2206 a point inside the turning circle is reached · §5d CE-2211/CE-2213 the rotorcraft strike mode)
 build-state: BUILT (§5f, live 2026-10-20) · BUILT (v1) — 🔒 user, 2026-10-14: "MD-A to MD-H approved"; MD-B's ownership half AMENDED the same day (R-3005, CE-3199): ONE Muscle role, MuscleGround, owns every body's position (§5a)
-current-answer: ⭐ §5o (CE-13468, DESIGN: the civilian gait WB-1…WB-6) · §5m (CE-18079: a long tick — a speed-up, a slow frame — is cut into substeps of at most 0.1 s, at most 8; a structural change ends the tick's substeps) · §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
+current-answer: ⭐ §5o (CE-13468, BUILT: the civilian gait WB-1…WB-5, as built §5o.1; WB-6 open) · §5m (CE-18079: a long tick — a speed-up, a slow frame — is cut into substeps of at most 0.1 s, at most 8; a structural change ends the tick's substeps) · §5h.2 (CE-3573/CE-3574: a dead body is no obstacle to a walker; a possessed man down ignores the operator, R-3128) · §5k (CE-2552: the on-mesh guard never slides a walker back along his path — the path's step) · §5j (CE-2450: a walker's give-way never walks him into a wall — the path's step) · §5i (CE-4345: a vehicle turns wider at speed) · §5h (CE-2321: a man down lies where he fell, R-3027; §5h.1 stepped over where there is no way round, AQ99 C, R-2065) · §5g (CE-3287: a wreck never moves, a vehicle not driving is never pushed, R-3026) · §5f (CE-3286: a hull never enters a building and backs out of a wall, R-3025) · §5e (its measurement) · §3 (the proposal), §4 (decisions), §5 (as-built), §5a (the ownership decision, R-3005) and §5b (the ground model's arrival and walls, CE-2198) — §1 measured ground, §2 the requirement. · §5c (a point inside the turning circle, CE-2206) · §5d (the rotorcraft strike mode, CE-2211)
 stale-below: nothing.
 known-rot: §5l's separate `NavLayerMask.Amphibious` layer is SUPERSEDED by ../naval/DESIGN_Vehicles_In_Water.md VW-11 (2026-12-24): an amphibian plans on the vehicle layer, which now holds the band's water; §5l's tasks A-1…A-3 are replaced by that design's §9.
   · §4 MD-B's "one ownership role per domain" is SUPERSEDED by R-3005 (one Muscle role) — the module-per-domain half stands.
@@ -303,6 +303,8 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 ⭐⭐⭐ People standing or walking on its line are passed on ONE side by shifting the line it follows (`AsideOfPeople`), from 18 m off, smoothly, chosen by where the first stands from the PATH; the avoidance decided afresh each tick and threw the wheel from lock to lock. ⛔ Not for one who crosses BEFORE it (> 0.5 m/s across: he is waited for, CE-18127; one crossing beside it is still passed), nor where a wall, water or a standing vehicle leaves no room (the brake, as before), nor more than 3.5 m.
 
 ⭐⭐ For a BEACON people make way as it comes: civilians on their feet within 14 m of its nose and in its way step off it at once (CE-13434's 3 s of waiting is for a vehicle with none), and one who walks AWAY from its way needs no room. 📐 `tut-119`: two onlookers stood in the one free lane beside the wrecks; the ambulance braked, stood, and took that for its stand 18 m short — the medic could not get the man aboard.
+
+⭐⭐ Off its path a vehicle aims FARTHER ahead on it (`LookaheadOffPath`: more than 1 m beside it ⇒ at least the full lookahead and 2.5 × the distance; on it the chord cap rules, CE-3029). 📐 2.5 m beside its path after going round a parked ambulance, the cap let it aim 1.5 m ahead: a point no hull turns to, and a full circle about it. ⛔ Tried and dropped: driving straight on until something is within reach — a wide slow loop. And going round somebody it is never FASTER than asked (10.5 m/s for 10).
 
 Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 
@@ -1034,6 +1036,7 @@ graph TD
 | **WR-8** | a squad's place (wedge, line) inside a standing hull files its man on the lead's trail, as one in the water does (CE-6617) | 📐 a section formed up behind its Puma: two places lay in the hull and two men walked into it |
 | **WR-9** | each walker looks at the hulls within 25 m only | 📐 300 walkers among 200 cars, Debug, one thread: over the whole table 12.4 ms a tick, over these 4.0, with no hull 2.5; at 30 m spacing 2.6 against 1.4; 0 B |
 | **WR-10** | an aircraft ON THE GROUND too, by its BODY: as wide as its wheels or skids, from the tail to 1.5 m ahead of the foremost one; not one with a ramp or a deck | its type's width: a rotor disc of 10 m, and its doors lie inside |
+| **WR-11** *(CE-13470, `2027-01-02`)* | hulls a man cannot pass between (each grown by 0.25 m they overlap: a crash, a bumper-to-bumper queue; at most 6) are ONE obstacle: the shortest way over the corners of all of them (`HullRound.RoundGroup`) | 📐 `lc-showcase-traffic-accident`: round one the short way led into the other and back: two bearers with a dying man stood 200 s where the two wrecks touch |
 | **WR-6** | ⛔ personal space, the frustration watchdog and `AllowReplan` untouched (R-4473) | |
 
 ⚠ **Blast radius: every walker near a parked vehicle** — boarding, cover behind cars, crowds, patrols. ⇒ acceptance: `hv-squad-rear-ramp`'s hull rows to the end of the run · NEW `wk-round-parked-cars` (a man past one car, a squad past a
@@ -1041,7 +1044,7 @@ truck, a car at a wall with one way closed, a car with both) · the 3 boarding s
 tick measured with the city's walkers** · smoke.
 
 
-## 5o. A person walks believably — standing is standing, a walker turns at a human rate, avoidance bends his way and never spins him — `CE-13468` (`2027-01-02`, terrain; build-state: DESIGN)
+## 5o. A person walks believably — standing is standing, a walker turns at a human rate, avoidance bends his way and never spins him — `CE-13468` (`2027-01-02`, terrain; build-state: BUILT)
 
 📐 **Measured** — the user watching `lc-showcase-city-life` / `lc-showcase-crowd-panic` live (*"overall the civilian movement is looking quite bad and unbelievable"*); unreal-ig on the wire: of 360 steps of 24 park people, 14 move > 120° off their heading, 47 creep at 0.02–0.3 m/s, 54 swing 25–90° in 0.5 s, 24 jump > 90° in 0.5 s. ⭐ The instrument — the walking realism pack W1–W4 (`"realism": "walking"`, [Combat_Realism_Pack §4a](../group-maneuvers/DESIGN_Combat_Realism_Pack.md)) — is red on all four rows in both showcases (first breaks: W1 2 s, W2 8.5 s, W3 2.25 s, W4 2.75 s). A per-tick trace (`HROT_GAIT_TRACE`, temporary) of the four first breakers names each cause:
 
@@ -1116,3 +1119,32 @@ flowchart LR
   classDef dead stroke:#c00,stroke-dasharray:4
 ```
 *What the picture shows: who calls the walker step each frame; the dtCrowd path (red, dashed) is built but no host registers it — not this fix's seam.*
+
+### 5o.1 As built — `CE-13468` (`2027-01-02`, terrain) — WB-1…WB-5; WB-6 not built
+
+| rule | as built | rail (`CarKinematicsSystemTests`) |
+|---|---|---|
+| WB-1 | as designed: `HumanGait.CivilianTurnRate`, a `turnRate` parameter on `Integrate` / `FacingTurn` / `IntegrateFacing`. ⚠ **except while he steps out of a vehicle's way** (`CE-13434` step-aside): the full `TurnRate` — with 150°/s and WB-3 the ambulance passed 4 cm from an onlooker (`CE13434_BoxedIn`, floor 5 cm, kept) | `CE13468_ACivilianTurnsAtAHumanRate…`; `CE13434_BoxedIn` |
+| WB-2 | ⚠ **amended** (coordinator, option A): a standing civilian ignores other PEOPLE only — a neighbour filter (`vehiclesOnly`), a vehicle moving above 0.1 m/s still counts | `CE13468_AStandingCivilian…` |
+| WB-3 | as designed (`StopSnapMps`) | `CE13468_ACivilianStopping…` |
+| WB-4 | as designed (cap, ease τ 0.3 s), plus: on an eased tick the speed follows the eased velocity within his accel limits, not through the proportional controller — the two lags in series made a ~7 s one | `CE13468_AWalkingCivilian…` |
+| WB-5 | as designed (the short step only within 90° of his facing) | `CE13468_ACivilianDoesNotBack…` |
+
+⭐ A consequence of WB-2: two standing strangers no longer push apart; `CE13408`'s stranger control is now a man walking past.
+
+Diagrams: the module diagram matches; the class and sequence diagrams match but for the two ⚠ rows (`ApplyCollisionAvoidance` is still called for a standing civilian, with the filter).
+
+**Scenarios (`2027-01-02`, on the as-built):**
+
+| scenario | result |
+|---|---|
+| `lc-showcase-city-life` | W1 W3 W4 pass · ⛔ **W2 red** (13.5 s, Park crowd 5) — every other row passes |
+| `lc-showcase-crowd-panic` | W1 W3 W4 pass · ⛔ **W2 red** (4.25 s, Concertgoer 58) — every other row passes |
+| `lc-street-talk`, `lc-street-argument`, `s6-street-fight`, `s6-street-fight-patrol`, `s6-crowd-panic` | pass (`s6-crowd-at-a-gate` does not exist) |
+| `lc-park-benches-mini` | ⛔ **2 rows red, pass at base `c819639089`**: "one person on place 1 of the bench at y=43" (22 s) and "they run from the benches" — not attributed to one rule (below) |
+
+⛔ **OPEN — W2, cause traced:** a walker who wants 1.0–1.2 m/s with somebody in his way gets about 0.1 m/s from `RVOAvoidance` (the desire nearly cancelled) and creeps at 0.06–0.08 m/s for seconds; his target speed is not 0, so WB-3 does not apply. **Question:** does a walking civilian whose avoided speed is under `StopSnapMps` stand (velocity 0), or step round?
+
+⛔ **OPEN — the benches:** with one rule off at a time, WB-2 off changes nothing; WB-5 off clears the bench row; WB-4 off clears the run row but breaks "one talks at a time"; WB-1 off and WB-3 off fail other rows. The run is sensitive to timing: walkers are elsewhere at the same second than at base. All six walkers still flee (14–28 m after the shot).
+
+The W rows were not re-run at base: this section's measurement (above) had them red there.
