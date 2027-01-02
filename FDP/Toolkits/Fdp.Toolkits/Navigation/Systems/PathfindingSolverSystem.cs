@@ -79,6 +79,22 @@ namespace Fdp.Toolkit.Navigation.Systems
         [Fdp.Core.WorldDerived("scratch reused per request")]
         private readonly List<Vector3> _roundedPoints = new();      // ⭐ CE-3029 — CornerRounding's output, reused per request
         private readonly List<Vector3> _deckPoints = new();         // ⭐ CE-3879 — DeckApproach's output, reused per request
+        private readonly List<Vector3> _bayPoints = new();          // ⭐ CE-13446 B-7 — BayTurnIn's output, reused per request
+        private readonly List<Vector3> _bayPrefix = new(), _bayRounded = new();   // ⭐ CE-13446 B-7 — the path into the aisle, rounded
+        private readonly List<byte> _bayRoundedTraversals = new();
+        /// <summary>⭐ CE-13446 B-7 — the open-lot bay whose centre <paramref name="end"/> is (within 0.6 m), or null. Few bays: a plain loop, no allocation.</summary>
+        private static Fdp.Toolkit.Terrain.TerrainBay? BayAt(Fdp.Toolkit.Terrain.TerrainWorld world, Vector3 end)
+        {
+            var lots = Fdp.Toolkit.Terrain.OpenLots.Of(world);
+            var at = new Vector2(end.X, end.Y);
+            for (int l = 0; l < lots.Count; l++)
+            {
+                var bays = lots[l].Bays;
+                for (int b = 0; b < bays.Length; b++)
+                    if (Vector2.DistanceSquared(bays[b].Centre, at) < 0.36f) return bays[b];
+            }
+            return null;
+        }
         private readonly List<byte> _deckTraversals = new();
         private readonly List<DeckApproach.Ramp> _deckRamps = new();
         private Fdp.Toolkit.Terrain.TerrainWorld? _deckRampsOf;     // the world _deckRamps was read from (an immutable world: re-read only when it is replaced)
@@ -358,6 +374,43 @@ namespace Fdp.Toolkit.Navigation.Systems
                 distance = 0f;
                 for (int k = 1; k < points.Count; k++)
                     distance += Vector2.Distance(new Vector2(points[k - 1].X, points[k - 1].Y), new Vector2(points[k].X, points[k].Y));
+            }
+            // ⭐⭐ CE-13446 B-7 (Pattern of Life §8.5 G4; STEER B-7) — a vehicle's path that ENDS IN AN OPEN-LOT BAY ends with the turn-in curve: along the aisle to a set-up point,
+            //   one arc at its turn radius onto the bay's axis, straight in. 📐 pl-open-lot: without it the car reached the bay 60–90° off its axis (the approach is 5.5 m out, under a
+            //   car's quarter turn). AFTER the corner rounding: 📐 before it, the rounding replaced the set-up and the arc with a 2 m curve at the bay's mouth (live PathTrace). The turn-in's own lead (2r + 2 m of aisle) lets the hull settle along the aisle after whatever corner brings it there.
+            if (req.TurnRadius > 0f && _terrain != null && BayAt(_terrain, req.End) is { } bay)
+            {
+                uint openMask = query.LayerMask & ~NavLayerSelection.WaterModifier;
+                if (BayTurnIn.Apply(points, bay.Centre, bay.Axis, Fdp.Toolkit.Terrain.OpenLots.BayDepth, req.TurnRadius,
+                        _navmesh == null ? null : p => _navmesh.ProjectNear(p, DeckApproachOpenM, out _, openMask), _bayPoints, Fdp.Toolkit.Terrain.OpenLots.AisleWidth) > 0)
+                {
+                    int kept = 0;
+                    while (kept < _bayPoints.Count && kept < points.Count && _bayPoints[kept] == points[kept]) kept++;
+                    // ⭐ the corner INTO the aisle rounded (only it: the arc stays as drawn) — 📐 zz one car: turning square onto the aisle the hull overshot 3.6 m past it,
+                    //   its progress jumped onto the arc and it cut straight for the bay at 135°
+                    int arcStart = kept + 1;   // the lead point is `kept`, the arc begins at the next
+                    _bayPrefix.Clear();
+                    for (int k = 0; k <= arcStart && k < _bayPoints.Count; k++) _bayPrefix.Add(_bayPoints[k]);
+                    if (CornerRounding.Round(_bayPrefix, null, req.TurnRadius, _navmesh, query.LayerMask & ~NavLayerSelection.WaterModifier, _bayRounded, _bayRoundedTraversals) > 0)
+                    {
+                        for (int k = arcStart + 1; k < _bayPoints.Count; k++) _bayRounded.Add(_bayPoints[k]);
+                        _bayPoints.Clear(); _bayPoints.AddRange(_bayRounded);
+                        kept = 0;
+                        while (kept < _bayPoints.Count && kept < points.Count && _bayPoints[kept] == points[kept]) kept++;
+                    }
+                    if (traversals != null)
+                    {
+                        var widened = new byte[_bayPoints.Count];   // the turn-in is driven: Walk = 0
+                        System.Array.Copy(traversals, 0, widened, 0, System.Math.Min(kept, traversals.Length));
+                        traversals = widened;
+                    }
+                    Fdp.Core.Logging.FdpLog<PathfindingSolverSystem>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"[Nav] into the bay at ({bay.Centre.X:0.0}, {bay.Centre.Y:0.0}) by the turn-in — set-up ({_bayPoints[kept].X:0.0}, {_bayPoints[kept].Y:0.0}), r {req.TurnRadius:0.0}"));   // cold: once per solve
+                    points = _bayPoints;
+                    distance = 0f;
+                    for (int k = 1; k < points.Count; k++)
+                        distance += Vector2.Distance(new Vector2(points[k - 1].X, points[k - 1].Y), new Vector2(points[k].X, points[k].Y));
+                }
             }
             int head = swimOut ? 1 : 0, tail = swimIn ? 1 : 0;
             var positions = new Vector3[points.Count + head + tail];
