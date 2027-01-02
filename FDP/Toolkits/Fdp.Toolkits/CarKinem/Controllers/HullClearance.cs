@@ -327,6 +327,9 @@ namespace CarKinem.Controllers
         /// <summary>⭐ <c>CE-13461</c> — the aim is out to the side by more than this (cos 60°): nearer the nose, a tight curve is being followed and nothing is passed over.</summary>
         private const float AsideCos = 0.5f;
 
+        /// <summary>⭐ <c>CE-13461</c> / <c>CE-3947</c> — a path that rises or falls by more than this over a metre is a ramp; and one this far (m) off the hull's own height is on another level.</summary>
+        private const float RampGrade = 0.08f, OneLevelM = 1f;
+
         /// <summary>⭐ <c>CE-13461</c> — a way that leads back within ~20° of straight behind it has no shorter side: as before.</summary>
         private const float BehindMaxTurn = 2.8f;
 
@@ -353,9 +356,14 @@ namespace CarKinem.Controllers
                 bool under = w.CumulativeDistance >= s || i + 1 < traj.Waypoints.Length && traj.Waypoints[i + 1].CumulativeDistance > s;
                 if (under && (w.Surface != 0 || w.Traversal != 0)) { limit = MathF.Min(limit, MathF.Max(s, w.CumulativeDistance)); break; }
             }
+            float height = pool.SampleTrajectory(nav.TrajectoryId, s).Item1.Z;
+            if (MathF.Abs(height - z) > OneLevelM) return s;
             for (float on = s + 1f; on < limit; on += 1f)
             {
                 var (point, along, _) = pool.SampleTrajectory(nav.TrajectoryId, on);
+                // ⭐⭐ a RAMP is driven as it is planned, never cut short: 📐 CE-3947 — the points of an underground garage's ramp mouth were "unreachable" and passed over: the car drove beside the ramp on the ground over the deck, or stuck half-way up
+                if (MathF.Abs(point.Z - height) > RampGrade) return s;
+                height = point.Z;
                 var q = new Vector2(point.X, point.Y);
                 if (CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, q)) continue;
                 var d = q - at;
