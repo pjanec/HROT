@@ -1,0 +1,25 @@
+{
+  "$doc": "CE-3947 (found by CE-13446)",
+  "runFor": 70,
+  "golden": false,
+  "expect": [
+    {
+      "name": "the car facing the ramp reaches the deck",
+      "on": "field",
+      "who": "East car",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -3,
+      "before": 40
+    },
+    {
+      "name": "REALISM: the car facing along the road turns into the ramp too and reaches the deck",
+      "on": "field",
+      "who": "South car",
+      "path": "SimTransform.Position.2",
+      "op": "<",
+      "value": -3,
+      "before": 60
+    }
+  ]
+}
