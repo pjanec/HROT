@@ -843,9 +843,14 @@ namespace CarKinem.Systems
             //   HumanGait.ShortStepMetres of him side-steps or backs into it (the aimed gait, faced where he already faces) instead of turning
             //   round to walk it. 📐 uf-car-shootout: a 0.3 m step into cover swung a man 120–180° away from the enemy and back, every 2 s.
             bool shortStep = false;
+            // ⭐ CE-13468 (Motion_Domains §5o) — a CIVILIAN walks like a person in a street: WB-1…WB-5 below. A soldier's gait is unchanged (R-247, W-14).
+            bool civilian = _civilians && @params.Class == VehicleClass.Pedestrian && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity);
+            float gaitTurnRate = civilian ? HumanGait.CivilianTurnRate : HumanGait.TurnRate;   // ⭐ WB-1
             if (!aimedPerson && !lookingPerson && !lookStep && !down && @params.Class == VehicleClass.Pedestrian && targetSpeed > 0.01f && nav.HasArrived == 0
                 && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= HumanGait.ShortStepMetres * HumanGait.ShortStepMetres
-                && fwd2D.LengthSquared() > 1e-6f)
+                && fwd2D.LengthSquared() > 1e-6f
+                // ⭐ CE-13468 WB-5 — a civilian does not back into a spot behind him (the soldier's step into cover): he turns and walks there
+                && (!civilian || Vector2.Dot(fwd2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y) - pos2D) >= 0f))
             {
                 toAim = fwd2D * 10f;
                 shortStep = true;
@@ -907,18 +912,29 @@ namespace CarKinem.Systems
             //   ⭐ CE-13388 — a wounded CIVILIAN only (CE-18124's case: ir-incident-medics' walking casualties): a wounded SOLDIER on his feet in a fight
             //   still steps out of his mates' way. 📐 bc-room-clear: holding his place in the doorway, a team-mate's burst went through him — "no Blue
             //   round hits a Blue man" red from CE-18124's merge on (bisected); with this gate green again
-            bool waitsHurt = _health && _civilians && targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity)
+            bool waitsHurt = _health && civilian && targetSpeed <= 0f
                              && Fdp.Toolkit.Combat.Injury.StateOf(repo, entity) == Fdp.Toolkit.Combat.InjuryState.Wounded;
             // ⭐ CE-13406 (ui, cross-lane into terrain's CE-13408) — nor does a person SITTING on a bench: places are 0.6 m apart, and two neighbours pushed themselves to 2.75 m.
             //   The others still walk round him; only his own avoidance is off.
             bool seated = targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian
                           && Fdp.Toolkit.Combat.Gestures.Of(repo, entity) is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking;
             // ⭐⭐ CE-13434 — and a civilian who stands in the way of a civilian vehicle that has waited for him steps aside
-            if (_waiting.Count != 0 && targetSpeed <= 0f && !down && !waitsHurt && !seated && StepsAside(repo, entity, pos2D, tf.Position.Z, in @params, out var aside)) desiredVelocity = aside;
+            if (_waiting.Count != 0 && targetSpeed <= 0f && !down && !waitsHurt && !seated && StepsAside(repo, entity, pos2D, tf.Position.Z, in @params, out var aside)) { desiredVelocity = aside; gaitTurnRate = HumanGait.TurnRate; }   // ⭐ CE-13468 — out of a vehicle's way he turns as fast as he can
+            // ⭐ CE-13468 WB-2 — a civilian who stands is not steered by other PEOPLE (they go round him; bodies are the contact rule's, R-5088); he still gives way to a
+            //   MOVING vehicle (📐 CE13434_BoxedIn: without it the ambulance passed 4 cm from an onlooker, 13 cm with)
+            bool vehiclesOnly = civilian && targetSpeed <= 0f;
             Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
-                                          spatialGrid, @params, repo, entity);
+                                          spatialGrid, @params, repo, entity, vehiclesOnly);
+            // ⭐ CE-13468 WB-4 — a walking civilian's dodge is never faster than he wants to walk, and eases in from the velocity he had (no 6 m/s kick on and off)
+            bool easedCivilian = civilian && targetSpeed > 0f && avoidanceVelocity != desiredVelocity;
+            if (easedCivilian)
+            {
+                float dodge = avoidanceVelocity.Length();
+                if (dodge > targetSpeed) avoidanceVelocity *= targetSpeed / dodge;
+                avoidanceVelocity = movedBefore + (avoidanceVelocity - movedBefore) * MathF.Min(1f, MathF.Max(dt, 0f) / HumanGait.AvoidEaseSeconds);
+            }
             
             // Speed control
             float targetSpeedAfterAvoidance = avoidanceVelocity.Length();
@@ -988,6 +1004,10 @@ namespace CarKinem.Systems
                 @params.AccelGain,
                 @params.MaxAccel,
                 coast ? CoastDecel : person ? MathF.Max(@params.MaxDecel, HumanGait.StopDecel) : @params.MaxDecel);
+            // ⭐ CE-13468 WB-4 — the eased velocity IS the filter: his speed follows it within his limits. ⛔ Through the proportional controller as well, the two lags
+            //   made a ~7 s one, and a man starting in a crowd crept
+            if (easedCivilian && dt > 0f)
+                accel = Math.Clamp((finalTargetSpeed - state.Speed) / dt, -MathF.Max(@params.MaxDecel, HumanGait.StopDecel), @params.MaxAccel);
             
             // Integrate: a person's gait, else the bicycle model
             Vector2 stepFrom = pos2D;
@@ -1009,12 +1029,12 @@ namespace CarKinem.Systems
                 float pathAccel = SpeedController.CalculateAcceleration(state0.Speed, pathTarget, @params.AccelGain, @params.MaxAccel,
                                                                         MathF.Max(@params.MaxDecel, HumanGait.StopDecel));
                 return IntegratePerson(ref p, ref f, ref st, out planar, desiredVelocity, movedBefore, toAim,
-                                       aimedPerson || lookingPerson || shortStep || lookStep, pathSpeed, pathAccel, dt);
+                                       aimedPerson || lookingPerson || shortStep || lookStep, pathSpeed, pathAccel, dt, gaitTurnRate);
             }
             if (person)
             {
                 yawRate = IntegratePerson(ref pos2D, ref fwd2D, ref state, out planarOut, avoidanceVelocity, movedBefore, toAim,
-                                          aimedPerson || lookingPerson || shortStep || lookStep, targetSpeedAfterAvoidance, accel, dt);
+                                          aimedPerson || lookingPerson || shortStep || lookStep, targetSpeedAfterAvoidance, accel, dt, gaitTurnRate);
                 // ⭐⭐ CE-2450 (CE-6014's rule for a hull, now for a PERSON) — AVOIDANCE NEVER WALKS A MAN INTO A WALL: when avoidance bent his
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
@@ -1029,7 +1049,7 @@ namespace CarKinem.Systems
                 //   back by half its overlap with every person within ContactDistanceM of where they stood at the tick's start (they do the same from their side), so a
                 //   crowd at a gate presses and queues instead of passing through itself. 📐 Before: 4.6 people/(m·s) through a 3 m gate (a real crowd ~1.3–1.9).
                 //   ⛔ Never through a wall: a push that crosses a closed barrier is dropped. Soldiers keep today's avoidance (not decided for them).
-                if (dt > 0f && _civilians && repo.HasComponent<Fdp.Toolkit.Civilians.CivilianState>(entity))
+                if (dt > 0f && civilian)
                 {
                     var pushed = ContactPush(pos2D, tf.Position.Z, entity, spatialGrid, repo);
                     if (pushed != pos2D && (_terrain == null || !CrossesClosedBarrier(pos2D, tf.Position.Z, pushed, _terrain.SurfaceZ(pushed.X, pushed.Y, tf.Position.Z))))
@@ -1148,6 +1168,13 @@ namespace CarKinem.Systems
             if (nav.IsBlocked != 0 && MathF.Abs(state.Speed) < HeldStopSpeed)
             {
                 state.Speed = 0f;
+            }
+
+            // ⭐ CE-13468 WB-3 — standing is standing: a civilian told to stop, all but stopped, stops (and writes no velocity)
+            if (civilian && finalTargetSpeed == 0f && state.Speed < HumanGait.StopSnapMps)
+            {
+                state.Speed = 0f;
+                keptPlanar = null;
             }
 
             // Update progress (for trajectory/road modes)
@@ -1535,7 +1562,7 @@ namespace CarKinem.Systems
 
         /// <summary>One step of a PERSON's gait toward <paramref name="velocity"/> — facing an aim (CE-3195 W-14d/e) or walking where he faces (CE-3145).</summary>
         private static float IntegratePerson(ref Vector2 pos2D, ref Vector2 fwd2D, ref VehicleState state, out Vector2 planarOut, Vector2 velocity,
-                                             Vector2 movedBefore, Vector2 toAim, bool facingAim, float speed, float accel, float dt)
+                                             Vector2 movedBefore, Vector2 toAim, bool facingAim, float speed, float accel, float dt, float turnRate)
         {
             planarOut = default;
             if (facingAim)
@@ -1543,9 +1570,9 @@ namespace CarKinem.Systems
                 // ⭐ CE-3195 W-14d/e — the way he goes (or, stopping, the way he was going), the body turned to the aim
                 Vector2 travel = velocity.LengthSquared() > 1e-6f ? Vector2.Normalize(velocity)
                                : movedBefore.LengthSquared() > 1e-6f ? Vector2.Normalize(movedBefore) : fwd2D;
-                return HumanGait.IntegrateFacing(ref pos2D, ref fwd2D, ref state, travel, Vector2.Normalize(toAim), accel, dt, out planarOut);
+                return HumanGait.IntegrateFacing(ref pos2D, ref fwd2D, ref state, travel, Vector2.Normalize(toAim), accel, dt, out planarOut, turnRate);
             }
-            return HumanGait.Integrate(ref pos2D, ref fwd2D, ref state, velocity, speed > 0.01f, accel, dt);
+            return HumanGait.Integrate(ref pos2D, ref fwd2D, ref state, velocity, speed > 0.01f, accel, dt, turnRate);
         }
 
         /// <summary>
@@ -3503,8 +3530,16 @@ namespace CarKinem.Systems
             return claim.Casualty != 0 && claim.Until > repo.SimulationTime ? new Entity((ulong)claim.Casualty) : Entity.Null;
         }
 
+        /// <summary>⭐ <c>CE-13468</c> WB-2 — a vehicle on the move, even at a crawl (above this, m/s), is what a standing civilian still steps out of the way of.
+        /// ⛔ Not the traffic's <see cref="VehicleStandingMps"/> (0.6): the ambulance squeezing past onlookers crawls below it.</summary>
+        private const float VehicleCreepingMps = 0.1f;
+        private static bool MovingVehicle(EntityRepository repo, Entity e)
+            => !e.IsNull && repo.HasComponent<VehicleParams>(e)
+               && repo.GetComponentRO<VehicleParams>(e).Class is not (VehicleClass.Pedestrian or VehicleClass.Quadruped)
+               && repo.HasComponent<SimVelocity>(e) && repo.GetComponentRO<SimVelocity>(e).Linear.LengthSquared() > VehicleCreepingMps * VehicleCreepingMps;
+
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
-            Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self)
+            Vector2 selfVel, SpatialHashGrid spatialGrid, VehicleParams @params, EntityRepository repo, Entity self, bool vehiclesOnly = false)
         {
             // ⭐⭐ CE-13408 (S6 design §5.4) — a CIVILIAN's personal space follows what he is doing: a calm walker keeps today's shell (1.6 m between two), a
             //   protest / riot crowd stands closer, a panicking man keeps none (only the body-contact rule, CE-13376, keeps bodies apart). A soldier has no civilian
@@ -3543,6 +3578,7 @@ namespace CarKinem.Systems
             {
                 var (neighborEntity, pos) = neighbors[i];
                 if (!neighborEntity.IsNull && repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(neighborEntity)) continue;
+                if (vehiclesOnly && !MovingVehicle(repo, neighborEntity)) continue;   // ⭐ CE-13468 WB-2
                 // ⭐ CE-3748 (Vehicles_With_Decks C-1) — never avoid the frame he stands in (its centre point would push him off its deck), nor a hull the men standing on it
                 if (!neighborEntity.IsNull && (Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, self, neighborEntity) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, neighborEntity, self))) continue;
                 if (ram && !neighborEntity.IsNull && (neighborEntity == ramTarget
