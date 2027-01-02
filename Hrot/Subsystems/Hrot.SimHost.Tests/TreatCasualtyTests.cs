@@ -277,6 +277,59 @@ namespace Hrot.SimHost.Tests
         }
 
         /// <summary>
+        /// ⭐⭐ <c>CE-13462</c> ① (🔒 R-4482: "the crew leaves together") — HIS OWN AMBULANCE IS LOADED (his partner seated a casualty): with no living man in his hands he goes
+        /// back to it (his claim names it, so it waits — <c>MedicComes</c>); treating a living man he finishes him first, his claim naming the ambulance meanwhile and keeping its
+        /// <c>Since</c> (the older claim wins a tie). 📐 lc-showcase-armed-response: each ambulance left a medic behind. 🔴 Red-proofs: the loaded-ambulance step removed ⇒
+        /// nobody goes back, no claim names it · a fresh <c>Since</c> ⇒ the second case's Since moves.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public unsafe void CE13462_HisAmbulanceIsLoaded_HeGetsIn_OrFinishesTheLivingManFirst(bool treatingALivingMan)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>();
+            var medic = w.Man(0f, Max);
+            w.Repo.AddComponent(medic, new Fdp.Toolkit.Behavior.Components.LocomotionChannel());
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new SimTransform { Position = new Vector3(8f, 0f, 0f), Rotation = Quaternion.Identity });
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            load.Passengers[2] = w.Man(8f, 20f); load.Count = 1;                   // his partner seated a man in it
+            w.Repo.AddComponent(ambulance, load);
+            var living = w.Man(2f, 20f);
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 30f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            if (treatingALivingMan)
+            {
+                ws.CasualtyPacked = (long)living.PackedValue;
+                w.Repo.AddComponent(medic, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = ws.CasualtyPacked, Since = 0.0, Until = 60.0 });
+            }
+            w.Advance(3f); w.Repo.SetSimulationTime((float)w.Now);
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+
+            if (treatingALivingMan)
+            {
+                var claim = w.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(medic);
+                Assert.Equal(ambulance, claim.Boards);                                              // ⭐ "wait for me"
+                Assert.Equal(0, ws.GoesBack);                                                       // he finishes the man first
+                Assert.Equal((long)living.PackedValue, ws.CasualtyPacked);
+                Assert.Equal(0.0, claim.Since);                                                     // ⛔ his claim keeps its age
+            }
+            else
+            {
+                // nothing in hand: he stops working and goes back (GoBack — its own claim makes the ambulance wait, CE-15056; this bare ambulance has no seat
+                // list, so GoBack ends at once with Done — ⛔ without the step he would go on asking for casualties, neither flag set)
+                Assert.True(ws.GoesBack != 0 || ws.Done != 0, "he goes back to his loaded ambulance");
+                Assert.Equal(0L, ws.CasualtyPacked);
+            }
+        }
+
+        /// <summary>
         /// ⭐⭐ <c>CE-15056</c> (📐 tutorial T119: a driver at 37 of 100 HP, both medics kneeling over him for good) — A HURT MAN WHO CAN WALK IS TOLD TO WALK to the ambulance, once, and never lifted;
         /// while another man lies down at the scene the ambulance's place is not his; collapsing on the way he is carried after all.
         /// 🔴 Red-proofs (compiling): <c>FirstStep</c> always 1 (as before) ⇒ no order · <c>SomebodyIsWorse</c> false ⇒ the second case · the collapse clause dropped ⇒ the last step.

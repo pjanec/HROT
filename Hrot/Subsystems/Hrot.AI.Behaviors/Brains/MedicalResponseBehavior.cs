@@ -201,6 +201,24 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            // ⭐⭐ CE-13462 ① (🔒 R-4482, the user: "the crew leaves together") — HIS OWN AMBULANCE IS LOADED (his partner seated a casualty in it): he goes with it.
+            //   With no LIVING man in his hands he leaves what he is doing and gets in (GoBack — its claim is what makes the ambulance wait, MedicComes); treating
+            //   a living man, he first finishes him, and his claim names the ambulance meanwhile so it waits. 📐 lc-showcase-armed-response: each ambulance left a
+            //   medic behind — GoBack came only when NOTHING was left to treat, and the dead kept him busy for ever (Urban Incident §20.1f)
+            if (ws.GoesBack == 0 && MyAmbulanceIsLoaded(in p, world, self))
+            {
+                var inHand = new Entity((ulong)ws.CasualtyPacked);
+                bool living = ws.CasualtyPacked != 0 && world.IsAlive(inHand) && Fdp.Toolkit.Combat.Injury.StateOf(world, inHand) != Fdp.Toolkit.Combat.InjuryState.Dead;
+                if (!living)
+                {
+                    if (ws.CasualtyPacked != 0) TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
+                    ws.CasualtyPacked = 0; ws.FromCcs = 0; ws.Treating = default;
+                    Unclaim(world, self);
+                    return GoBack(ref ws, in p, world, self, world.SimulationTime);
+                }
+                WaitForMe(world, self, p.Vehicle);
+            }
+
             // ⭐ the man in hand first: one casualty at a time, to the end
             if (ws.CasualtyPacked != 0)
             {
@@ -291,6 +309,24 @@ namespace Hrot.AI.Behaviors.Brains
             // ⭐ the parallel rule: a component is ADDED with its final value, never added and then written
             if (world.HasComponent<CasualtyClaim>(self)) world.SetComponent(self, claim);
             else world.AddComponent(self, claim);
+        }
+
+        /// <summary>⭐ <c>CE-13462</c> ① — his own ambulance is here and carries a casualty, and he is not in it.</summary>
+        private static bool MyAmbulanceIsLoaded(in MedicalResponseParams p, EntityRepository world, Entity self)
+            => !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && EmergencyRunBehavior.CarriesCasualty(world, p.Vehicle)
+               && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Vehicle);
+
+        /// <summary>⭐ <c>CE-13462</c> ① — "wait for me": his claim on the man he treats also names his ambulance, renewed, ⛔ keeping its <c>Since</c> (the older claim
+        /// wins a tie, <see cref="AnotherHasHim"/> — a fresh one would give his man away).</summary>
+        private static void WaitForMe(EntityRepository world, Entity self, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<CasualtyClaim>() || !world.HasComponent<CasualtyClaim>(self)) return;
+            var claim = world.GetComponentRO<CasualtyClaim>(self);
+            double now = world.SimulationTime;
+            if (claim.Boards == vehicle && claim.Until - now > ClaimSeconds - SayAgainSeconds) return;   // fresh enough
+            claim.Boards = vehicle;
+            claim.Until = now + ClaimSeconds;
+            world.SetComponent(self, claim);
         }
 
         /// <summary>⭐ <c>CE-15056</c> — does another medic have this man: an older live claim, or one of the same tick by the medic who is NEARER to him (then the lower id). 📐 By id alone the man of lc-showcase-traffic-accident bled out: his medic had got out on the far side of the ambulance, the other was 8 m ahead. ⭐ Seen a tick late (the tick-start view), by both alike.</summary>
