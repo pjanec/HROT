@@ -5686,6 +5686,23 @@ namespace CarKinem.Tests.Systems
             Assert.True(there && (most - least) * 57.3f < 90f, $"there {there}, it turned through {(most - least) * 57.3f:F0}°:" + log);
         }
 
+        /// <summary>⭐⭐ <c>CE-3947</c> / <c>CE-13461</c> — a point beside it that no turn reaches is passed over on a street, also a sloping one (5%); never where the path goes down a ramp (15%), nor when it lies on another level. 🔴 Red-proofs: the grade not asked ⇒ row 3 · the
+        /// level not asked ⇒ row 4.</summary>
+        [Theory]
+        [InlineData(0f, 0f, true)]
+        [InlineData(0.05f, 0f, true)]
+        [InlineData(0.15f, 0f, false)]
+        [InlineData(0f, -4f, false)]
+        public void CE3947_ARamp_IsDrivenAsPlanned_NothingOfItPassedOver(float grade, float level, bool passed)
+        {
+            using var pool = new TrajectoryPoolManager();
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, level), new Vector3(0f, 4f, level), new Vector3(60f, 4f, level - 60f * grade) }, 5);
+            var nav = new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 5, TargetSpeed = 5f, FinalDestination = new Vector3(60f, 4f, 0f) };
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            float a = -61f * MathF.PI / 180f;
+            Assert.Equal(passed, CarKinem.Controllers.HullClearance.PastTheUnreachable(null, pool, in nav, in car, 0f, 3f, Vector2.Zero, new Vector2(MathF.Cos(a), MathF.Sin(a)), 0f) > 0f);
+        }
+
         /// <summary>⭐⭐ <c>CE-13461</c> — at a bend a vehicle ON its path aims near (the corner is followed closely, CE-3029); 2.5 m beside it, at least its full lookahead on. 🔴 Red-proof: no farther aim off the path ⇒ row 2.</summary>
         [Theory]
         [InlineData(0.3f, false)]
