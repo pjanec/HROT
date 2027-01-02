@@ -20,6 +20,8 @@ namespace Fdp.Toolkit.Civilians
         Restrain = 3,
         /// <summary>Let him go: Detained and Restrained cleared.</summary>
         ReleaseCustody = 4,
+        /// <summary>⭐ <c>CE-13479</c> — leave him where he is, still tied: nobody holds him, so he stands and the next officer may take him.</summary>
+        LeaveHeld = 5,
     }
 
     /// <summary>
@@ -210,6 +212,10 @@ namespace Fdp.Toolkit.Civilians
                     return true;
                 case CustodyVerb.ReleaseCustody:
                     c.Detained = 0; c.Restrained = 0; c.HeldBy = Entity.Null;
+                    return true;
+                case CustodyVerb.LeaveHeld:
+                    if (c.HeldBy != ask.By) return false;   // somebody else has him by now
+                    c.HeldBy = Entity.Null;
                     return true;
                 default:
                     return false;

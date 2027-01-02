@@ -5,7 +5,9 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — CE-13472 ⑥, the hurt fighter is attended (R-4484) *(`2027-01-02`)*
+## ⭐⭐⭐ NOW — idle, waiting for a handoff *(`2027-01-02`)*
+
+✅ CE-13472 ⑥: [note](NOTE_Tutorial_To_Coordinator_CE13472_Hurt_Fighter_Done.md), smoke 78 / 78.
 
 ✅ CE-13180 (T16): [note](NOTE_Tutorial_To_Coordinator_T16_Done.md).
 
