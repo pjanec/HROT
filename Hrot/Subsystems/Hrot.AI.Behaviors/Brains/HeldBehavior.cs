@@ -25,7 +25,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13472</c> — his place is BESIDE the man holding him, this far off his shoulder (m): a hand on his arm (the user, live: <i>"i would also expect the escorted prisoner to go next to
         /// the policeman escorting him, not 2 meters behind"</i>). The two keep no distance from each other (<c>CarKinematicsSystem</c>); their bodies stay 0.6 m apart.</summary>
         public const float BesideM = 0.7f;
-        /// <summary>While his holder stands he walks up to him only from farther than this (m).</summary>
+        /// <summary>His holder stands and he is this near (m): he stands too.</summary>
         public const float FollowFromM = 1.2f;
         private const float ArriveM = 0.3f;
         /// <summary>His holder walks ⇒ he walks to where the two will be this much later (s): he keeps level instead of catching up.</summary>
@@ -93,8 +93,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             Vector3 me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
             Vector3 at = Beside(world, holder, me, out bool walks);
-            float far = Vector3.Distance(at, me);
-            if (!walks && (ws.Moving == 0 ? Vector3.Distance(world.GetComponentRO<SimTransform>(holder).Position.AsVector3, me) <= FollowFromM : far <= ArriveM + 0.1f)) { Stand(ref ws, self, world); return NodeStatus.Running; }
+            if (!walks && Vector3.Distance(world.GetComponentRO<SimTransform>(holder).Position.AsVector3, me) <= FollowFromM) { Stand(ref ws, self, world); return NodeStatus.Running; }
             double now = world.SimulationTime;
             if (ws.Moving == 0 || (Vector3.Distance(at, ws.Walking) > RetargetM && now - ws.WalkedAt >= RetargetSeconds))
             {
