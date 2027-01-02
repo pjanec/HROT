@@ -1,6 +1,6 @@
 {
   "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
-  "runFor": 70,
+  "runFor": 180,
   "golden": false,
   "expect": [
     {
@@ -36,14 +36,14 @@
       "atEnd": true
     },
     {
-      "name": "Shopper 1 then drives to the lot",
+      "name": "Shopper 1 then drives into the Shop lot (reworded 2027-01-02: it parks in its bay, not at the old authored lot point)",
       "on": "near",
       "who": "Shopper 1",
       "point": [
         206.0,
-        141.0
+        138.5
       ],
-      "within": 4,
+      "within": 7,
       "before": 60
     },
     {
@@ -79,14 +79,14 @@
       "atEnd": true
     },
     {
-      "name": "Shopper 2 then drives to the lot",
+      "name": "Shopper 2 then drives into the Shop lot (reworded 2027-01-02: it parks in its bay, not at the old authored lot point)",
       "on": "near",
       "who": "Shopper 2",
       "point": [
-        209.0,
-        141.0
+        206.0,
+        138.5
       ],
-      "within": 4,
+      "within": 7,
       "before": 60
     },
     {
@@ -130,6 +130,38 @@
       "op": "<=",
       "value": 10,
       "after": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "PROBE a civilian near the shop",
+      "on": "near",
+      "who": "CivilianAdultMale",
+      "point": [
+        220,
+        154.5
+      ],
+      "within": 4
+    },
+    {
+      "name": "PROBE s1 back near start at end",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        190,
+        120
+      ],
+      "within": 5,
+      "atEnd": true
+    },
+    {
+      "name": "PROBE s2 back near start at end",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        196,
+        105
+      ],
+      "within": 5,
+      "atEnd": true
     }
   ]
 }

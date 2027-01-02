@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Fbt;
 using Fbt.Compiler;
@@ -47,12 +48,14 @@ namespace Hrot.AI.Behaviors.Brains
             public ReserveBayParams Reserve;
             public CgfNodes.OrderMoveParams Move;
             public ParkInBayState Park;
+            public VisitState Visit;
         }
 
         [BehaviorResolver(BehaviorNames.ParkInLot)]
         public static void Resolve(in ParkInLotParamsJsonDto authored, ref ParkInLotBlackboard block, EntityRepository world, Entity self)
         {
             block.Reserve = new ReserveBayParams { Lot = (short)authored.Lot };
+            block.Visit = new VisitState { WalkTo = authored.WalkTo, Stay = authored.Stay, Leave = authored.Leave, Speed = authored.Speed };
             block.Move = new CgfNodes.OrderMoveParams { X = authored.To.X, Y = authored.To.Y, Z = authored.To.Z, Speed = authored.Speed, ArrivalRadius = 3f, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
         }
 
@@ -65,7 +68,21 @@ namespace Hrot.AI.Behaviors.Brains
                     .Action(bb => bb.Reserve, BayNodes.ReserveBay)
                     // ⭐ CE-13446 G4 — straight from the grant to the bay's own approach: 📐 a first leg to the authored lot point (radius 3) never ended (the cars crept 3.07 m from it),
                     //   and the bay's approach is the better target; `to` stays authored (where the lot is, for a reader) but no longer drives
-                    .Action(bb => bb.Park, ParkInBayNodes.ParkInBay));
+                    .Action(bb => bb.Park, ParkInBayNodes.ParkInBay)
+                    .Action(bb => bb.Visit, ParkInBayNodes.Visit));
+    }
+
+    /// <summary>⭐ <c>CE-13446</c> (pl-open-lot ③–⑤) — the visit after parking: the driver out and to the shop, the stay, the driver back, the bay freed, away.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct VisitState
+    {
+        public Vector3 WalkTo, Leave;
+        public float Stay, Speed;
+        public byte Step;   // 0 out · 1 waiting for him to be out · 2 the stay · 3 back in · 4 waiting for him aboard · 5 the bay freed · 6 away · 7 gone
+        public Entity Driver;
+        public SimInstant Until;
+        public ReserveBayParams Release;
+        public CgfNodes.OrderMoveParams Move;
     }
 
     /// <summary>⭐ <c>CE-13446</c> G4 — the park move's state: the ask for the bay's two points, then the two legs.</summary>
@@ -74,7 +91,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public EqsSensorHandle Sensor;
         public uint LastAnswerTick;
-        public byte Step;   // 0 ask · 1 to the approach · 2 straight in · 3 parked
+        public byte Step;   // 0 ask · 1 into the bay (the turn-in curve) · 3 parked
         public CgfNodes.OrderMoveParams Move;
         public System.Numerics.Vector3 Centre;
     }
@@ -90,7 +107,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>The EQS sensor's site of the ask.</summary>
         public const int BaySite = 0x13446001;
-        private const float ApproachRadius = 1.5f, BayRadius = 0.4f, ParkSpeed = 2f;
+        private const float BayRadius = 0.4f, ParkSpeed = 1.5f;   // ⭐ B-7 — slow into the bay: a short lookahead keeps the turn-in's arc
 
         [SharedAiAction]
         public static NodeStatus ParkInBay(ref ParkInBayState s, Entity self, EntityRepository world)
@@ -112,7 +129,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!a || !c) return NodeStatus.Failure;   // no granted bay
                 Fdp.Core.Logging.FdpLog<ParkLog>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
                     $"[Park] {self.Index}: into its bay — approach ({approach.X:0.0}, {approach.Y:0.0}), centre ({centre.X:0.0}, {centre.Y:0.0})"));   // cold: once per park
-                s.Move = new CgfNodes.OrderMoveParams { X = approach.X, Y = approach.Y, Z = approach.Z, Speed = ParkSpeed, ArrivalRadius = ApproachRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
+                // ⭐ CE-13446 B-7 — ONE move to the bay's centre: the path's last stretch is the turn-in curve (the solver, BayTurnIn), so the car enters along the bay's axis
+                s.Move = new CgfNodes.OrderMoveParams { X = centre.X, Y = centre.Y, Z = centre.Z, Speed = ParkSpeed, ArrivalRadius = BayRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
                 // the centre rides in the state until the approach is reached
                 s.Centre = centre;
                 s.Step = 1;
@@ -121,17 +139,87 @@ namespace Hrot.AI.Behaviors.Brains
             var status = CgfNodes.Action_WriteOrderMoveToChannel(ref s.Move, self, world);
             if (status == NodeStatus.Running) return NodeStatus.Running;
             if (status == NodeStatus.Failure) return NodeStatus.Failure;
-            if (s.Step == 1)
-            {
-                s.Move = new CgfNodes.OrderMoveParams { X = s.Centre.X, Y = s.Centre.Y, Z = s.Centre.Z, Speed = ParkSpeed, ArrivalRadius = BayRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
-                s.Step = 2;
-                Release(world, self);
-                return NodeStatus.Running;
-            }
             s.Step = 3;
             Release(world, self);
+            LocomotionMoveTo.Stop(world, self);   // ⭐ held in the bay — 📐 released, the car coasted on 0.3–0.6 m past its centre
             return NodeStatus.Success;
         }
+
+        /// <summary>⭐ <c>CE-13446</c> — a person told to walk to the shop once out (the same walk on, <see cref="AlightAndWalkBehavior"/>).</summary>
+        private const float WalkSpeed = 1.3f;
+        /// <summary>At the shop within this (m); a walk that has not got there in this long (s) counts as there.</summary>
+        private const float AtShopM = 2.5f, GiveUpWalkSeconds = 120f;
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13446</c> (📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot ③–⑤) — THE VISIT, built of the orders that exist: its driver is told
+        /// <c>AlightAndWalk</c> to <see cref="VisitState.WalkTo"/> (out by his door, on foot), the car stands in its bay for <see cref="VisitState.Stay"/> s, the driver is told
+        /// <c>Embark</c> (back to it, in), the bay is given back (<see cref="BayNodes.ReleaseBay"/>) and the car drives to <see cref="VisitState.Leave"/>. ⭐ R-4212: the orders to
+        /// the driver go after the phase (<c>RuleAfterPhase</c>); the car writes only itself. No <c>walkTo</c> ⇒ the visit is over at once (the car stays parked).
+        /// </summary>
+        [SharedAiAction]
+        public static NodeStatus Visit(ref VisitState s, Entity self, EntityRepository world)
+        {
+            if (s.WalkTo == Vector3.Zero) return NodeStatus.Success;
+            double now = world.SimulationTime;
+            switch (s.Step)
+            {
+                case 0:
+                {
+                    var driver = TrafficStopTalkBehavior.DriverOf(world, self);
+                    if (driver.IsNull) return NodeStatus.Failure;   // nobody at the wheel to get out
+                    s.Driver = driver;
+                    string json = System.Text.Json.JsonSerializer.Serialize(new AlightAndWalkParams
+                    {
+                        Spot = new Fdp.Toolkit.Replication.PointLink(new WorldPoint(s.WalkTo.X, s.WalkTo.Y, s.WalkTo.Z)), Speed = WalkSpeed,
+                    }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+                    Tell(world, self, driver, BehaviorNames.AlightAndWalk, json);
+                    s.Step = 1;
+                    return NodeStatus.Running;
+                }
+                case 1:   // he is out when the car has no driver any more — then he walks; the stay starts once he is at the shop (his time there, 📐: counted from his getting out, a 20 s stay turned him back before he arrived)
+                    if (!TrafficStopTalkBehavior.DriverOf(world, self).IsNull) return NodeStatus.Running;
+                    if (world.IsAlive(s.Driver) && world.HasComponent<SimTransform>(s.Driver)
+                        && Vector2.Distance(new Vector2(world.GetComponentRO<SimTransform>(s.Driver).Position.X, world.GetComponentRO<SimTransform>(s.Driver).Position.Y), new Vector2(s.WalkTo.X, s.WalkTo.Y)) > AtShopM
+                        && now < s.Until + GiveUpWalkSeconds) { if (s.Until == default) s.Until = (SimInstant)now; return NodeStatus.Running; }
+                    s.Until = (SimInstant)(now + s.Stay);
+                    s.Step = 2;
+                    return NodeStatus.Running;
+                case 2:
+                    if (now < s.Until) return NodeStatus.Running;
+                    if (!world.IsAlive(s.Driver)) { s.Step = 5; return NodeStatus.Running; }   // he is gone: the car is left (the bay freed, it stays)
+                    int net = world.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(self) ? world.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(self).Value : 0;
+                    Tell(world, self, s.Driver, BehaviorNames.Embark, "{\"vehicle\":" + net + ",\"speed\":" + WalkSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+                    s.Step = 4;
+                    return NodeStatus.Running;
+                case 4:
+                    if (TrafficStopTalkBehavior.DriverOf(world, self) != s.Driver) return NodeStatus.Running;
+                    s.Step = 5;
+                    return NodeStatus.Running;
+                case 5:
+                    if (BayNodes.ReleaseBay(ref s.Release, self, world) == NodeStatus.Running) return NodeStatus.Running;
+                    if (!world.IsAlive(s.Driver) || TrafficStopTalkBehavior.DriverOf(world, self) != s.Driver) { s.Step = 7; return NodeStatus.Success; }   // left behind: no driver, no drive
+                    s.Move = new CgfNodes.OrderMoveParams { X = s.Leave.X, Y = s.Leave.Y, Z = s.Leave.Z, Speed = s.Speed > 0f ? s.Speed : 3f, ArrivalRadius = 3f, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
+                    Release(world, self);
+                    s.Step = 6;
+                    return NodeStatus.Running;
+                case 6:
+                {
+                    var st = CgfNodes.Action_WriteOrderMoveToChannel(ref s.Move, self, world);
+                    if (st == NodeStatus.Running) return NodeStatus.Running;
+                    s.Step = 7;
+                    return st;
+                }
+                default:
+                    return NodeStatus.Success;
+            }
+        }
+
+        /// <summary>An order to another entity — after the phase (R-4212), at the superior's origin, as a checkpoint orders its occupants.</summary>
+        private static void Tell(EntityRepository world, Entity self, Entity man, string behaviour, string json)
+            => Objectives.RuleAfterPhase.Run(world, self, w => w.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
+            {
+                Entity = man, IntentId = behaviour, JsonParams = json, Origin = Fdp.Toolkit.Behavior.Components.BehaviorOrigin.Superior,
+            }));
 
         /// <summary>The <c>DoorNodes</c> rule (<c>EmbarkNodes.Release</c>): a finished move left on the channel would read as the next leg's answer.</summary>
         private static void Release(EntityRepository world, Entity self)
