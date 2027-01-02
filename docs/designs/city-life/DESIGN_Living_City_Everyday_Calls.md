@@ -1230,7 +1230,7 @@ graph TD
 | whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
 | what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
 
-#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILDING)*
+#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILT — `s6-street-fight-hurt` 13 / 13)*
 
 The two rules stand together: **the man who stops walks away; a man who is hurt is not left.** Searched: `EmergencyDispatch`, `IncidentPictureOps.Split`, `TreatCasualtyNodes`, `CasualtyClaim` — every piece existed, only the officer did not use them.
 
