@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - a city of two macros: towns/demo-city-green/services and towns/demo-city-green/life, and an injected traffic accident (inject/traffic-accident). Nothing else is placed by hand. (demo-city-green bakes no station buildings, so the services kit places them.) Judge: every station stands at its own building and the HQ takes them all; cars drive, people stand in the square; a passer-by phones the crash in and the police and an ambulance come."
+  "description": "What: CE-13450 (DESIGN_Living_Town section 6) - a city of two macros: towns/demo-city-green/services and towns/demo-city-green/life, and an injected traffic accident (inject/traffic-accident); the story adds only passers-by who can see it, where the terrain needs them. (demo-city-green bakes no station buildings, so the services kit places them.) Judge: every station stands at its own building and the HQ takes them all; cars drive, people stand in the square; a passer-by phones the crash in and the police and an ambulance come."
  },
  "entities": {
   "13450002-0000-4000-8000-000000000001": {
@@ -89,6 +89,181 @@
    "MacroInstance": {
     "Macro": "inject/traffic-accident",
     "Args": {}
+   }
+  },
+  "13450002-0000-4000-8000-000000000010": {
+   "SimTransform": {
+    "Position": [
+     518,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 1",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13450002-0000-4000-8000-000000000011": {
+   "SimTransform": {
+    "Position": [
+     530,
+     391.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 2",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13450002-0000-4000-8000-000000000012": {
+   "SimTransform": {
+    "Position": [
+     498,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 3",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 0.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13450002-0000-4000-8000-000000000013": {
+   "SimTransform": {
+    "Position": [
+     474,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1102
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 4",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13450002-0000-4000-8000-000000000014": {
+   "SimTransform": {
+    "Position": [
+     540,
+     409.2,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0.7071068,
+     -0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Passer-by 5",
+    "ForceId": "Neutral"
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "Behavior": {
+    "Name": "CivilianHsm",
+    "Params": {
+     "WanderRadius": 1.5,
+     "PauseMinSeconds": 20,
+     "PauseMaxSeconds": 60
+    },
+    "Origin": "Superior"
    }
   }
  }
