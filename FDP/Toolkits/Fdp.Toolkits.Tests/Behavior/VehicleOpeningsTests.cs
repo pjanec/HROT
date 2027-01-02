@@ -698,6 +698,15 @@ namespace Fdp.Toolkit.Behavior.Tests
             Embarkation.PlaceInSeat(_w, b);
             Watched(0.2);
             Assert.Equal((b, false), Assert.Single(seen));                                                 // ★ in at once
+            var crew = man(default);
+            watch.Note(_w, now);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, crew, car, 2));
+            Embarkation.PlaceInSeat(_w, crew);
+            watch.Note(_w, now);
+            Assert.Empty(now);                                                                             // ★ a crew created into its seats pops nowhere
+            Assert.True(Embarkation.Disembark(_w, crew, car, Fdp.Toolkit.Motion.ExitKind.StepOut));
+            _w.DestroyEntity(crew);
+            watch.Note(_w, now);
             seen.Clear();
             Assert.Equal(1, Embarkation.EjectAll(_w, car));
             Watched(0.2);

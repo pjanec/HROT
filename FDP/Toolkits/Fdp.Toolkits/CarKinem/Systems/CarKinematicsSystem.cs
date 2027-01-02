@@ -624,6 +624,8 @@ namespace CarKinem.Systems
                                                        MathF.Max(MinPathLookaheadMetres, @params.WheelBase * ChordCapFloorWheelBases));
                         var (ahead, aheadDir, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS + ld);
                         var aheadAt = HullClearance.Shifted(new Vector2(ahead.X, ahead.Y), aheadDir, HullRecovery.WideAt(in ft, in nav, nav.ProgressS));   // ⭐ CE-18116 — wide of the corner that held it
+                        if (HullClearance.HasHull(in @params) && MathF.Abs(state.Speed) > 1f)   // ⭐ CE-13461 — round the people on its line, on one side
+                            aheadAt = HullClearance.Shifted(aheadAt, aheadDir, AsideOfPeople(repo, entity, in nav, in @params, pos2D, tf.Position.Z, aheadDir, spatialGrid));
                         var toAhead = aheadAt - pos2D;
                         if (toAhead.LengthSquared() > 1e-4f)
                         {
@@ -1193,6 +1195,7 @@ namespace CarKinem.Systems
                 bumped = Bumps(about, in @params, pos0, fwd0, pos2D, fwd2D);
                 if (bumped) { pos2D = pos0; fwd2D = fwd0; state.Speed = 0f; yawRate = 0f; }
             }
+            if (GaitTrace.On && person) GaitTrace.Line(repo, entity, dt, targetSpeed, desiredVelocity, avoidanceVelocity, fwd0, fwd2D, state.Speed, aimedPerson, lookingPerson, shortStep, lookStep, bent, keptPlanar.HasValue, pos0, pos2D);   // ⛔ TEMP CE-13468 trace
             bool held = FinishMove(repo, entity, ref state, ref nav, ref tf, ref vel, pos2D, fwd2D,
                 keptPlanar ?? (facingMove ? (state.Speed > 0f ? planarOut : Vector2.Zero) : fwd2D * state.Speed), yawRate, person, dt,
                 bentWalker: person && bent, hull: @params) || bumped || heldBySomeone;
@@ -2977,6 +2980,65 @@ namespace CarKinem.Systems
             }
             if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; reach += MathF.Abs(v.X * dir.Y - v.Y * dir.X); }   // what it crosses in a second
             return reach;
+        }
+
+        /// <summary>⭐ <c>CE-13461</c> — from how far (m) a vehicle moves over for a person on its line, over how much of that it does, and the most it moves (beyond it, it brakes instead).</summary>
+        public const float AsideFromM = 18f, AsideOverM = 9f, AsideMostM = 3.5f;
+        /// <summary>⭐ <c>CE-13461</c> — a person moving across the way faster than this (m/s) is crossing it.</summary>
+        public const float CrossingMps = 0.5f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13461</c> — how far to the LEFT of its path (m; negative = right) a vehicle drives to pass the people standing or walking on its line: one side for all of them, chosen once by where the first stands from the PATH (not from
+        /// its own heading, which swings as it passes), coming in over <see cref="AsideOverM"/> and going out behind him. 📐 <c>lc-showcase-armed-response</c>, 68 s: the avoidance decided afresh each tick and the wheel went from lock to lock four times.
+        /// 0 = nobody, a bend, or no room (a standing vehicle or a wall there): the brake and the avoidance do as before. 0 B.
+        /// </summary>
+        private float AsideOfPeople(EntityRepository repo, Entity self, in NavState nav, in VehicleParams p, Vector2 pos, float z, Vector2 dir, SpatialHashGrid grid)
+        {
+            if (dir.LengthSquared() < 1e-6f || RamOrder.On(repo, self, out _)) return 0f;
+            dir = Vector2.Normalize(dir);
+            var (on, _, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS);
+            var (_, later, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS + AsideOverM);
+            if (Vector2.Dot(later, dir) < 0.95f * later.Length()) return 0f;
+            var line = new Vector2(on.X, on.Y);
+            Span<(Entity, Vector2)> near = stackalloc (Entity, Vector2)[48];
+            int n = grid.QueryNeighbors(pos, AsideFromM, near);
+            Span<(float left, float clear)> people = stackalloc (float, float)[n];
+            int count = 0; float first = float.MaxValue, firstLeft = 0f, firstClear = 0f, back = -0.5f * p.Length - 3f;
+            for (int i = 0; i < n; i++)
+            {
+                var (e, at) = near[i];
+                if (e.IsNull || e == self || !Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, e) || !Stands(repo, e)) continue;
+                if (repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(e) || Fdp.Toolkit.Behavior.Riding.CarriedBy(repo, e, self)) continue;
+                if (repo.HasComponent<SimTransform>(e) && MathF.Abs(repo.GetComponentRO<SimTransform>(e).Position.Z - z) > AvoidanceStoreyGapM) continue;
+                float along = Vector2.Dot(at - pos, dir);
+                if (along < back || along > AsideFromM) continue;
+                var v = repo.GetComponentRO<SimVelocity>(e).Linear;
+                if (MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps) continue;   // one who CROSSES is waited for, never slipped round (CE-18127)
+                var off = at - line;
+                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + BesideReach(repo, e, at, dir);
+                if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, e) && MathF.Abs(left) > p.Width * 0.5f + ManDownHullMarginM) continue;   // CE-6014 — one who lies clear of its hull needs no more room
+                people[count++] = (left, clear);
+                if (MathF.Abs(left) < clear && along < first) { first = along; firstLeft = left; firstClear = clear; }
+            }
+            if (first == float.MaxValue) return 0f;
+            float side = firstLeft > 0.2f ? -1f : 1f, aside = firstLeft + side * firstClear;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < count; i++)
+                    if (MathF.Abs(people[i].left - aside) < people[i].clear - 0.01f) aside = people[i].left + side * people[i].clear;
+            if (MathF.Abs(aside) > AsideMostM) return 0f;
+            var there = new Vector2(-dir.Y, dir.X) * aside;
+            for (int i = 0; i < n; i++)   // no standing vehicle beside him
+            {
+                var (e, at) = near[i];
+                if (e.IsNull || e == self || Fdp.Toolkit.Physics.Components.PhysicsColliderReaders.IsPerson(repo, e) || !Stands(repo, e)) continue;
+                float along = Vector2.Dot(at - pos, dir);
+                if (along < 0f || along > AsideFromM) continue;
+                var off = at - line - there;
+                if (MathF.Abs(off.X * dir.Y - off.Y * dir.X) < p.Width * 0.5f + BesideReach(repo, e, at, dir) - StandsBesideMarginM + 0.2f) return 0f;
+            }
+            float share = first >= 0f ? Math.Clamp((AsideFromM - first) / AsideOverM, 0f, 1f) : Math.Clamp((first - back) / 3f, 0f, 1f);
+            if (_terrain != null && !HullClearance.LaneClear(_terrain, pos, line + there + dir * (Vector2.Dot(pos - line, dir) + MathF.Max(first, 0f) + 0.5f * p.Length), z, in p)) return 0f;
+            return aside * share;
         }
 
         /// <summary>

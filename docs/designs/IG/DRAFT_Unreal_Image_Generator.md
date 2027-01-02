@@ -1442,7 +1442,19 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
-## 📋 U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: DESIGN → next)*
+## ⭐ U-102 From the showcase round: seats by the type, weapon items, seated crowd bodies, boarding tolerance *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅ except ⏳ rows)*
+
+| the user saw (live) | cause (measured) | built |
+|---|---|---|
+| shoplifter: the officer on the prisoner's seat; in the review *"sometimes there was prisoner, sometimes the policeman driver sitting on the rear seat - seems like client has its own memory"* | U-99 chose the drawn seat from a REMEMBERED entry crossing — not rebuilt on a seek | the type's own seat points (`CarrierDefDto.Seats`, `TypeSeats`): HROT's seat N is drawn on the kit seat nearest its point — from the type alone, the same after any seek; the remembered point only when a type has none |
+| street-robbery: *"a machine gun floating above his head while he was holding a pistol"* | the pistol is an ITEM entity (TKB 617 "Pistol (pick-up)", DIS fixed gun, a gunner seat, mount `Appearance.Look "Pistol"`) — drawn as the standing roof MG | a weapon item whose mount's Look is a hand weapon is drawn as its gun (by its WeaponType, else the 9 mm) lying on its side; hidden while its seat is taken (held). Lab ✅ |
+| noticing / the H-13 lab: a seated crowd civilian lying across the seat (*"strongly oriented"*; the lab: tilted 79°) | ⭐ measured: she played the SOLDIER's clip (`skel clip SK_US_Soldier_Base_Skeleton mesh SK_Base`, the root rolled 180°) — `OwnClip` refused the crowd's own copy (on `metahuman_base_skel`, COMPATIBLE with `SK_Base`, not the same) | `OwnClip` accepts a compatible skeleton's copy. Lab ✅ (no tilt) |
+| noticing: the prisoner drawn into the cruiser with no clip | HROT's seat point 0.70 m off the car's own row (allowed 0.5) | an own row accepted to 1.2 m, moved to HROT's seat point (as a borrowed row) |
+| street-fight: *"i think i could not see any fight"* | no punch was drawn; nothing said whether a Strike came | every Strike received is logged (HROT sent none that run: the fighters only argued — to the coordinator) |
+| ⏳ patrol-notices: the paramedic *"appeared"* inside the ambulance | its REAR doors (openings 0 / 1) have no boarding row | open — the fire truck's climb row turned to face the rear door; needs its own lab |
+| ⏳ the EC 135: the paramedic's legs through the hull | the cabin seat's height for the Mixamo bodies | open |
+
+## ⭐ U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: A B C D BUILT (lab / rails ✅); E BUILT, live ⏳)*
 
 > 🔒 **User (live `lc-showcase-city-life`):** *"overall the civilian movement is looking quite bad and unbelievable"* — the idle *"still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why cant we play them as they were meant to be?"* · *"the turning animations are not using any of provided standing-turning clips"* · *"some civilians having 2 bags (or 2 different items) in the same hand"* · *"no voice (can you prepare some small talk sentences, man/woman voice …)"*
 
@@ -1453,6 +1465,12 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | the standing turn loops (U-76) are the ARMED man's only | **C** — an unarmed man turning on the spot plays the user's `Left / Right Turn 90 / 180` |
 | creeping (0.02 – 0.3 m/s, HROT's) drawn as the idle | **D** — a slow walk at its rate |
 | no voice | **E** — small-talk lines (a man's, a woman's voice; generated once, offline, with the Windows speech voices) played now and then near a phone call; near talkers once HROT sends a conversation signal ([NOTE_UnrealIg_To_Coordinator_City_Life_Movement](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_City_Life_Movement.md) row 5) |
+
+⭐ **As built (A, B — `2027-01-02`):** `CrowdClip` — a body whose leader mesh is `[m|f]_tal_[nrw|unw|ovw]_…` plays its build's own set (`MTN…FTO`) for `Unarmed.Stand.Idle` (5 variants by id), `Unarmed.Stand.Walk` (3 variants by id, its rate from its own root speed) and `Phone` / `Phone.1` (`Phone_Talk_A` / `CellPhoneIdle_1`); every other role keeps its clip (the gestures, the hands-up, boarding, carrying — ⛔ nothing lost). Lab: 8 crowd kits, no tilt / T-pose warning, upright idles and walks. **B:** the outfit props on `weapon_l` / `weapon_r` (measured: phoneA, cupB, purseB) hidden while HROT fills the hands (a phone call keeps the outfit's phone). Lab: HROT's bag alone in the hand; the phone call with the outfit's phone at the ear; the free hand keeps its cup.
+
+⭐ **As built (C, D):** an unarmed man standing and turned by HROT (the U-76 rule, now for the unarmed too; not with a bag) plays `Unarmed.Stand.TurnL / R` — the user's Left / Right Turn 90, given to all 24 kits from each body's own folder (`scripts/unreal/hrot_unarmed_turns.py`); the idle threshold is a hysteresis — a walk starts above 0.12 m/s and stops below 0.06 m/s (was 0.2: creeping drawn as a sliding idle, and the walk / idle flicker). Rails: `Hrot.Dps.People.Look` (unarmed turn right / left, creeping walks, starting needs 0.12 m/s).
+
+⭐ **As built (E):** `scripts/unreal/hrot_small_talk.ps1` writes 40 lines (10 phone, 10 small talk × David / Zira, the Windows voices, offline) → `hrot_sound_import.py` → `/Game/Hrot/Audio/talk/{phone,chat}_{m,f}_NN` (the audio folder is not versioned — the script regenerates it). `VoiceTalk`: a phone call (HeldItem Phone / Gesture PhoneCall) or a talking group (CivilianMode Gather) says a line every few seconds, attached to him, heard within 18 m (played only within 25 m of the view); the voice by the body's sex (`f_` crowd mesh / a `…Female…` kit). ⏳ heard live — the lab runs silent; the log says `voice: <who> says <line>`.
 
 ⭐ HROT's part (measured live, the note above): walking backwards 4 %, creeping 13 %, heading jitter 15 %, heading snaps > 90° in 0.5 s 7 % of the steps; no conversation signal.
 
