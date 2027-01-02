@@ -962,6 +962,7 @@ namespace CarKinem.Systems
                 float ahead = Vector2.Dot(avoidanceVelocity, desiredVelocity) / MathF.Max(desiredVelocity.Length(), 1e-6f);
                 avoidanceVelocity = movedBefore + (avoidanceVelocity - movedBefore) * MathF.Min(1f, MathF.Max(dt, 0f) / HumanGait.AvoidEaseSeconds);
                 bool wasWalking = movedBefore.LengthSquared() >= HumanGait.StopSnapMps * HumanGait.StopSnapMps;
+                if (GaitTrace.On) { GaitTrace.Raw = raw; GaitTrace.Ahead = ahead; GaitTrace.Walking = wasWalking; }   // ⛔ TEMP CE-13468 trace
                 if (wasWalking) { if (avoidanceVelocity.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps) avoidanceVelocity = Vector2.Zero; }
                 else if (ahead < HumanGait.StopSnapMps) avoidanceVelocity = raw.LengthSquared() < HumanGait.StopSnapMps * HumanGait.StopSnapMps ? Vector2.Zero : raw;
             }

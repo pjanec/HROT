@@ -3862,6 +3862,36 @@ public sealed class ScenarioChecksTests
         Assert.True(v["never turned a half"].Ok);
     }
 
+    /// <summary>⭐ CE-13446 (pl-open-lot ②) — an ABSOLUTE heading: <c>yaw</c> (compass) in place of <c>since</c>, judged the short way round (355 is 5° from 0); yaw and since together, or
+    /// yaw on another cue, are refused.</summary>
+    [Fact]
+    public void CE13446_Heading_Yaw_IsAnAbsoluteHeading()
+    {
+        var checks = Parse("{ \"runFor\": 10, \"expect\": ["
+            + "{\"name\": \"nose in\", \"on\": \"heading\", \"who\": \"Tank\", \"yaw\": 180, \"op\": \"<=\", \"value\": 10}, "
+            + "{\"name\": \"never sideways\", \"never\": {\"on\": \"heading\", \"who\": \"Tank\", \"yaw\": 0, \"op\": \"<=\", \"value\": 10}}] }", out var problems);
+        Assert.Empty(problems);
+        var fw = new FakeWorld();
+        var (w, tank, _) = HeadingWorld(fw);
+        using var _w = w;
+        var book = new ConditionBook(checks, fw, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            Face(w, tank, t < 5 ? 90f : 175f);   // along the aisle, then nose in (5° off the bay's axis)
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["nose in"].Ok);
+        Assert.True(v["never sideways"].Ok);
+
+        Parse("{ \"runFor\": 10, " + HeadingDo + ", \"expect\": [{\"name\": \"a\", \"on\": \"heading\", \"who\": \"Tank\", \"since\": \"go\", \"yaw\": 90, \"value\": 10}, "
+              + "{\"name\": \"b\", \"on\": \"still\", \"who\": \"Tank\", \"m\": 1, \"for\": 1, \"yaw\": 90}, {\"name\": \"c\", \"on\": \"heading\", \"who\": \"Tank\", \"yaw\": 400, \"value\": 10}] }", out var bad);
+        Assert.Contains(bad, p => p.Contains("since OR yaw"));
+        Assert.Contains(bad, p => p.Contains("yaw belongs to a heading cue"));
+        Assert.Contains(bad, p => p.Contains("yaw is a compass heading"));
+    }
+
     /// <summary>⭐ CE-4774 — mount frame: relative to the carrier. The carrier turns while the device holds still ⇒ mount ≈ 0, world &gt; 0.</summary>
     [Fact]
     public void Heading_Mount_IsRelativeToTheCarrier()
