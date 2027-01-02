@@ -718,6 +718,9 @@ void UHrotDpsWorld::OnStrike(const FHrotDpsSample& S)
 	if (FEnt* A = D.StrikerId ? Ents.Find(D.StrikerId) : nullptr) if (A->bHasPerson) A->PunchAt = Real;
 	if (FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr) if (T->bHasPerson) T->PunchedAt = Real;
 	Count(FString::Printf(TEXT("strike: weapon %d"), int32(D.Weapon)));
+	// U-102 (user, live lc-showcase-street-fight: "i think i could not see any fight" - no punch was drawn, and nothing said whether a blow came)
+	static int32 Told = 0;
+	if (++Told <= 40) UE_LOG(LogHrotDpsWorld, Display, TEXT("strike: %d hits %d (weapon %d) at sim %.2f"), D.StrikerId, D.TargetId, int32(D.Weapon), D.SimTime);
 }
 
 void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
@@ -1683,6 +1686,23 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				Count(TEXT("tkb type: light groups"));
 				LightGroupKinds.Add(D.TypeId, Kinds);
 				for (TPair<int32, FEnt>& It : Ents) if (It.Value.TypeId == D.TypeId) { It.Value.LightMaskShown = 0xFFFFFFFFu; ApplyLights(It.Value); }
+				continue;
+			}
+			// U-102 (user, live lc-showcase-shoplifter: the officer on the prisoner's seat, and in the review "sometimes there was prisoner, sometimes the
+			// policeman driver sitting on the rear seat - seems like client has its own memory"): the type's own seat points (CarrierDefDto.Seats,
+			// HROT's frame m: x forward, y LEFT) - a seat index is drawn on the kit seat NEAREST its point, from the type alone (the same after a seek)
+			if (T.IsValid() && T->AsString() == TEXT("CarrierDefDto"))
+			{
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonValue> Ss = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("seats")) : nullptr;
+				TArray<FVector>& Pts = TypeSeats.FindOrAdd(D.TypeId); Pts.Reset();
+				if (Ss.IsValid() && Ss->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Sv : Ss->AsArray())
+					{
+						const TSharedPtr<FJsonObject> So = Sv->AsObject();
+						auto Num = [&](const TCHAR* K) { const TSharedPtr<FJsonValue> V = So.IsValid() ? Field(So, K) : nullptr; return V.IsValid() && V->Type == EJson::Number ? V->AsNumber() : 0.0; };
+						Pts.Add(FVector(Num(TEXT("x")) * 100.0, -Num(TEXT("y")) * 100.0, Num(TEXT("z")) * 100.0));   // the kit's frame: cm, +y RIGHT
+					}
 				continue;
 			}
 			if (!T.IsValid() || T->AsString() != TEXT("WeaponSuiteDto")) continue;
@@ -6171,7 +6191,16 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	if (E.SeatVehicleId != 0) if (const FEnt* C = Ents.Find(E.SeatVehicleId)) { Mount = C->Actor.Get(); bAnimal = C->bAnimal; }
 	const TArray<FHrotSeat> Seats = Mount ? UHrotRiding::SeatsOf(Mount) : TArray<FHrotSeat>();
 	int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
-	if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: the kit seat nearest HROT's own seat point for him
+	const FEnt* MountEnt = E.SeatVehicleId ? Ents.Find(E.SeatVehicleId) : nullptr;
+	const TArray<FVector>* TypePts = MountEnt ? TypeSeats.Find(MountEnt->TypeId) : nullptr;
+	if (!bAnimal && Mount && Seats.Num() > 0 && TypePts && TypePts->IsValidIndex(E.SeatIndex))   // U-102: by the TYPE's seat point (no memory)
+	{
+		const FVector Want = (*TypePts)[E.SeatIndex];
+		double Best = 1e30;
+		for (int32 I = 0; I < Seats.Num(); ++I)
+			if (const double D = FVector::DistSquared2D(Seats[I].Offset.GetLocation(), Want); D < Best) { Best = D; Seat = I; }
+	}
+	else if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: no type seats - the kit seat nearest HROT's point at his entry
 	{
 		double Best = 1e30;
 		for (int32 I = 0; I < Seats.Num(); ++I)

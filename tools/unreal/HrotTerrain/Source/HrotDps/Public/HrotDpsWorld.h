@@ -600,6 +600,7 @@ private:
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> RoundMeshes;   // U-97: held (a loaded-and-unheld mesh is collected)
 	TMap<int64, FRoundLook> RoundLooks;   // MunitionLook, by munition type
 	TMap<int64, TArray<FString>> MountCategories;
+	TMap<int64, TArray<FVector>> TypeSeats;   // U-102: each type's seat points (CarrierDefDto.Seats) in the kit frame (cm, +y right)
 	TMap<int64, TArray<FString>> MountWeaponTypes;   // U-97: each mount's WeaponMountDto.WeaponType, by the same index
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UStaticMesh>> GunMeshes;   // U-97: the guns drawn (held: a loaded-and-unheld mesh is collected)
 	const HrotDpsPeople::FGunLook* GunLookOf(const FEnt& E) const;
