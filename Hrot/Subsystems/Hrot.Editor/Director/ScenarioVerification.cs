@@ -1640,6 +1640,8 @@ namespace Hrot.Editor.Director
         private readonly Fdp.Toolkit.Behavior.SeatPops _seatPops = new();
         private readonly List<(Fdp.Core.Entity Man, Fdp.Core.Entity Vehicle, bool Out)> _poppedNow = new();
         private readonly Dictionary<int, (bool Out, double At)> _pops = new();
+        private readonly List<(Fdp.Core.Entity Man, Fdp.Core.Entity Vehicle)> _movingNow = new();
+        private readonly Dictionary<int, double> _crossedMoving = new();
         /// <summary>How long a pop is seen by a row (s): longer than a row's sample, short enough that a row's window means what it says.</summary>
         private const double PopSeconds = 0.6;
 
@@ -1647,6 +1649,9 @@ namespace Hrot.Editor.Director
         {
             if (_w.World is not { } w || !w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
             _seatPops.Note(w, _poppedNow);
+            _seatPops.NoteMoving(w, _rel, _movingNow);   // ⭐ CE-13470
+            foreach (var (man, _) in _movingNow)
+                if (w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man)) _crossedMoving[(int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man).Value] = _rel;
             foreach (var (man, _, @out) in _poppedNow)
                 if (w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man))
                     _pops[(int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man).Value] = (@out, _rel);
@@ -1659,7 +1664,8 @@ namespace Hrot.Editor.Director
             foreach (var id in UnitsNamed(who))
             {
                 units++;
-                bool popped = _pops.TryGetValue(id, out var p) && _rel - p.At <= PopSeconds && (c.Spec.Is?.ToString() is not { } how || (how == "out") == p.Out);
+                bool popped = c.Spec.Is?.ToString() == "moving" ? _crossedMoving.TryGetValue(id, out double at) && _rel - at <= PopSeconds
+                              : _pops.TryGetValue(id, out var p) && _rel - p.At <= PopSeconds && (c.Spec.Is?.ToString() is not { } how || (how == "out") == p.Out);
                 if (Lasted(c, id, popped)) held++;
             }
             return Quantified(c.Quantifier, units, held);

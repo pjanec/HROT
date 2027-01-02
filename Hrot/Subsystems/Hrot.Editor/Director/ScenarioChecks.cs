@@ -1819,7 +1819,7 @@ namespace Hrot.Editor.Director
             if (on == "pops")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a pops cue needs who (the units judged)");
-                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out")) problems.Add($"{where}: a pops cue's is is in or out (absent: either)");
+                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out" or "moving")) problems.Add($"{where}: a pops cue's is is in, out (absent: either) or moving");
             }
             // ⭐⭐ CE-13146 — fighting aboard
             if (on is "aboard" or "throughwall" or "bearing")

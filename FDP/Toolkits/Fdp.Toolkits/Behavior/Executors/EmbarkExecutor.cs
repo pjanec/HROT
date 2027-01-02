@@ -85,6 +85,14 @@ namespace Fdp.Toolkit.Behavior.Executors
 
             EmbarkState s;
             fixed (byte* sp = channel.State) s = *(EmbarkState*)sp;
+            // ⭐⭐ CE-13470 (Vehicle Appearance §6h.3 DB-20) — it still rolls: he waits at it, and asks when it stands (again, when the owner said no because it had not yet)
+            if (BoardingDoors.WaitsForStop(world, who, p.VehicleEntity, Embarkation.SeatFor(world, who, p.VehicleEntity, p.Role)))
+            {
+                if (s.Sent != 0) { s.Sent = 0; s.SinceSent = 0f; }
+                channel.Status = (s.SinceSent += dt) > DisembarkExecutor.StopTimeoutSeconds ? NodeStatus.Failure : NodeStatus.Running;
+                fixed (byte* sp = channel.State) *(EmbarkState*)sp = s;
+                return;
+            }
             if (s.Sent != 0)
             {
                 if (BoardingDoors.InUse(world, p.VehicleEntity, who)) s.SinceSent = 0f;   // ⭐ CE-13409 — his turn at the door comes
@@ -107,6 +115,7 @@ namespace Fdp.Toolkit.Behavior.Executors
                     { channel.Status = NodeStatus.Failure; return; }
                 world.Bus.Publish(new Events.EmbarkEntityCommand { Passenger = who, Vehicle = p.VehicleEntity, Role = p.Role });
                 s.Sent = 1;
+                s.SinceSent = 0f;
                 channel.Status = NodeStatus.Running;
             }
             fixed (byte* sp = channel.State) *(EmbarkState*)sp = s;
