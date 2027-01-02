@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → backend: CE-13446 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now**. MOVED from drone (busy with the buffalo): you built the engine half, so the brain half joins it. ⭐ It includes the `HouseholdPlanner` and the shared `CityPacing` core ([the steer to drone](STEER_Coordinator_To_Drone_CE13446_Planner_And_Pacing.md), [its scenario note](NOTE_Coordinator_To_Drone_CE13446_Scenarios.md) — both now yours). It reuses drone's shared pieces: `TripSpots` (S-1), the garage end (S-2), the person step (S-3).
+Dispatched at `a75b74e805`. Your scope is FROZEN at `a75b74e805`; documents that change after it are FYI only. ⭐ Start: **now**. MOVED from drone (busy with the buffalo): you built the engine half, so the brain half joins it. ⭐ It includes the `HouseholdPlanner` and the shared `CityPacing` core ([the steer to drone](STEER_Coordinator_To_Drone_CE13446_Planner_And_Pacing.md), [its scenario note](NOTE_Coordinator_To_Drone_CE13446_Scenarios.md) — both now yours). It reuses drone's shared pieces: `TripSpots` (S-1), the garage end (S-2), the person step (S-3).
 
 ## The scenarios and their success conditions *(Pattern of Life §8.3)*
 

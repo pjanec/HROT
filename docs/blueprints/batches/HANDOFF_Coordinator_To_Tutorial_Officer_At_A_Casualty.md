@@ -5,7 +5,7 @@ current-answer: the row
 -->
 # HANDOFF — coordinator → tutorial: CE-13472 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **now (you are idle)**. From the user's live look; behaviors is on the medics (CE-13462) — neighbours: behaviors CE-13464 (an animal is no fire threat — the same gait code), ship CE-13470 (the ambulance's doors).
+Dispatched at `a75b74e805`. Your scope is FROZEN at `a75b74e805`; documents that change after it are FYI only. ⭐ Start: **now (you are idle)**. From the user's live look; behaviors is on the medics (CE-13462) — neighbours: behaviors CE-13464 (an animal is no fire threat — the same gait code), ship CE-13470 (the ambulance's doors).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
