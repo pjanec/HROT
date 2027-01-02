@@ -396,6 +396,19 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.False(Assert.Single(Hand(Fdp.Toolkit.Navigation.RoadUse.InTraffic)).Priority);
     }
 
+    /// <summary>⭐ <c>CE-13470</c> — a car in the traffic brakes for its destination: free far off, slower the nearer, a crawl at it; a point beside its line (round a corner, on the other carriageway) is not its final straight.</summary>
+    [Fact]
+    public void CE13470_ItBrakesForItsRoadPoint_OnItsFinalStraightOnly()
+    {
+        double? At(float ahead, float aside = 0f) => TrafficHandoverSystem.ApproachSpeed(Vector2.Zero, Vector2.UnitX, new Vector2(ahead, aside));
+        Assert.Null(At(100f));
+        Assert.InRange(At(30f)!.Value, 12.0, 12.6);
+        Assert.InRange(At(5f)!.Value, 4.9, 5.4);
+        Assert.Equal(TrafficHandoverSystem.ApproachEndMps, At(0f)!.Value, 3);
+        Assert.Null(At(30f, 6f));
+        Assert.Null(At(-10f));
+    }
+
     /// <summary>⭐ <c>CE-9008</c> (C-6, generic) — a shadow's top speed is the speed its brain ASKED (the intent's <c>TargetSpeed</c>; none ⇒ SUMO's own), and a
     /// road column's lead is held lower while its tail lags — measured on the traffic node from the members' positions (no trail there on a cluster, C-8):
     /// a tight column keeps the asked speed, a stretched one is capped, a lagging tail at three gaps stops it. 🔴 Red-proofs: <c>Gather</c> ignoring

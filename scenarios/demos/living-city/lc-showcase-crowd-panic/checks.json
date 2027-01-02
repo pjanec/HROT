@@ -51,6 +51,16 @@
    "m": 24,
    "quantifier": "atLeast:100",
    "before": 60
+  },
+  {
+   "name": "(R) nobody stands on top of a tree: no one is more than 2 m off the ground (CE-13469)",
+   "never": {
+    "on": "field",
+    "who": "*Concertgoer",
+    "path": "SimTransform.Position.2",
+    "op": ">",
+    "value": 2
+   }
   }
  ]
 }
