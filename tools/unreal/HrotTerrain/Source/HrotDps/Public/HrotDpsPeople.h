@@ -21,7 +21,8 @@ namespace HrotDpsPeople
 	// U-71 (HANDOFF_Coordinator_To_Unreal_Ig_Living_City_Visuals row 2, CE-13335): HROT's GestureKind appended past the DPS enum's last (IdleLookAbout 10) -
 	// PanicRun 11 (CE-13308: a civilian running clear of a blast, hands over his head), Treating 12 (the medic), PhoneCall 13 (CE-13333: a witness calling it in);
 	// the gateway casts HROT's byte through ((D.Gesture)(byte)), so they arrive by HROT's numbers
-	enum : uint8 { GesturePanicRun = 11, GestureTreating = 12, GesturePhoneCall = 13, GestureCuffed = 14 };   // U-82: Cuffed (HROT CE-13375, the arrest)
+	enum : uint8 { GesturePanicRun = 11, GestureTreating = 12, GesturePhoneCall = 13, GestureCuffed = 14 };
+	enum : uint8 { GestureTalking = 15, GesturePointing = 16, GestureYelling = 17, GestureSitting = 18, GestureSittingTalking = 19 };   // U-104: the talk (gateway T-126, HROT's numbers)   // U-82: Cuffed (HROT CE-13375, the arrest)
 	inline constexpr int32 PanicClips = 2;
 
 	/** HROT's gait thresholds (LocomotionBlend: idle ≤ 0.1, walk 1.5, run ≥ 4.0 m/s) as discrete clips: the switch points, with

@@ -102,6 +102,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
 			}
+			if (O->HasField(TEXT("sex"))) { const FString Sx = O->GetStringField(TEXT("sex")); R.bSex = true; R.Sex = Sx.Equals(TEXT("female"), ESearchCase::IgnoreCase) ? 2 : Sx.Equals(TEXT("male"), ESearchCase::IgnoreCase) ? 1 : 0; }
 			const FVector3d At = Vec(O, TEXT("at"));
 			R.P = FVector3d(At.X, At.Y, 0);
 			R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
@@ -140,6 +141,19 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				// U-102: a hand weapon item, as its TkbType says it (its mount's WeaponType, a hand Look)
 				if (O->HasField(TEXT("handWeapon"))) { HandWeaponTypes.Add(R.TypeId); MountWeaponTypes.Add(R.TypeId, { O->GetStringField(TEXT("handWeapon")) }); MountCategories.Add(R.TypeId, { TEXT("smallarms") }); }
+				// U-104: a vehicle row's (an item's) mounts and its type name, as its TkbType gives them - a placed charge, an unknown category
+				if (O->HasField(TEXT("mounts")))
+				{
+					TArray<FString> Cats, Names;
+					for (const TSharedPtr<FJsonValue>& MV : O->GetArrayField(TEXT("mounts")))
+					{
+						const TSharedPtr<FJsonObject> M = MV->AsObject();
+						Cats.Add(M->HasField(TEXT("category")) ? M->GetStringField(TEXT("category")).ToLower() : FString(TEXT("smallarms")));
+						Names.Add(M->HasField(TEXT("weaponType")) ? M->GetStringField(TEXT("weaponType")) : FString());
+					}
+					MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
+				}
+				if (O->HasField(TEXT("typeName"))) TypeNames.Add(R.TypeId, O->GetStringField(TEXT("typeName")));
 				if (O->HasField(TEXT("doors")))
 					for (const TPair<FString, TSharedPtr<FJsonValue>>& D : O->GetObjectField(TEXT("doors"))->Values)
 						DoorSlots.FindOrAdd(R.TypeId).Add(FCString::Atoi(*D.Key), int32(D.Value->AsNumber()));
@@ -210,6 +224,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 					{ M->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); M->GetStaticMeshComponent()->SetStaticMesh(Cube); M->SetActorScale3D(FVector(0.5)); }
 			E.bHasEntity = true; E.Domain = R.bVehicle ? SimNetGateway_Protocol_DdsPlayer_DomainGround : SimNetGateway_Protocol_DdsPlayer_DomainPerson;
 			E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
+			if (R.bSex) { E.Sex = R.Sex; E.bHasAppearance = true; }
 			E.bHasPerson = !R.bVehicle;
 		}
 		if (R.bRound)

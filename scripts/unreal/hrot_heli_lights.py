@@ -12,15 +12,17 @@ RED, GREEN, WHITE, BLUE = (1, 0.02, 0.01), (0.05, 1, 0.1), (1, 1, 0.95), (0.05, 
 def heli(stab_x, stab_y, stab_z, fin, belly, landing, beacon):
     return [
         # position lights on the horizontal stabiliser's tips: red left, green right (steady)
-        dict(kind="Nav", at=(stab_x, -stab_y, stab_z), c=RED, lens=14, cd=80, r=250),
-        dict(kind="Nav", at=(stab_x, stab_y, stab_z), c=GREEN, lens=14, cd=80, r=250),
+        # U-104 (live 2027-01-02, the air ambulance at night: "position/ac lights and beacons are too strong" - 800 cd over 6 m painted the ground red / green):
+        # a lamp is seen, its light on the ground a small glow
+        dict(kind="Nav", at=(stab_x, -stab_y, stab_z), c=RED, lens=14, cd=12, r=120),
+        dict(kind="Nav", at=(stab_x, stab_y, stab_z), c=GREEN, lens=14, cd=12, r=120),
         # anti-collision: red flashing on the fin top and the belly, alternating
-        dict(kind="AntiCollision", at=fin, c=RED, lens=16, cd=800, r=600, hz=1.0, ph=0.0),
-        dict(kind="AntiCollision", at=belly, c=RED, lens=16, cd=800, r=600, hz=1.0, ph=0.5),
+        dict(kind="AntiCollision", at=fin, c=RED, lens=16, cd=120, r=300, hz=1.0, ph=0.0),
+        dict(kind="AntiCollision", at=belly, c=RED, lens=16, cd=120, r=300, hz=1.0, ph=0.5),
         # landing light under the nose (steady; measured: 30 000 cd washed the lab's ground white in daylight)
         dict(kind="Landing", at=landing, c=WHITE, lens=18, cd=2000, r=1500),
         # the emergency beacon (HROT's Beacon group): blue flashing on the tail boom's top
-        dict(kind="Beacon", at=beacon, c=BLUE, lens=16, cd=800, r=600, hz=1.5, ph=0.0),
+        dict(kind="Beacon", at=beacon, c=BLUE, lens=16, cd=120, r=300, hz=1.5, ph=0.0),
     ]
 
 JOBS = {
@@ -35,7 +37,24 @@ JOBS = {
         lights=heli(-279, 156, 169, (-470, 1, 380), (250, 0, 60), (430, 0, 48), (-150, 0, 206))),
     "/Game/Hrot/Vehicles/Standard/DA_Air_NewsHeli.DA_Air_NewsHeli": dict(
         lights=heli(-250, 129, 171, (-460, 0, 334), (250, 0, 44), (400, 0, 44), (-150, 0, 203))),
+    # U-104 (live 2027-01-02: "the firetruck is coming to the fire without beacons" - HROT had its Beacon group on, mask 0x10): two blue flashing
+    # lenses on the cab roof's front corners, placed from the body's bounds ("auto"); the truck's own head / tail / brake lights are kept
+    "/Game/Hrot/Vehicles/DA_Truck_FireUral.DA_Truck_FireUral": dict(lights="auto_roof_beacons", keep_lights=True),
 }
+
+def auto_roof_beacons(kit):
+    # the cab roof = the body mesh's front 25 % - its highest vertex there is not known to Python, so the box top of the front part is taken from the
+    # part's bounds; checked in the lab (the IG's light log and a picture)
+    body = kit.get_editor_property("parts")[0]
+    b = body.get_editor_property("mesh").get_bounds()
+    t = body.get_editor_property("transform")
+    o, e, sc = b.origin, b.box_extent, t.scale3d
+    fx = (o.x + e.x * 0.70) * sc.x + t.translation.x   # measured (the lab): at 0.80 they floated ahead of the windscreen top
+    top = (o.z + e.z) * sc.z + t.translation.z - 60.0   # measured (the lab, 2027-01-02): the box top is the body behind the cab - the cab roof is ~45 cm lower
+    y = e.y * 0.55 * sc.y
+    unreal.log_warning(f"heli lights: roof beacons of {kit.get_name()} at x {fx:.0f} y +-{y:.0f} z {top:.0f} (the body's box)")
+    return [dict(kind="Beacon", at=(fx, -y, top), c=BLUE, lens=14, cd=120, r=300, hz=1.5, ph=0.0),
+            dict(kind="Beacon", at=(fx, y, top), c=BLUE, lens=14, cd=120, r=300, hz=1.5, ph=0.5)]
 
 GLASS = unreal.load_asset("/Game/Hrot/M_HrotVehicleGlass")
 sphere = unreal.load_asset(SPHERE)
@@ -44,6 +63,8 @@ for path, job in JOBS.items():
     if not kit:
         unreal.log_warning(f"heli lights: {path} missing"); continue
     parts = [p for p in kit.get_editor_property("parts") if str(p.get_editor_property("light_kind")) in ("", "None")]   # a rerun drops its own lenses
+    if job["lights"] == "auto_roof_beacons": job = dict(job, lights=auto_roof_beacons(kit))
+    kinds = {d["kind"] for d in job["lights"]}
     lights = [l for l in kit.get_editor_property("lights") if str(l.get_editor_property("light_kind")) in ("", "None")]
     for d in job["lights"]:
         p = unreal.HrotVehiclePart()
@@ -72,6 +93,8 @@ for path, job in JOBS.items():
         body.set_editor_property("materials", mats)
         parts[0] = body
     kit.set_editor_property("parts", parts)
+    if job.get("keep_lights"):   # a vehicle's own lamps (head, tail, brake) stay; only the kinds this job adds are replaced
+        lights = [L for L in kit.get_editor_property("lights") if str(L.get_editor_property("light_kind")) not in kinds] + lights
     kit.set_editor_property("lights", lights)
     if "seats" in job:
         seats = list(kit.get_editor_property("seats"))

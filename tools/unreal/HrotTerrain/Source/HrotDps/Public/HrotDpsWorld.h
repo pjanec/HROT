@@ -436,6 +436,8 @@ private:
 		bool bStreaked = false;
 		FVector3d Muzzle = FVector3d::ZeroVector;   // U-25: the Round's muzzle (ENU m) - a tracer's streak never reaches behind it
 		int64 MunitionType = 0;
+		// U-104 E: HROT's Appearance (DPS_Appearance): 0 unknown, 1 male, 2 female - the body is chosen by it
+		uint8 Sex = 0; bool bHasAppearance = false; uint8 Redressed = 0;
 		bool bStanding = false, bStandingDecided = false; double FirstSeenReal = -1.0;   // a weapon system with a standing kit, no vehicle near it (decided 1 s after it first appears)
 		bool bGun = false; int32 GunCarrier = 0;   // U-19h: a weapon system drawn as a gun - it sits on the vehicle it stands on (HROT sends no mount height)
 		double LaunchedAt = 0;
@@ -611,6 +613,9 @@ private:
 	TMap<FString, TArray<TObjectPtr<UAnimSequence>>> CrowdClips;   // U-101 A: by build|role (kept alive: the world's UPROPERTY map below holds them)
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> CrowdClipsHeld;
 	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
+	/** a placed charge item (every mount grenade-like, a "charge" / IED weapon type) - drawn as the device on the ground */
+	bool IsPlacedCharge(int64 TypeId) const;
+	TSet<FString> ReportedMountCats;
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
 	 *  kit (feet at its origin) is drawn at position + rotate(orientation, (0, 0, drop)). HROT note Dragon_Height_Answer (ui 1d35c4fcb) */
@@ -715,6 +720,11 @@ private:
 	void TickMovers(double Real);
 	void ClearLife();
 	UHrotPersonKit* KitOfPerson(int32 Id, const FEnt& E) const;
+	/** U-104 E: a body kit's sex (0 unknown, 1 male, 2 female): "Female" in its name, else its body mesh's City Sample prefix (m_ / f_) - its own or
+	 *  its BodyClass blueprint's; cached */
+	uint8 KitSex(const UHrotPersonKit* K) const;
+	mutable TMap<const UHrotPersonKit*, uint8> KitSexes;
+	void OnAppearance(const struct FHrotDpsSample& S);
 	void UpdateRiding(FEnt& E);
 	/** U-19g: the ONE owner of "is somebody aboard": a person entity whose seat (PersonState.SeatVehicleId) or ParentId is a vehicle crews it; written to
 	 *  AHrotVehicle::bCrewed each frame (the soundscape reads it - it never scans riders itself) */
@@ -760,6 +770,7 @@ private:
 		bool bVehicle = false; uint32 LightMask = 0; bool bRound = false; FVector3d RoundV = FVector3d::ZeroVector;   // U-97: a round in flight (its munition type = TypeId)   // U-95: a parked vehicle (its kit routed to its lab type, its door names as HROT's type would send them)
 		int32 LinkStep = -1;     // the step whose crossing was started (its LinkStart)
 		TSet<FString> Boardings; // the boarding rows it played
+		uint8 Sex = 0; bool bSex = false;   // U-104 E: HROT's Appearance sex for a person row ("sex": "male" / "female")
 	};
 	struct FLabPicture { double At = 0; FString Name; FVector3d Eye, Look; };
 	bool LabTick(double Real);
