@@ -191,7 +191,9 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
 
                 case Phase.Restrain:
-                    if (CustodyRules.IsRestrained(world, man)) { s.Phase = (byte)Phase.Search; s.AskedAt = default; return NodeStatus.Running; }
+                    // ⭐ CE-13479 — cuffed already (left there by another officer): he takes HIM over too, else the man follows nobody. 📐 lc-showcase-noticing: the officer waited for him by the car for ever.
+                    //   ⚠ Who holds him is known only where his custody is applied.
+                    if (CustodyRules.IsRestrained(world, man) && (world.GetComponentRO<Custody>(man).HeldBy == self || !CustodyRules.Owns(world, man))) { s.Phase = (byte)Phase.Search; s.AskedAt = default; return NodeStatus.Running; }
                     if (far > ReachM) { s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
                     Ask(ref s, world, man, self, CustodyVerb.Restrain, now);
                     return NodeStatus.Running;
@@ -212,7 +214,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (custody.Searched != 0 && s.Evidence == 0 && !(p.Bag != 0 ? BagNear(world, self, s.LastSeen) : Evidence(world, self, s.LastSeen)).IsNull) s.Evidence = 1;   // ⭐ CE-13395 — or what he let go of when he gave up
                     if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
                     {
-                        if (s.Armed != 0) EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, world.GetComponentRO<SimTransform>(man).Position.AsVector3);   // ⭐ CE-3945 — held for the weapon
+                        if (s.Armed != 0)
+                        {
+                            EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, world.GetComponentRO<SimTransform>(man).Position.AsVector3);   // ⭐ CE-3945 — held for the weapon
+                            CustodyRules.Ask(world, man, self, CustodyVerb.LeaveHeld);   // ⭐ CE-13479 — he waits HERE: 📐 lc-showcase-noticing, he walked after the hunting officer, 60 m off and back
+                        }
                         else CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
                         s.Armed = 0;
                         s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
@@ -463,6 +469,14 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool IsEmbarked(EntityRepository world, Entity e)
             => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(e);
 
+        /// <summary>⭐ <c>CE-13479</c> — cuffed and in another living officer's hands: that one's prisoner. 📐 lc-showcase-noticing: the second car's officer took the robber out of the first one's
+        /// hands, and the man he was sent for stayed on the pavement. ⚠ A man only DETAINED by a guard (<c>HoldAndCall</c>) is there to be taken.</summary>
+        private static bool LedByAnother(EntityRepository world, Entity man, Entity self)
+        {
+            ref readonly var c = ref world.GetComponentRO<Custody>(man);
+            return c.Restrained != 0 && !c.HeldBy.IsNull && c.HeldBy != self && world.IsAlive(c.HeldBy);
+        }
+
         /// <summary>The man in custody nearest <paramref name="scene"/> within <see cref="SearchRadiusM"/>, or Null. ⭐ Asked once per arrest.</summary>
         private static Entity NearestHeld(EntityRepository world, Entity self, Vector3 scene)
         {
@@ -472,6 +486,7 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var man in world.Query().With<Custody>().With<SimTransform>().Build())
             {
                 if (man == self || !CustodyRules.InCustody(world, man)) continue;
+                if (IsEmbarked(world, man) || LedByAnother(world, man, self)) continue;
                 float d = Vector3.DistanceSquared(world.GetComponentRO<SimTransform>(man).Position.AsVector3, scene);
                 if (d <= best) { best = d; found = man; }
             }
