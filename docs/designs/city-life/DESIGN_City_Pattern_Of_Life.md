@@ -643,6 +643,8 @@ classDiagram
   class CarTrip { <<NEW behaviour, on the car>> legs: garage out, switch, park or garage in, vanish }
   class GarageNodes { <<existing, drone S-2>> Out In PutAway }
   class RideNodes { <<existing, drone S-3>> GetIn GetOutAndWalkOn }
+  class MyBayPoints { <<NEW, backend B-7>> EQS: the asker's granted bay, approach + centre }
+  class BayTurnIn { <<NEW, backend B-7>> Plan Apply: lead, one arc, straight in (the solver, beside DeckApproach) }
   class TripNodes { <<built §8.4>> AskTheSwitch }
   class BayNodes { <<built §8.4>> ReserveBay }
   class HiddenPlaceNodes { <<built §8.4>> VanishWhereHidden }
@@ -712,6 +714,17 @@ lot point never ended: the cars crept 3.07 m from it, radius 3). The check gramm
 stops 0.05 m from its bay centre but **60–90° off the bay's axis** (along the aisle); Shopper 1 tangles with it in the aisle and never parks. ⛔ **G4's premise fails:** the design assumed the car
 reaches the approach point ALIGNED with the bay; it arrives along the aisle, and the approach is only 5.5 m out (half a bay + half an aisle) — less than a car needs to turn 90°. ⇒ **B-7 asked**
 ([note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13446_B7_Park_Move.md)).
+
+**B-7 as built `2027-01-02`** — ✅ lean A ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B7.md)). ⭐ **Where:** the solver, beside `DeckApproach` (the same
+kind of fix — a vehicle's path reshaped for its hull at the one choke point every ground path passes), NOT the brain: a vehicle's path (turn radius > 0) that ENDS within 0.6 m of an
+open-lot bay's centre gets its last stretch from `BayTurnIn.Apply` (`Navigation/BayTurnIn.cs`, pure): the far path kept → a LEAD point 2r + 2 m upstream along the aisle → ONE
+quarter arc (centre `O = mouth − r·a`, r = 1.25 × the hull's turn radius, capped 1 m inside the aisle) → the mouth → the centre. The corner INTO the aisle is rounded
+(`CornerRounding` on the path up to the arc's start only); the arc is kept as drawn (after the solver's own corner rounding). The brain's `ParkInBay` is one move to the
+centre (radius 0.4, 1.5 m/s). 📐 Each piece measured (live `PathTrace` + pose samples): rounding the whole path erased the arc (a 2 m curve at the mouth); no lead ⇒ the car met
+the aisle beside the arc and looped; a square corner into the aisle ⇒ 3.6 m overshoot, progress jumped onto the arc, 135° into the bay; the minimum radius ⇒ the lookahead cut it
+(40° off). As built: both shoppers in their bays, nose in (one alone: heading 182°). ⛔ Reverse-in not built (every derived bay has a full aisle before it). Rails
+`BayTurnInTests` (2, red-proved: the arc's centre on the wrong side). `pl-open-lot` ① ② PASS + golden, stepped-hash 1/4/8 STATE EQUAL; `pl-lot-full` PASS. ⏳ ③–⑤ (driver out,
+the stay, the leave) next.
 
 **B-5 / B-6 + the planner as built `2027-01-02` (WIP)** — ✅ approved ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B5_B6.md)). `Urban_HouseholdCar` **1057** (TKB, `CityCar`, a civilian
 at the wheel, default task `CarTrip`; DIS as the civilian car; ⛔ not 1003, retired) · `TripLeg.Leg` (`TripLegKind` Awaiting / Switch / GarageIn / ParkHidden) + `Row`, on the wire · `CarTripBehavior`

@@ -74,7 +74,7 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public EqsSensorHandle Sensor;
         public uint LastAnswerTick;
-        public byte Step;   // 0 ask · 1 to the approach · 2 straight in · 3 parked
+        public byte Step;   // 0 ask · 1 into the bay (the turn-in curve) · 3 parked
         public CgfNodes.OrderMoveParams Move;
         public System.Numerics.Vector3 Centre;
     }
@@ -90,7 +90,7 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>The EQS sensor's site of the ask.</summary>
         public const int BaySite = 0x13446001;
-        private const float ApproachRadius = 1.5f, BayRadius = 0.4f, ParkSpeed = 2f;
+        private const float BayRadius = 0.4f, ParkSpeed = 1.5f;   // ⭐ B-7 — slow into the bay: a short lookahead keeps the turn-in's arc
 
         [SharedAiAction]
         public static NodeStatus ParkInBay(ref ParkInBayState s, Entity self, EntityRepository world)
@@ -112,7 +112,8 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!a || !c) return NodeStatus.Failure;   // no granted bay
                 Fdp.Core.Logging.FdpLog<ParkLog>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
                     $"[Park] {self.Index}: into its bay — approach ({approach.X:0.0}, {approach.Y:0.0}), centre ({centre.X:0.0}, {centre.Y:0.0})"));   // cold: once per park
-                s.Move = new CgfNodes.OrderMoveParams { X = approach.X, Y = approach.Y, Z = approach.Z, Speed = ParkSpeed, ArrivalRadius = ApproachRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
+                // ⭐ CE-13446 B-7 — ONE move to the bay's centre: the path's last stretch is the turn-in curve (the solver, BayTurnIn), so the car enters along the bay's axis
+                s.Move = new CgfNodes.OrderMoveParams { X = centre.X, Y = centre.Y, Z = centre.Z, Speed = ParkSpeed, ArrivalRadius = BayRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
                 // the centre rides in the state until the approach is reached
                 s.Centre = centre;
                 s.Step = 1;
@@ -121,13 +122,6 @@ namespace Hrot.AI.Behaviors.Brains
             var status = CgfNodes.Action_WriteOrderMoveToChannel(ref s.Move, self, world);
             if (status == NodeStatus.Running) return NodeStatus.Running;
             if (status == NodeStatus.Failure) return NodeStatus.Failure;
-            if (s.Step == 1)
-            {
-                s.Move = new CgfNodes.OrderMoveParams { X = s.Centre.X, Y = s.Centre.Y, Z = s.Centre.Z, Speed = ParkSpeed, ArrivalRadius = BayRadius, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
-                s.Step = 2;
-                Release(world, self);
-                return NodeStatus.Running;
-            }
             s.Step = 3;
             Release(world, self);
             return NodeStatus.Success;
