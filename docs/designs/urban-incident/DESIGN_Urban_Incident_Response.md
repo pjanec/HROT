@@ -3337,7 +3337,7 @@ stateDiagram-v2
 | the design said | ⭐ as built |
 |---|---|
 | a patrol behaviour, extending the generic one | ⛔ **there is no generic one** (§24.1) ⇒ `CityPatrolBehavior` is the FIRST: `BehaviorNames.CityPatrol`, `Classes = { LandPlatform }`, curated |
-| each leg from an EQS ask | ⭐ `FindPatrolRoadPoint` — a TEMPLATE over the existing `RoadPointsGenerator`, scored AWAY from the car (slot 0) so he works the district; asked ONCE per leg through `SquadManeuverRunner.AskTerrainAll`, and *"no road graph yet"* means ask again, never a plan |
+| each leg from an EQS ask | ⭐ `FindPatrolRoadPoint` — a TEMPLATE over the existing `RoadPointsGenerator`, scored AWAY from the car (slot 0) so he works the district; ⚠ CE-13487: until `2027-01-02` it scored NEAR (`PreferFar` unset); asked ONCE per leg through `SquadManeuverRunner.AskTerrainAll`, and *"no road graph yet"* means ask again, never a plan |
 | never the point he just left | ⭐ `SameSpotM` 40 m: a candidate within that of the last leg's end is skipped |
 | never out of his district | ⭐ every candidate is checked against `PatrolRadiusMetres` round the station — which is **where he came on duty**, fixed on his first tick |
 | driven in traffic | ⭐ `LocomotionMoveTo.Issue(…, roadUse: RoadUse.InTraffic)` |

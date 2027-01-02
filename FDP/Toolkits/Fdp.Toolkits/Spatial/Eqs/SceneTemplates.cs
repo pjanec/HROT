@@ -112,7 +112,8 @@ namespace Fdp.Toolkit.Spatial.Eqs
             BlueprintId   = BlueprintId,
             Generator     = new RoadPointsGenerator { BeyondMetres = 0f, DepthMetres = 400f, HullLengths = 1f },
             // ⭐ far from the car itself (slot 0): the next leg is somewhere else in the district, never the kerb he is standing on
-            ScoreCheap    = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0, ScaleMetres = 400f, Weight = 1f } },
+            //   ⛔ CE-13487 — PreferFar was never set, so NEAREST won: a patrol hopped 40 m to and fro beside the car it had stopped (lc-showcase-traffic-stop, the user, live: "they keep circling in ovals"). 800 m: across the widest district
+            ScoreCheap    = new IEqsTest[] { new DistanceScoreTest { FromSlot = 0, PreferFar = true, ScaleMetres = 800f, Weight = 1f } },
             MaxCandidates = 128,
         };
     }

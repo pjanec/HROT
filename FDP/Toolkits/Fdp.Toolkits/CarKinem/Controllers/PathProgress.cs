@@ -26,6 +26,31 @@ namespace CarKinem.Controllers
         /// <summary>How well the vehicle's travel must agree with a segment's direction (cos ~45°) for it to be ON that segment.</summary>
         public const float AlongAgree = 0.7f;
 
+        /// <summary>⭐ <c>CE-13461</c> — the progress of the point of <paramref name="traj"/> NEAREST to <paramref name="pos"/> between <paramref name="progress"/> and <paramref name="window"/> metres on, and how far it is; never on a leg that leads back
+        /// against the one at the progress. For a vehicle BESIDE its path: cutting inside a bend its progress falls behind it (only the motion along the tangent counts). 0 B.</summary>
+        public static float NearestAhead(in CustomTrajectory traj, float progress, Vector2 pos, float window, out float distance)
+        {
+            float best = float.MaxValue, at = progress, limit = progress + window; Vector2 first = default;
+            for (int k = 0; k + 1 < traj.Waypoints.Length; k++)
+            {
+                ref readonly var a = ref traj.Waypoints[k];
+                ref readonly var b = ref traj.Waypoints[k + 1];
+                if (b.CumulativeDistance <= progress) continue;
+                if (a.CumulativeDistance > limit) break;
+                var pa = new Vector2(a.Position.X, a.Position.Y);
+                var ab = new Vector2(b.Position.X, b.Position.Y) - pa;
+                float len2 = ab.LengthSquared(), span = b.CumulativeDistance - a.CumulativeDistance;
+                if (len2 < 1e-8f || span < 1e-6f) continue;
+                if (first == default) first = ab;
+                else if (Vector2.Dot(first, ab) < -0.2f * first.Length() * MathF.Sqrt(len2)) break;
+                float t = Math.Clamp(Vector2.Dot(pos - pa, ab) / len2, MathF.Max(0f, (progress - a.CumulativeDistance) / span), MathF.Min(1f, (limit - a.CumulativeDistance) / span));
+                float d2 = Vector2.DistanceSquared(pos, pa + ab * t);
+                if (d2 < best) { best = d2; at = a.CumulativeDistance + t * span; }
+            }
+            distance = best == float.MaxValue ? 0f : MathF.Sqrt(best);
+            return at;
+        }
+
         /// <summary>The progress at the first point of <paramref name="traj"/> ahead of <paramref name="progress"/> (within <paramref name="window"/> m) that
         /// <paramref name="pos"/> is on, TRAVELLING along it (<paramref name="travel"/>, a unit vector, within <see cref="AlongAgree"/> of the segment's direction);
         /// <paramref name="progress"/> when there is none (a looped path, off the path, or moving across it). 0 B.
