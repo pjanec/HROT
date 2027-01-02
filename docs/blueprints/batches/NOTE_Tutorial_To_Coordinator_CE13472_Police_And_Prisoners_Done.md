@@ -43,12 +43,13 @@ Not done: the new rails were not red-proved by putting the old code back (the pr
 
 ## 4 · Reds that are not from the policeman's rule — to place
 
-Each was run again on the same code with only that rule switched off: the same row fails.
+The first two were run again on the same code with only that rule switched off: the same row fails.
 
 | what | measured |
 |---|---|
 | ⭐ **`lc-showcase-traffic-accident`** 24 / 25: the police car does not stop in the wrecks' lane before them | green on my branch at `273b1e0382`, red since the merge that brought CE-13461 ⇒ probably aero's CE-13461 / CE-13475; I did not bisect it |
 | ⭐ **`s6-armed-response`** 10 / 11: *(R4) no officer hits another*, at 149.85 s both times | I do not know since when |
+| `lc-showcase-armed-response` 12 / 13: a service vehicle weaves (Hospital strike 2 #1, 171.75 s) | aero's own open row, CE-13461; not run with the rule off |
 | `ua-casualty-care` (the squad then leaves CasualtyCare) · `casualty-care` VOID (the preview did not start) | the same at `273b1e0382` |
 
 Ids allocated: none. **I am idle.**
