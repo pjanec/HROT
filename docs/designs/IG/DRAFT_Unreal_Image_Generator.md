@@ -1442,6 +1442,65 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-103 Ambient sea and beach life around the view — IG-only *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅, live ⏳)*
+
+> 🔒 **User:** *"the fish130 - please break into individual animated models, please create randomly around the camera in the sea/beach - one hrot type for
+> small fish, octopus, crab, tortoise etc, once placed and until camera flies it moves like a fish (unreal visual only, no hrot involved)"*.
+> ⇒ decoration, like the soundscape's birds: **never on the wire, never recorded, no HROT type**. HROT still owns the animals that ACT (the shark, the
+> dolphin — `NOTE_UnrealIg_To_Coordinator_Sea_Animals_Shark_Dolphin`).
+
+| piece | how (measured `2027-01-02`) |
+|---|---|
+| the pack | "Fish (130)" (MATICS 0456, CC-BY 4.0): 130 species in one scene, rigid parts moved by node animation, one 4 s take, colour in VERTEX colours (no textures, "unlit" materials) |
+| split | `scripts/unreal/gltf_split_species.py`: per species a SKINNED glTF — every node a joint, each part bound 100 % to its node, rest bounds centred. ⚠ imported unsplit / unskinned, Interchange made a skeletal mesh PER PART and every part a static mesh |
+| import | `scripts/unreal/hrot_sea_species_import.py` → `/Game/Hrot/Animals/Sea/<S>/<S>/SkeletalMeshes/<S>` + `<S>_Anim` (130 / 130, 0 errors) |
+| material | `scripts/unreal/hrot_sea_material.py`: `M_HrotSeaLife` (lit, base = vertex colour) / `…Glow` (+ emission, the pack's `Mat_Emissive` slots) — Interchange's material rendered every species white |
+| kinds | `HrotSea::KindOf(species number)`: Reef · School · Big · Shark · Ray · Eel · Deep · Crawler · Cephalopod; fresh-water species and snails = None (not placed) — 90 species in 9 kinds |
+| habitat | `KindsAt(depth)`: the beach (−1.5 … 0.3 m) crabs only; reef < 15 m; school > 2 m; big game and sharks > 6 m; deep > 40 m; crawlers / octopus on the bottom |
+| water | the soundscape's sea level (`UHrotSoundscape::SeaLevel`) + the `_Water_` tiles' XY boxes (a seabed below the sea with no tile over it is dry lowland) + a trace to the ground |
+| life | ≤ 40 within 45 m (kept to 65 m, then recycled); real length per kind (the pack is all ~1 m); wander: a new heading every 3–8 s, turning ≤ 35°/s, turning back at its habitat's edge; schools of ~9 |
+| lab | `HROT_SEA_NEAR=<m>` spawns within that range (a picture judges only what is near); `beach_yard_look`: the species coloured, a ray / eel / damsels / tang seen swimming |
+
+```mermaid
+classDiagram
+  class UHrotSeaLife {
+    <<NEW HrotDps tickable world subsystem>>
+    +Tick(dt)
+    -Catalogue()
+    -ScanTiles()
+    -Spawn(at, kind)
+    -Move(creature, dt)
+  }
+  class UHrotSoundscape {
+    <<existing HrotTerrain HrotSoundscape.h>>
+    +SeaLevel(outZ) bool
+  }
+  class UHrotShotRenderer {
+    <<existing HrotTerrain>>
+    +ViewLocation() FVector
+  }
+  class HrotSea {
+    <<namespace HrotSeaLife.h>>
+    +KindOf(number) EKind
+    +KindsAt(depthM, kinds, weights)
+  }
+  UHrotSeaLife ..> UHrotSoundscape : the sea level
+  UHrotSeaLife ..> UHrotShotRenderer : the view
+  UHrotSeaLife ..> HrotSea : kind / habitat
+```
+*Caption: the only new box is the subsystem; it reads two existing ones and nothing reads it — HROT's entities never see it.*
+
+```mermaid
+sequenceDiagram
+  participant W as World tick (game / PIE)
+  participant L as UHrotSeaLife
+  W->>L: Tick(dt)
+  L->>L: no sea level or no water tile ⇒ return
+  L->>L: each creature: beyond 65 m ⇒ destroy, else Move (heading, habitat edge, depth)
+  L->>L: every 0.2 s, < 40 alive: 4 random points 16–45 m ⇒ trace ground ⇒ KindsAt ⇒ Spawn (a species of the kind at random)
+```
+*Caption: the whole per-frame life cycle — the tick is the engine's, no HROT call or sample is involved.*
+
 ## ⭐ U-102 From the showcase round: seats by the type, weapon items, seated crowd bodies, boarding tolerance *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅ except ⏳ rows)*
 
 | the user saw (live) | cause (measured) | built |

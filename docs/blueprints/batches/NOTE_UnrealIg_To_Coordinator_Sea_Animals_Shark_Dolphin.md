@@ -72,3 +72,20 @@ The user (verbatim): *"sea animal models - please tell HROT to register them and
 | tortoise | the tortoise model | on land / the beach, slow |
 
 ⭐ What the IG needs: as for the shark and the dolphin above — the pose (with pitch), the speed, alive / dead; and the TYPE ids once registered. ⚠ Ambient life can be many entities: an IG-side "seen only near the view" is natural, but whether they are sim entities at all (or an IG-only decoration seeded by HROT) is a question for the design.
+
+## ⭐ UPDATE `2027-01-02` — the ambient sea life is now IG-ONLY (the user decided); HROT types are needed only for the animals that ACT
+
+> 🔒 **User:** *"the fish130 - please break into individual animated models, please create randomly around the camera in the sea/beach - one hrot type for
+> small fish, octopus, crab, tortoise etc, once placed and until camera flies it moves like a fish (unreal visual only, no hrot involved)"*.
+
+⇒ **The kinds table above is WITHDRAWN as a request to HROT.** The IG now spawns the reef fish, schools, big game fish, rays, eels, deep fish, crabs
+and octopus itself, around the camera, as decoration (like the soundscape's birds): never on the wire, never recorded, no HROT type, nothing for the sim
+to do. Built as U-103 (`docs/designs/IG/DRAFT_Unreal_Image_Generator.md` §U-103; `HrotSeaLife.h/.cpp`).
+
+| still for HROT (design first, with the user) | why |
+|---|---|
+| the shark and the dolphin above (their behaviours) | they ACT: they circle, attack, are fought off |
+| the killer whale, the tortoise, the tuna, the carp, the koi (the rigged models) | ❓ the user named them; whether they act (a pod to watch, a tortoise on the beach path) or are ambient too is for the design — until then the IG keeps them unused |
+
+⚠ One consequence for the design: an ambient fish is drawn only by the IG, so a sim unit can never see, shoot or catch it. If a scenario ever needs that, the
+creature needs a HROT type.
