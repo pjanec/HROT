@@ -688,6 +688,10 @@ graph TD
 
 | # | question | ⭐ lean | rejected — one line |
 |---|---|---|---|
+**`CityPacing` as built `2027-01-02`** — `FDP/Toolkits/Fdp.Toolkits/CityLife/CityPacing.cs`: `HourlyCurve` (InlineArray 24), `Draw` / `Unit` / `Pick` (a function of seed, picks and hour only),
+`RateAt`, `NextDue` (the hour's mean interval jittered 0.5–1.5 by the draw), `Cooled`, `UnderCap`, `HourOf` (the scenario clock's local hour). No state, no allocation. Rail `CityPacingTests`
+(`cd-pacing-rail` ①–⑤ + the hour; red-proved: the hour out of the draw · the cooldown flipped · the cap off by one).
+
 | **B-1** | where PL-5's profile lives | `TrafficDemand.Hourly` (24 weights, authored in the scenario; default flat); SUMO's background target = `TargetCars × Hourly[h]` **minus the household cars on the road as plain SUMO cars** (the switched ones — SumoSharp does not count external cars, `LiveCitySim.cs:1500`) ⇒ no trip counted twice | a second curve on the planner — two profiles drift |
 | **B-2** | where a household is | the trip table rows ARE the households: authored on the planner (≤ 32: its garage point, car type, the destinations) — PL-18's "household on the civilian's `Home`" deferred (no civilian need exist for a car to leave a garage) | one entity per household — hundreds of idle entities (the user: not idle) |
 | **B-3** | the bay held for a trip that has no car yet | the planner holds it: `BayRequest` asked by the planner for the row, the grant copied into the row; the CAR inherits it by keeping the same holder key (the planner's id + the row) — needs `BayRequest.For` (the row) and the holder key = asker × 64 + row | the car reserves once made — row ⑤ ("granted before its car is made") fails |
