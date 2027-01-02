@@ -721,7 +721,9 @@ reserves UNDER THE PLANNER'S KEY (`ReserveBayParams.For` / `OnBehalfOf` ⇒ the 
 (📐 returning Success, the transient car was cleared from its bay); `Done` closes the row (the cap counts it no more). 📐 The car SUMO hands back keeps id, type and paint but NOT the
 planner's name ⇒ rows after the switch judge it by network id. `BayTurnIn` takes its approach side from the car's position relative to the bay (📐 a lead beyond the bay made it turn
 about in the aisle). ⚠ **Limit (measured):** a car that leaves SUMO WITHIN the turn-in's reach (2r + depth, ~15 m) of its bay gets a hairpin it cannot make (it parked 20–45° off) —
-the lot trip's SUMO end is authored upstream along the aisle (`pl-rush-hour`: (185, 141)); ⏭ a loop or reverse-in for the close start is a manoeuvre planner (G4 rejected it).
+the lot trip's SUMO end is authored upstream along the aisle (`pl-rush-hour`: (185, 141)); ⏭ a loop or reverse-in for the close start is a manoeuvre planner (G4 rejected it). 🔴 **OPEN `2027-01-02`:** with the SUMO end upstream (the car leaves SUMO at (177.2, 148.3), the lead at (184.7, 141.4) — the right side) the lot car still ends 0.4–0.6 m from its
+bay centre but **more than 40° off its axis** (probes 15–40° all red), while the SAME bay from the SAME side parks at 182° in `pl-open-lot` (the car there starts still, in the lot's
+approach). ⇒ what differs is the car arriving straight off its SUMO leg; not yet found. `pl-rush-hour` ⑤'s heading row stays strict (red); ① ③ ⑤ made / granted-before / in-the-bay PASS.
 
 **G4 the park move — as built `2027-01-02` (WIP), premise FAILED (R-106: this item stops, the batch goes on)** — `MyBayPoints` (EQS, R-3151: the asker's own granted bay as two points —
 its approach in the aisle and its centre; `BayPointsGenerator` resolves the asker through `EqsContext.Self`, ⚠ 📐 a child sensor's observer is the sensor) · `ParkInBayNodes.ParkInBay` (ask → order
