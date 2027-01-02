@@ -300,6 +300,8 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>⭐ <c>CE-4623</c> AB-4 (docs/designs/animals/DESIGN_Animals.md AN-1) — EVERY animal's one brain: graze, rest, alert, flee,
         /// recover; the species is data (its temperament); the species plays (dog, cat, riding horse) are states of it.</summary>
         public const string AnimalHsm = "AnimalHsm";
+        /// <summary>⭐ <c>CE-13481</c> (docs/designs/animals/DESIGN_Sea_Animals.md) — the one brain of an animal in the water: a dolphin, a shark.</summary>
+        public const string SeaAnimalHsm = "SeaAnimalHsm";
         /// <summary>⭐ <c>CE-2241</c> ① (AW-5, AW-21; docs/DESIGN_Civilians_And_Crowd_Control.md §5h.5) — lay every weapon down and raise the hands; after
         /// <c>Seconds</c> (0 = for good) take them up again and finish (the feint).</summary>
         public const string Surrender = "Surrender";
