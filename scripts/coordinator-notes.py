@@ -5,8 +5,9 @@
     python3 scripts/coordinator-notes.py --ack NOTE_X ... # mark notes read (after answering / routing them)
     python3 scripts/coordinator-notes.py --ack-all        # mark every listed note read (only after reading them all)
 
-A note is READ when its name is in the ledger docs/blueprints/batches/STATUS_Coordinator_Notes_Read.md, or any
-coordinator artefact (tracker, coordinator notes / steers / handoffs, the status queue) names it.
+A note is READ when its name is in the ledger docs/blueprints/batches/STATUS_Coordinator_Notes_Read.md, or a
+coordinator-WRITTEN artefact (coordinator notes / steers / handoffs, the status queue) names it. ⛔ NOT the tracker: lanes write
+it too, and a lane's own row linking its note made a blocked note look answered (2027-01-02, behaviors' CE-13489).
 
 Why no time window (user, 2027-01-02: "How to make you not missing notes?"): the hourly check read only the newest notes,
 then a --since filter missed backend's 05:31 note that was pushed hours later. Presence on a branch is the only test that
@@ -66,7 +67,7 @@ def main():
     if a.ack:
         ack(a.ack); return 0
     read = ledger()
-    corpus = sh(f"cat docs/blueprints/Blueprint_Issues_Tracker.md {GLOB}NOTE_Coordinator_To_* {GLOB}STEER_Coordinator_To_* "
+    corpus = sh(f"cat {GLOB}NOTE_Coordinator_To_* {GLOB}STEER_Coordinator_To_* "
                 f"{GLOB}HANDOFF_Coordinator_To_* {GLOB}STATUS_Coordinator_Queue.md 2>/dev/null")
     unread = sorted((lane, n) for n, lane in notes_everywhere().items() if n[:-3] not in read and n[:-3] not in corpus)
     if a.ack_all:

@@ -5,7 +5,9 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — [CE-13491, CE-13492](HANDOFF_Coordinator_To_Tutorial_Car_Theft_And_Carjacking_Live.md): the search looks in the stolen car; the carjacker takes the wheel *(`2027-01-02` 12:30)*
+## ⭐⭐⭐ NOW — idle, waiting for a handoff *(`2027-01-02`)*
+
+✅ CE-13491, CE-13492: [note](NOTE_Tutorial_To_Coordinator_Stolen_Car_Search_And_Carjacker_Done.md), smoke 78 / 78.
 
 ✅ CE-13472 ⑥: [note](NOTE_Tutorial_To_Coordinator_CE13472_Hurt_Fighter_Done.md), smoke 78 / 78.
 
