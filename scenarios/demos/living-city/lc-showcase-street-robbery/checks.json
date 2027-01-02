@@ -303,6 +303,58 @@
    },
    "after": "robberHides",
    "before": "robberHides+20"
+  },
+  {
+   "name": "the robber tells her to put her hands up (CE-13494)",
+   "on": "field",
+   "who": "Robber",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "CmdHandsUp",
+   "before": 60
+  },
+  {
+   "name": "\"Police!\" before he gives himself up (CE-13494)",
+   "on": "field",
+   "who": "SecurityPatrol",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "Challenge",
+   "before": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "\"You're under arrest\" at the cuffing (CE-13494)",
+   "on": "field",
+   "who": "SecurityPatrol",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "UnderArrest",
+   "after": "\"Police!\" before he gives himself up (CE-13494)",
+   "before": "(F7) the officer finds him and cuffs him+1"
+  },
+  {
+   "name": "REALISM: no soldiers' calls from a policeman (CE-13494)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "Utterance.Kind",
+    "op": "in",
+    "value": [
+     "CallContact",
+     "CallMoving",
+     "CallCovering",
+     "CallReloading",
+     "CallFragOut",
+     "CallGrenade",
+     "CallSuppress",
+     "CmdMove",
+     "CmdHold",
+     "CmdFallBack",
+     "CallAck",
+     "CallClear",
+     "CallManDown"
+    ]
+   }
   }
  ]
 }

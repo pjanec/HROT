@@ -320,6 +320,48 @@
      "value": 0
     }
    ]
+  },
+  {
+   "name": "\"Drop it!\" while the man holds the pistol (CE-13494)",
+   "on": "field",
+   "who": "Arresting officer",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "CmdDropIt",
+   "before": "(D3) the pistol falls from his hand"
+  },
+  {
+   "name": "\"You're under arrest\" (CE-13494)",
+   "on": "field",
+   "who": "Arresting officer",
+   "path": "Utterance.Kind",
+   "op": "==",
+   "value": "UnderArrest",
+   "before": "(D5) the officer cuffs him+1"
+  },
+  {
+   "name": "REALISM: no soldiers' calls from a policeman (CE-13494)",
+   "never": {
+    "on": "field",
+    "who": "Arresting officer",
+    "path": "Utterance.Kind",
+    "op": "in",
+    "value": [
+     "CallContact",
+     "CallMoving",
+     "CallCovering",
+     "CallReloading",
+     "CallFragOut",
+     "CallGrenade",
+     "CallSuppress",
+     "CmdMove",
+     "CmdHold",
+     "CmdFallBack",
+     "CallAck",
+     "CallClear",
+     "CallManDown"
+    ]
+   }
   }
  ]
 }

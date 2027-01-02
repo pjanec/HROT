@@ -50,6 +50,8 @@ namespace Hrot.Core.Tkb
             ("CmdHandsUp", "Hands up!"),
             ("CmdDropIt", "Drop it!"),
             ("CmdComeOut", "Come out!"),
+            ("UnderArrest", "You're under arrest!"),   // ⭐ CE-13494
+            ("StepBack", "Step back, everybody!"),
             ("Announce", "Police! Search warrant!"),
             ("CallClear", "Clear!"),
             ("CallManDown", "Man down!"),

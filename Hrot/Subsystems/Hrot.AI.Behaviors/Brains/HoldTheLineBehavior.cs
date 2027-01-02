@@ -176,7 +176,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var at = world.GetComponentRO<SimTransform>(e).Position;
                 float dx = at.X - me.X, dy = at.Y - me.Y;
                 if (dx * dx + dy * dy > near) continue;
-                Fdp.Toolkit.Civilians.Utterances.Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.Warning, Entity.Null, now, Fdp.Toolkit.Civilians.Utterances.IsShouted(Fdp.Toolkit.Civilians.UtteranceKind.Warning) ? 2.0f : 1.2f);
+                Fdp.Toolkit.Civilians.Utterances.Say(world, self, Fdp.Toolkit.Civilians.UtteranceKind.StepBack /* CE-13494 */, Entity.Null, now, Fdp.Toolkit.Civilians.Utterances.IsShouted(Fdp.Toolkit.Civilians.UtteranceKind.StepBack) ? 2.0f : 1.2f);
                 ws.LastWarned = (SimInstant)now;
                 ws.HasWarned = 1;
                 return;   // ⭐ one shout covers everybody in earshot
