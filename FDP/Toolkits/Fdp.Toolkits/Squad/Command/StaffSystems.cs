@@ -764,10 +764,11 @@ namespace Fdp.Toolkit.Squad.Command
                 log ??= SquadReportLog.For(repo);
                 var entry = new SquadReportLogEntry
                 {
-                    SeenAt = now, FromUnit = n.FromUnit, ToUnit = n.ToUnit, Report = n.Report, OriginNodeId = n.OriginNodeId,
+                    SeenAt = now, FromUnit = n.FromUnit, ToUnit = n.ToUnit, Subject = n.Subject, Report = n.Report, OriginNodeId = n.OriginNodeId,
                     Verdict = "not-owned-here",
                 };
                 log.Add(entry);
+                if (DispatchRadio.IsRadio(n.Report.Kind)) { entry.Verdict = "radio"; continue; }   // ⭐ CE-13499 — heard, not acted on: no row in the picture for every unit that speaks
                 var fate = ReportFate.NotOwnedHere;
                 if (canFold && !n.ToUnit.IsNull && repo.IsAlive(n.ToUnit) && !n.FromUnit.IsNull
                     && !(_requireOwnedBrain && !(brainHere && repo.HasComponent<BehaviorState>(n.ToUnit) && repo.HasAuthority<BehaviorState>(n.ToUnit)))
@@ -834,7 +835,7 @@ namespace Fdp.Toolkit.Squad.Command
                         if (casevac) { var ask = r; ask.Subtype = (byte)RequestKind.Casevac; AddRequest(repo, ref picture, from, in ask, now, subject); }
                     }
                     else AddRequest(repo, ref picture, from, in r, now, subject);
-                    IncidentPictureOps.FoldRequest(repo, toUnit, in r, now, subject);   // ⭐ CE-13315 (Urban Incident §21.5)
+                    IncidentPictureOps.FoldRequest(repo, toUnit, in r, now, subject, fromUnit);   // ⭐ CE-13315 (Urban Incident §21.5)
                     break;
             }
             if (repo.Bus.IsRegistered<SensorChangedEvent>())

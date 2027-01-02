@@ -28,6 +28,20 @@ namespace Fdp.Toolkit.Squad.Command
         Progress = 5,
         /// <summary>REQUEST — something only the superior can give (<see cref="RequestKind"/>).</summary>
         Request = 6,
+        // ⭐⭐ CE-13499 (📄 docs/designs/city-life/DESIGN_Dispatch_Radio.md DR-2) — the DISPATCH RADIO: lines an incident HQ and its units SAY (DispatchRadio.IsRadio). Logged and sent like any
+        //   report, ⛔ never folded into a picture: they inform nobody's decisions. Envelope: who speaks, to whom; Subject = the unit meant; Phase = its callsign's word (RadioCall), Count = its number. APPENDED.
+        /// <summary>A call reached the HQ: an incident opened. Subtype = <see cref="IncidentKind"/>.</summary>
+        CallReceived = 7,
+        /// <summary>The HQ sends a unit. Subtype = <see cref="IncidentKind"/>.</summary>
+        UnitDispatched = 8,
+        /// <summary>The unit's "copy, en route". Subtype = <see cref="IncidentKind"/>.</summary>
+        DispatchAck = 9,
+        /// <summary>The unit arrived. Subtype = <see cref="IncidentKind"/>.</summary>
+        UnitOnScene = 10,
+        /// <summary>A unit there asks the HQ for more. Subtype = <see cref="RequestKind"/>: Casevac (an ambulance), FireService, Police (backup).</summary>
+        HelpRequested = 11,
+        /// <summary>The unit is done with the incident. Subtype = <see cref="IncidentKind"/>.</summary>
+        UnitClear = 12,
     }
 
     /// <summary>⭐ <c>CE-2291</c> — PROGRESS subtypes (CB-43 + PC-4 <c>FireLifted</c>), ordered so a guard can ask "at least Set".</summary>

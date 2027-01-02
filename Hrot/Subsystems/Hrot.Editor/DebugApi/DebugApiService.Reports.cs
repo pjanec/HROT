@@ -167,6 +167,7 @@ namespace Hrot.Editor.DebugApi
                 if (unitNetId.HasValue && from != unitNetId && to != unitNetId) continue;
                 var n = ReportNode(e.Report, now, null);
                 n["serial"] = e.Serial; n["seenAt"] = (double)e.SeenAt; n["from"] = from; n["to"] = to;
+                if (DispatchRadio.Line(e.Report) is { } said) { n["subject"] = Id(e.Subject); n["line"] = said; n["seconds"] = DispatchRadio.SecondsOf(e.Report.Kind); }   // ⭐ CE-13499 — a radio line, in words
                 n["originNode"] = e.OriginNodeId.Value; n["verdict"] = e.Verdict;
                 arr.Add(n);
             }
