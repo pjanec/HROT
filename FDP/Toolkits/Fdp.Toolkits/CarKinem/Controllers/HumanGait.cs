@@ -31,6 +31,15 @@ namespace CarKinem.Controllers
         /// <summary>⭐ <c>CE-13468</c> (WB-3) — a civilian told to stand who is slower than this (m/s) stands: the speed controller's tail is creep.</summary>
         public const float StopSnapMps = 0.3f;
 
+        /// <summary>⭐ R-4485 (CE-13468) — a standing civilian's side-step out of a passer's way (m/s): a walking pace, his facing kept.</summary>
+        public const float StandAsideMps = 0.8f;
+
+        /// <summary>⭐ R-4485 (CE-13468) — how far off a comer's line (m) a standing civilian must stand to let him by: out of it, he does not step.</summary>
+        public const float ClearOfLineM = 0.7f;
+
+        /// <summary>⭐ R-4485 (CE-13468) — a side-step is never more than this off his facing (rad, 105°): a side behind him is stepped to on a slant, never backed into.</summary>
+        public const float StepAsideMaxOffRad = 105f * MathF.PI / 180f;
+
         /// <summary>⭐ <c>CE-13468</c> (WB-4) — a walking civilian's avoided velocity eases toward the new one with this time constant (s).</summary>
         public const float AvoidEaseSeconds = 0.3f;
 

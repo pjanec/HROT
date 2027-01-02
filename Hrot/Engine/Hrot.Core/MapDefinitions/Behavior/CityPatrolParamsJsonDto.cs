@@ -21,5 +21,9 @@ namespace Hrot.Map.Definitions.Behavior
         /// <summary>Cruising speed (m/s); 0 ⇒ the type's own.</summary>
         [JsonPropertyName("Speed")]
         public float Speed;
+
+        /// <summary>⭐ <c>CE-13482</c> — he stands PARKED where he is and watches the road (a speed trap): he still stops whom he sees and still answers calls; false ⇒ he drives his beat.</summary>
+        [JsonPropertyName("Parked")]
+        public bool Parked;
     }
 }

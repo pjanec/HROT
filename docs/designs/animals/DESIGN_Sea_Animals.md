@@ -1,8 +1,8 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-02 (coordinator — approved by the user: "approved the sea animals design, give it to ship"; CE-13481)
-build-state: READY-TO-BUILD (ship)
-current-answer: §3 the picture · §4 decisions · §5 scenarios and success conditions · §6 stages
+build-state: BUILT (ship, `2027-01-02`; the showcase waits for a sea terrain)
+current-answer: §3 the picture · §4 decisions · §5 scenarios and success conditions · §6 stages · ⭐ §7 as built
 stale-below: nothing
 known-rot: none
 known-conflict: none
@@ -123,3 +123,24 @@ graph TD
 | 2 | dolphins: Porpoise (the closed-form leap), BowRide, Curious | `sa-dolphin-*` |
 | 3 | sharks: Cruise, Circle, Stalk → Lunge → Retreat; the fin in view as an attacking animal for the fear | `sa-shark-*` |
 | 4 | the smoke; the showcase when a sea terrain is ready | `--smoke` |
+
+## 7. As built *(ship, `2027-01-02`, CE-13481)*
+
+| what | where | against §3–§5 |
+|---|---|---|
+| the types 719 (dolphin), 720 (shark), DIS 3.4.0.200.230 / .231, class `SeaAnimal` | `AnimalTkbCatalog`, `BuiltInDisTypes`, `EntityClassTable` | as designed |
+| the motion: `LocomotionClass.SeaAnimal` in a domain of its own (`MotionDomain.SeaLife`), `SeaAnimalMotionModel`, run by the boats' `NavalMotionSystem` | `Motion/SeaAnimalMotionModel.cs` | ⭐ not the domain Naval: whoever asks for that one means a vessel (a hull to go round, a route, a berth) |
+| it keeps to 1.6 m of water and 1 m off every hull: the smallest turn off its way that does | `ClearWay` | the swimmers' detour keeps a state per mover; this one needs none |
+| the leap: one in 9 s, 1.1–1.9 m high, from (id, sim time) | `PodLeap` | as designed; a leap broken off ends on its arc |
+| ✏ the brain is its OWN machine, `SeaAnimalHsm` (`SeaAnimalBehavior`), authored: range, speed, notice, attack chance, quiet | `Brains/SeaAnimalBehavior.cs` | ⚠ §3 drew the states into `AnimalBehavior`: none of the land animal's states (graze, rest at night, alert, herd) applies, and every cow would have carried them |
+| ✏ the pod has no leader: each goes the same turns at the same time round its own home | `NextPoint` | placed together they keep their places; two pods move alike at the same time |
+| ✏ the circles (curious, shark) are its own `Round`, not the helicopter's orbit | `Round` | the orbit is a flight order with an altitude and a gun side |
+| the chase: fin out to 28 m, then 3 m down, up behind him, nose on him, a run of up to 12 m at 9 m/s, 35 damage, 45 m away, back after 40–120 s (drawn) | `Stalk`, `Lunge`, `Retreat` | as designed; `AnimalFlags.Dangerous` while it is after somebody: the existing fear sees it |
+| a civilian frightened while he swims makes for the nearest shore and does not stop before it (new last state `SwimAshore`); nobody freezes or phones while he swims | `CivilianBehavior` | ⚠ the shore only, not yet a boat |
+
+| scenario | |
+|---|---|
+| `sa-dolphin-porpoise` · `sa-dolphin-bow-ride` · `sa-dolphin-curious` · `sa-shark-circle` · `sa-shark-attack` | 10 / 10 · 6 / 6 · 6 / 6 · 6 / 6 · 9 / 9, on `beach-deep` |
+| strict parallel; threads 1 / 4 / 8; a second run | clean; equal; equal |
+
+⚠ The pitch along the arc (§5 row ③, within 20°) and the same leaps again are judged by a rail (`SeaAnimalMotionTests`): the check grammar has no pitch. Open: the showcase (no nice terrain with a sea), boarding a boat from the water to get away, a body of their own in HROT's 3-D view.

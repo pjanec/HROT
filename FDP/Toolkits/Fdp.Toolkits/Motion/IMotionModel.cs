@@ -87,6 +87,8 @@ namespace Fdp.Toolkit.Motion
         private static readonly IMotionModel Boat = new NavalMotionModel();        // ⭐ CE-13094 part 2 (NV-8) — a surface vessel
         private static readonly IMotionModel Submarine = new NavalMotionModel(LocomotionClass.Subsurface);   // ⭐ CE-19010 (US-1, F-1) — the same model, with its depth step
 
+        private static readonly IMotionModel SeaAnimal = new SeaAnimalMotionModel();   // ⭐ CE-13481 — a dolphin, a shark
+
         /// <summary>The model of <paramref name="c"/>; null for a ground class (CarKinematics moves it in v1).</summary>
         /// <exception cref="NotSupportedException">a class whose model is not built yet.</exception>
         public static IMotionModel? Model(LocomotionClass c) => c switch
@@ -98,6 +100,7 @@ namespace Fdp.Toolkit.Motion
             LocomotionClass.Bird => Bird,
             LocomotionClass.Surface => Boat,
             LocomotionClass.Subsurface => Submarine,
+            LocomotionClass.SeaAnimal => SeaAnimal,
             // ⭐ CE-4623 AB-2 — a Quadruped is a GROUND body: CarKinematics moves it (its own preset, VehicleClass.Quadruped)
             // ⭐ CE-3856 (DESIGN_Vehicles_In_Water VW-10, A-1) — an AMPHIBIAN is a ground body too: CarKinematics moves it, afloat by HullFloat (A-2) — ⛔ never NavalMotionModel (two plans for one body)
             LocomotionClass.Pedestrian or LocomotionClass.Wheeled or LocomotionClass.Tracked or LocomotionClass.Quadruped or LocomotionClass.Amphibious or LocomotionClass.Unknown => null,

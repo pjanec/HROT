@@ -26,6 +26,8 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Where his district is centred — his station, fixed when the behaviour starts.</summary>
         public Vector3 Station;
         public byte Started;
+        /// <summary>⭐ <c>CE-13482</c> — 1: he stands parked and watches. 📐 s6-traffic-stop said so and meant it, and only worked because a patrol without SUMO's traffic could not drive; once it could (CE-13444) it drove off.</summary>
+        public byte Parked;
     }
 
     /// <summary>⭐ <c>CE-13316</c> — the leg he is driving and the ask that chose it. ⚠ ONE struct with the params (as <c>DroneReconParams</c> does): a
@@ -75,6 +77,7 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     PatrolRadiusMetres = authored.PatrolRadiusMetres > 0f ? authored.PatrolRadiusMetres : DefaultPatrolRadiusM,
                     Speed = authored.Speed,
+                    Parked = authored.Parked ? (byte)1 : (byte)0,
                 },
             };
         }
@@ -147,6 +150,7 @@ namespace Hrot.AI.Behaviors.Brains
             var stop = TrafficStops.Run(ref ws.Stop, self, world, at);
             if (stop == TrafficStops.Step.Busy) return NodeStatus.Running;
             if (stop == TrafficStops.Step.Ended) ws.Cruise.HasLeg = 0;
+            if (p.Parked != 0) return NodeStatus.Running;   // ⭐ CE-13482
 
             float radius = p.PatrolRadiusMetres > 0f ? p.PatrolRadiusMetres : DefaultPatrolRadiusM;
             return CruiseLegs.Next(ref ws.Cruise, self, world, at, p.Station, radius, p.Speed);

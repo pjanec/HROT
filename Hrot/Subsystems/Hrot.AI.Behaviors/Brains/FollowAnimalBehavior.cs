@@ -45,7 +45,7 @@ namespace Hrot.AI.Behaviors.Brains
         public static void Resolve(in FollowAnimalParamsJsonDto authored, ref FollowAnimalBlackboard block, EntityRepository world, Entity self)
             => block.State = new FollowAnimalState { Seen = authored.Scene.Local };
 
-        [Behavior(BehaviorNames.FollowAnimal, Classes = new[] { "Wheeled" }, Params = typeof(FollowAnimalParamsJsonDto), Categories = BehaviorCategory.Civilian,
+        [Behavior(BehaviorNames.FollowAnimal, Classes = new[] { "LandPlatform" }, Params = typeof(FollowAnimalParamsJsonDto), Categories = BehaviorCategory.Civilian,
             Description = "A police car follows a large dangerous animal at a distance; nobody gets out.")]
         [BTreeDefinition(BehaviorNames.FollowAnimal, Curated = true, Group = "Library/Orders", ParamsType = typeof(FollowAnimalBlackboard))]
         public static BTreeBuilder<FollowAnimalBlackboard, BTreeContext> BuildTree()

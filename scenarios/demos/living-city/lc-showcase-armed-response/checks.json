@@ -157,6 +157,18 @@
    "path": "PassengerBuffer.Count",
    "op": ">=",
    "value": 3
+  },
+  {
+   "name": "(CE-13462 ②) BOTH GUARDS GO TO THE HOSPITAL — the wounded and the dead (R-4462, R-4482, R-4483): 1 Guard rides the ambulance",
+   "on": "aboard",
+   "who": "1 Guard",
+   "of": "Hospital strike 1 #1"
+  },
+  {
+   "name": "(CE-13462 ②) BOTH GUARDS GO TO THE HOSPITAL — the wounded and the dead (R-4462, R-4482, R-4483): 2 Guard rides the ambulance",
+   "on": "aboard",
+   "who": "2 Guard",
+   "of": "Hospital strike 1 #1"
   }
  ]
 }
