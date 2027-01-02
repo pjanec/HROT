@@ -102,6 +102,8 @@ namespace Hrot.Editor.Director
         public string? YawOf { get; init; }
         /// <summary>⭐ CE-13446 (pl-open-lot ②) — a <c>heading</c> cue's ABSOLUTE compass heading (0 = north, 90 = east): the unit's heading is judged against it, not against a named time.</summary>
         public double? Yaw { get; init; }
+        /// <summary>⭐ CE-13446 (pl-rush-hour ①) — an <c>exists</c> cue that counts every distinct entity the name has matched SINCE THE RUN BEGAN (alive then), not only the live ones now: trips whose cars are gone.</summary>
+        public bool Ever { get; init; }
         /// <summary>⭐ CE-4751 <c>view</c> — how many degrees the display's yaw may differ from <see cref="YawOf"/>'s (default 1).</summary>
         public double Tol { get; init; } = 1d;
         /// <summary>⭐⭐ CE-4754 <c>hud</c>: <c>"element": "hud.own-evaluation"</c> — read the PLAYER HUD's element (the rows <c>PlayerHudLayer.Compose</c> builds for the man the
@@ -1555,6 +1557,7 @@ namespace Hrot.Editor.Director
             string? frame = null, since = null;   // ⭐ CE-4774 — heading
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
             double? headingYaw = null;   // ⭐ CE-13446 — heading: an absolute compass heading
+            bool everGiven = false;      // ⭐ CE-13446 — exists: every one since the start
             string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
             bool? planned = null; (string, JsonNode?)? routeLength = null; System.Numerics.Vector2? ends = null, passes = null, avoids = null;   // ⭐ CE-5130 — route
@@ -1634,6 +1637,7 @@ namespace Hrot.Editor.Director
                         break;
                     case "display": display = v?.ToString(); break;               // ⭐ CE-4751 — view: shared | own
                     case "yawOf": yawOf = v?.ToString(); break;
+                    case "ever": everGiven = v is JsonValue evv && evv.TryGetValue<bool>(out var evb) && evb; break;   // ⭐ CE-13446 — exists: since the start
                     case "yaw":                                                   // ⭐ CE-13446 — heading: an absolute compass heading
                         if (v is JsonValue ywv && ywv.TryGetValue<double>(out var ywd) && ywd >= 0d && ywd < 360d) headingYaw = ywd; else problems.Add($"{where}: yaw is a compass heading, 0..360");
                         break;                   // ⭐ CE-4751 — view: the unit whose heading the yaw follows
@@ -1775,6 +1779,7 @@ namespace Hrot.Editor.Director
             }
             else if (headingYaw != null) problems.Add($"{where}: yaw belongs to a heading cue");
             else if (frame != null || (since != null && on != "grows")) problems.Add($"{where}: frame and since belong to a heading cue (since also to a grows cue)");
+            if (everGiven && on != "exists") problems.Add($"{where}: ever belongs to an exists cue");   // ⭐ CE-13446
             if (on == "route")   // ⭐ CE-5130 — the path the unit's mover holds
             {
                 if (parsed.Who == null) problems.Add($"{where}: a route cue needs who");
@@ -2019,7 +2024,7 @@ namespace Hrot.Editor.Director
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
             return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Free = free, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Ever = everGiven, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }

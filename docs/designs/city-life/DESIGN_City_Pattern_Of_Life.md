@@ -707,6 +707,15 @@ scan; red-proved: a stray mention). `pl-lot-full`, `pl-open-lot` PASS.
 | **B-2** | where a household is | the trip table rows ARE the households: authored on the planner (≤ 32: its garage point, car type, the destinations) — PL-18's "household on the civilian's `Home`" deferred (no civilian need exist for a car to leave a garage) | one entity per household — hundreds of idle entities (the user: not idle) |
 | **B-3** | the bay held for a trip that has no car yet | the planner holds it: `BayRequest` asked by the planner for the row, the grant copied into the row; the CAR inherits it by keeping the same holder key (the planner's id + the row) — needs `BayRequest.For` (the row) and the holder key = asker × 64 + row | the car reserves once made — row ⑤ ("granted before its car is made") fails |
 | **B-4** | how a car gets its brain and its trip | the planner's follow-up calls `AskForItem` with `CarTrip` as the task and the trip in the creation attributes (garage, destination, lot/bay, taker = the planner) | a TKB default task on the car type — every civilian car would start a trip |
+**The paced planner + `pl-rush-hour` as built `2027-01-02`** — `HouseholdPlannerBehavior.Pace` (authored `rate` > 0 ⇒ the rows are HOUSEHOLDS): `CityPacing.NextDue` at the rate × the
+scenario's ONE profile (`TrafficDemand.Hourly`, B-1 — read at a draw only; flat when not authored), one household AT HOME drawn by `CityPacing.Pick` (seed + count of draws), none while
+the cars ours at once are at `cap`; 8 rows; the planner's state in ONE blackboard field (⚠ 📐 a tree selector must name one field — `bb => bb` threw at build). The checks grammar's
+`exists` gained `"ever": true` (every distinct entity since the start, sampled every frame like a heading cue — trips whose cars left the world). ⛔ **Deviation:** the scenario runs
+06:50–07:10 (the 07:00 step), not 06:00–10:00 — the same step for a twelfth of the run (R-4277 minimal data; 455 s wall). 📐 the first draw at 706 s (hour 6's rate 7.2/h), five draws in
+07:00–07:10. ✅ ① (≤ 1 trip before 07:00, ≥ 4 by 07:10 — this seed's expectation, R-3130) · ③ (never > 4 ours) PASS + golden. ② by the B-1 rail; ④ by construction (`Pace` draws only a
+waiting row); ⏳ ⑤ (lot trips: the bay held by the planner, B-3 — built in the grant system, not yet in the planner) · ⑥ (the no-muscle-state rail) · ⑦ (a second run / a replay seek) ·
+⑧ stepped-hash (running).
+
 **G4 the park move — as built `2027-01-02` (WIP), premise FAILED (R-106: this item stops, the batch goes on)** — `MyBayPoints` (EQS, R-3151: the asker's own granted bay as two points —
 its approach in the aisle and its centre; `BayPointsGenerator` resolves the asker through `EqsContext.Self`, ⚠ 📐 a child sensor's observer is the sensor) · `ParkInBayNodes.ParkInBay` (ask → order
 move to the approach, radius 1.5 → straight to the centre, radius 0.4; the channel released between legs, the `DoorNodes` rule) · `ParkInLot` = reserve → park (📐 its old first leg to the authored
