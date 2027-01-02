@@ -99,7 +99,12 @@
    "who": "Police station strike 1 #1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [3, 7, 11, 15]
+   "value": [
+    3,
+    7,
+    11,
+    15
+   ]
   },
   {
    "name": "the police close the wrecks' lane: the closed side passes first",
@@ -244,6 +249,26 @@
    ],
    "within": 30,
    "after": "aboard"
+  },
+  {
+   "name": "REALISM: no policeman crouches or lies down: there is no threat (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   }
+  },
+  {
+   "name": "REALISM: no policeman aims his weapon (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
   }
  ]
 }

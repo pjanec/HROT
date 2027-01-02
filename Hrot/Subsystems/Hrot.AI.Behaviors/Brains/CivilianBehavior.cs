@@ -1718,6 +1718,7 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.SimulationTime;
             if (ws.CoveredAt <= 0 || Threatened(ref p, self, world) || !Covering.By(world, self).IsNull) ws.CoveredAt = (SimInstant)now;
             LocomotionMoveTo.Stop(world, self);
+            OnHisFeet.Stand(world, self);   // ⭐ CE-13472
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
             if (Threatened(ref p, self, world)) RememberBlast(in p, self, world);   // ⭐ CE-13381 — the victim will phone
             return NodeStatus.Running;

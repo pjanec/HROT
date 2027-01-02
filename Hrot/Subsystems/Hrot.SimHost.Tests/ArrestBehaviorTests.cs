@@ -408,6 +408,31 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — a man in custody is on his FEET, whatever stance he came in, and in cuffs he walks BESIDE the man who leads him: on the side he is on, 0.7 m off his shoulder and level with
+        /// where he will be. 🔴 Before: to 1.5 m behind him, in the stance he hid in.</summary>
+        [Fact]
+        public unsafe void CE13472_AHeldMan_StandsUp_AndWalksAtHisEscortsSide()
+        {
+            var w = new Scene(held: true);
+            w.W.AddComponent(w.Suspect, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Crouched });
+            var p = default(HeldBehavior.HeldParams);
+            var st = default(HeldBehavior.HeldState);
+            w.W.SetSingleton(new GlobalTime { TotalTime = 1.0, DeltaTime = 0.1f, TimeScale = 1f }); w.W.SetSimulationTime(1f);
+            HeldBehavior.HeldStill(ref p, ref st, w.Suspect, w.W);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, w.W.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(w.Suspect).TargetStance);
+
+            w.W.GetComponentRW<Custody>(w.Suspect).Restrained = 1;
+            w.W.GetComponentRW<Custody>(w.Suspect).HeldBy = w.Officer;
+            w.W.GetComponentRW<SimTransform>(w.Suspect).Position = new Vector3(8f, 1f, 0f);    // to the officer's left
+            w.W.GetComponentRW<SimTransform>(w.Officer).Position = new Vector3(10f, 0f, 0f);   // walking east at 1.4 m/s
+            if (w.W.HasComponent<SimVelocity>(w.Officer)) w.W.GetComponentRW<SimVelocity>(w.Officer).Linear = new Vector3(1.4f, 0f, 0f);
+            else w.W.AddComponent(w.Officer, new SimVelocity { Linear = new Vector3(1.4f, 0f, 0f) });
+            HeldBehavior.HeldStill(ref p, ref st, w.Suspect, w.W);
+            var loco = w.W.GetComponentRO<LocomotionChannel>(w.Suspect);
+            var to = ((MoveToParams*)loco.Params)->Destination;
+            Assert.True(to.X > 12f && System.MathF.Abs(to.Y - HeldBehavior.BesideM) < 0.01f, $"ahead and at his left shoulder: {to}");
+        }
+
         /// <summary>⭐ Nobody in custody (a released man stands there): he gets out, finds nobody, gets back in — Failure, and nobody is cuffed. 🔴 Red-proof: <c>NearestHeld</c> taking any man.</summary>
         [Fact]
         public void CE13375_WithNobodyHeld_TheArrestFails_AndHeBoardsAgain()
