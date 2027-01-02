@@ -5,7 +5,9 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — [CE-13180](HANDOFF_Coordinator_To_Tutorial_Tutorial_T16_Fighting_Aboard.md) T16 Fighting aboard: takes 16.4, 16.5, the ambush, the checks *(`2027-01-02` 08:30)*
+## ⭐⭐⭐ NOW — CE-13472 ⑥, the hurt fighter is attended (R-4484) *(`2027-01-02`)*
+
+✅ CE-13180 (T16): [note](NOTE_Tutorial_To_Coordinator_T16_Done.md).
 
 ✅ CE-13472, but for ⑥ (a decision): [note](NOTE_Tutorial_To_Coordinator_CE13472_Police_And_Prisoners_Done.md), smoke 78 / 78.
 
