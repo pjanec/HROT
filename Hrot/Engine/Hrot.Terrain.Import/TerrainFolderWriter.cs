@@ -209,6 +209,8 @@ internal static class TerrainFolderWriter
                 w.WriteString("kind", "poi"); w.WriteString("poiKind", p.Kind); w.WriteString("tag", p.Tag);
                 if (p.Name != null) w.WriteString("name", p.Name);
                 if (p.Entrance is { } e) { w.WriteStartArray("entrance"); w.WriteNumberValue(e.X); w.WriteNumberValue(e.Y); w.WriteEndArray(); }
+                if (p.Facing is { } f) { w.WriteStartArray("facing"); w.WriteNumberValue(f.X); w.WriteNumberValue(f.Y); w.WriteEndArray(); }   // ⭐ CE-13480
+                if (p.Capacity is { } c) w.WriteNumber("capacity", c);
             }, "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(p.X); w.WriteNumberValue(p.Y); w.WriteEndArray(); });
         foreach (var (x, y) in trees)
             Feature(() => w.WriteString("kind", "tree"), "Point", () => { w.WriteStartArray("coordinates"); w.WriteNumberValue(x); w.WriteNumberValue(y); w.WriteEndArray(); });

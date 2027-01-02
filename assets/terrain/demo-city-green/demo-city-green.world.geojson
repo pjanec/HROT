@@ -27606,6 +27606,1858 @@
 329.25
 ]
 }
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+424.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+424.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+279.0,
+424.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+424.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+361.4,
+424.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+442.6
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+483.8
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+525.0
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+566.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+607.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+625.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+625.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+625.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+625.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+625.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+607.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+562.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+525.0
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+483.8
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+442.6
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.94,
+-0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+290.97,
+530.81
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.342,
+-0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+269.19,
+540.97
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.94,
+0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+259.03,
+519.19
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.342,
+0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+280.81,
+509.03
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.305,
+-0.952
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+216.13,
+547.29
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.921,
+0.389
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+180.91,
+513.12
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.896,
+0.445
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+229.96,
+514.59
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+27.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+27.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+27.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+27.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+27.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+50.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+102.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+125.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+125.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+125.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+125.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+125.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+102.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+50.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.94,
+-0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+290.97,
+82.31
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.342,
+-0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+269.19,
+92.47
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.94,
+0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+259.03,
+70.69
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.342,
+0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+280.81,
+60.53
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+674.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+674.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+674.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+674.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+674.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+699.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+755.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+780.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+780.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+780.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+780.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+188.6,
+780.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+755.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+695.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.94,
+-0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+290.97,
+733.31
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.342,
+-0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+269.19,
+743.47
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.94,
+0.342
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+259.03,
+721.69
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-0.342,
+0.94
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+280.81,
+711.53
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+174.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+174.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+279.0,
+174.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+174.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+-1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+361.4,
+174.75
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+192.6
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+233.8
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+275.0
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+316.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+375.25,
+357.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+357.4,
+375.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+316.2,
+375.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+275.0,
+375.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+233.8,
+375.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+0.0,
+1.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+192.6,
+375.25
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+357.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+312.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+275.0
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+233.8
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "DwellSpot",
+"tag": "amenity=bench",
+"facing": [
+-1.0,
+0.0
+],
+"capacity": 3
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+174.75,
+192.6
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=cafe",
+"name": "Cafe 1"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+690.0,
+630.5
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=convenience",
+"name": "Corner shop 2"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+169.3,
+360.33
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=bakery",
+"name": "Bakery 3"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+168.8,
+610.49
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=restaurant",
+"name": "Restaurant 4"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+610.04,
+130.7
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=cafe",
+"name": "Cafe 5"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+106.18,
+130.7
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=convenience",
+"name": "Corner shop 6"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+424.96,
+130.7
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=bakery",
+"name": "Bakery 7"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+242.92,
+131.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=restaurant",
+"name": "Restaurant 8"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+285.36,
+384.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=cafe",
+"name": "Cafe 9"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+285.36,
+634.4
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=convenience",
+"name": "Corner shop 10"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+168.8,
+737.1
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "shop=bakery",
+"name": "Bakery 11"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+737.1,
+131.2
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"kind": "poi",
+"poiKind": "Venue",
+"tag": "amenity=restaurant",
+"name": "Restaurant 12"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+168.8,
+487.1
+]
+}
 }
 ]
 }

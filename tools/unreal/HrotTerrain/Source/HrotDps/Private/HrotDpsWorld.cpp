@@ -2357,7 +2357,11 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// sockets (measured: phoneA on weapon_l, cupB / purseB on weapon_r) - hidden while HROT puts something in his hands (a phone call keeps the
 	// outfit's phone, the rest hidden); shown again when his hands are free
 	{
-		const uint8 Want = In.Held == HrotDpsPeople::HeldNone && !L.bWeapon ? 0 : (In.Held == HrotDpsPeople::HeldPhone ? 1 : 2);
+		// live 2027-01-02 (lc-showcase-weapon-in-view): a surrendering woman held her purse up over her head - a gesture that needs both hands
+		// (hands up, cuffed, treating, a sign, a throw, surrender) hides the props too
+		const bool bHandsBusy = In.Gesture == HrotDpsPeople::GestureHandsUp || In.Gesture == HrotDpsPeople::GestureCuffed || In.Gesture == HrotDpsPeople::GestureTreating
+			|| In.Gesture == 3 /* HoldSign */ || In.Gesture == 5 /* Throwing */ || In.CivilianMode == HrotDpsPeople::CivSurrender;
+		const uint8 Want = In.Held == HrotDpsPeople::HeldNone && !L.bWeapon && !bHandsBusy ? 0 : (In.Held == HrotDpsPeople::HeldPhone ? 1 : 2);
 		if (Want != E.PropsState)
 		{
 			E.PropsState = Want;
@@ -5284,6 +5288,8 @@ void UHrotDpsWorld::DefaultLife()
 			// U-77 (user 2026-12-30): 428 the police helicopter - "Helicopter-police" (surveytown, CC-BY), 429 the news helicopter - "Animated civilian
 			// Helicopter" (assetfactory, Sketchfab STANDARD licence: kept out of git under Vehicles/Standard - a machine without it falls back to the EC 135)
 			{ 428, TEXT("DA_Air_PoliceHeli") },
+			// U-99: 430 the marksman's Bell H-13 (HROT CE-13465, DIS 1.2.0.21.213) - the NC kit, left door off (live 2027-01-02: unrouted it fell to the F-16D)
+			{ 430, TEXT("NC/DA_Air_BellH13") },
 			{ 429, FPackageName::DoesPackageExist(TEXT("/Game/Hrot/Vehicles/Standard/DA_Air_NewsHeli")) ? TEXT("Standard/DA_Air_NewsHeli") : TEXT("DA_Air_EC135") } };
 		for (const TPair<int64, const TCHAR*>& T : Routed)
 			if (!KitsByType.Contains(T.Key))

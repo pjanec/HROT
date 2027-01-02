@@ -12,6 +12,8 @@ data buildings are copied unchanged, the greenery is ADDED, all of it as HROT te
   trees        kind "tree" Points: lone trees (a trunk in the sim: sight, cover, a navmesh obstacle); park alleys, clumps,
                street trees, garden trees
   shrubs       surface "scrub" polygons (low brush, walked through and seen over): hedges, shrub beds
+  benches      kind "poi" Points (DwellSpot, amenity=bench: facing, capacity) in the parks - people sit on them (CE-13480)
+  venues       kind "poi" Points (Venue: cafes, shops) on the street side of some houses - where trips go
   lawns        surface "open" polygons (drawn as grass)
   water        surface "water" polygon (a park pond)
 
@@ -53,7 +55,7 @@ def keep_out(p):
     return sx0 <= p[0] <= sx1 and sy0 <= p[1] <= sy1
 
 
-def park(o, name, x0, y0, x1, y1, style):
+def park(o, name, x0, y0, x1, y1, style, ponds):
     rng = o.rng
     W, H = x1 - x0, y1 - y0
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -93,6 +95,7 @@ def park(o, name, x0, y0, x1, y1, style):
             bank = ellipse(px, py, 29, 19, 28, rot=0.4)
             if not all(o.site.free(q, road=3.0, house=5.0, path=1.5) for q in bank): continue
             o.surface("water", pond, check=False)
+            ponds.append((px, py))
             o.site.mark_path(pond + [pond[0]], 2.5)
             for q in along(ellipse(px, py, 32, 22, 30, rot=0.4) + [ellipse(px, py, 32, 22, 30, rot=0.4)[0]], 7.0):
                 if rng.random() < 0.55: o.tree(q, spacing=5.0)   # willows / alders round the water
@@ -120,6 +123,71 @@ def park(o, name, x0, y0, x1, y1, style):
         bed = ellipse(ax + sx * 9, ay + sy * 9, 5.5, 3.5, 12, rot=rng.uniform(0, math.pi), jitter=0.15, rng=rng)
         o.surface("scrub", bed)
     o.surface("open", [(x0 + 2, y0 + 2), (x1 - 2, y0 + 2), (x1 - 2, y1 - 2), (x0 + 2, y1 - 2)], check=False)
+
+
+def bench(o, p, toward):
+    """CE-13480 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md section 11) - one park bench: a `poi` (DwellSpot, amenity=bench) with the way its sitters face and its places.
+    Only where it stands clear of trees, roads and houses."""
+    if not o.site.free(p, road=2.0, house=3.0, placed=1.2, path=0.0): return False
+    dx, dy = toward[0] - p[0], toward[1] - p[1]; L = math.hypot(dx, dy) or 1.0
+    o.features.append({"type": "Feature", "properties": {"kind": "poi", "poiKind": "DwellSpot", "tag": "amenity=bench",
+                                                         "facing": [round(dx / L, 3), round(dy / L, 3)], "capacity": 3},
+                       "geometry": {"type": "Point", "coordinates": [round(p[0], 2), round(p[1], 2)]}})
+    o.site.mark(p, 1.0)
+    return True
+
+
+def benches(o, x0, y0, x1, y1, style, ponds):
+    """Benches along the perimeter walk (one every ~40 m, just inside it, facing the walk), round the central round (facing its middle) and by the pond (facing the water).
+    Added after all greenery, so no tree moves."""
+    inset, back = 7.0, 3.5 / 2 + 1.0          # the walk: 3.5 m wide; a bench stands 1 m beyond its edge
+    ax, ay, bx, by = x0 + inset, y0 + inset, x1 - inset, y1 - inset
+    for (sx, sy), (ex, ey), (nx, ny) in (((ax, ay), (bx, ay), (0, 1)), ((bx, ay), (bx, by), (-1, 0)), ((bx, by), (ax, by), (0, -1)), ((ax, by), (ax, ay), (1, 0))):
+        L = math.hypot(ex - sx, ey - sy); n = max(1, int(L // 40))
+        for k in range(n):
+            u = (k + 0.5) / n
+            walk = (sx + (ex - sx) * u, sy + (ey - sy) * u)
+            for shift in (0.0, 4.0, -4.0):     # a tree in the way: a few metres along
+                q = (walk[0] + (ex - sx) / L * shift, walk[1] + (ey - sy) / L * shift)
+                if bench(o, (q[0] + nx * back, q[1] + ny * back), q): break
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    if style != "villa":                       # the central round (r 14 m, 4 m wide): four benches outside it, facing its middle
+        r = 14.0 + 2.0 + 1.0
+        for a in (math.radians(d) for d in (20, 110, 200, 290)):
+            bench(o, (cx + r * math.cos(a), cy + r * math.sin(a)), (cx, cy))
+    for px, py in ponds:                       # three benches on the bank, facing the water
+        for a in (math.radians(d) for d in (60, 180, 300)):
+            ca, sa = math.cos(0.4), math.sin(0.4)
+            ex, ey = 30.5 * math.cos(a), 20.5 * math.sin(a)
+            bench(o, (px + ex * ca - ey * sa, py + ex * sa + ey * ca), (px, py))
+
+
+def venues(o, houses, lanes, count=12, apart=100.0):
+    """CE-13480 - cafes and shops as `poi` Venue points, on the street side of houses spread over the city: where trips go (TripSpots)."""
+    kinds = (("amenity=cafe", "Cafe"), ("shop=convenience", "Corner shop"), ("shop=bakery", "Bakery"), ("amenity=restaurant", "Restaurant"))
+    def road_dist(p):
+        return o.site.roads.clearance(p)
+    chosen = []
+    for ring in houses:
+        if len(chosen) >= count: break
+        cx = sum(p[0] for p in ring) / len(ring); cy = sum(p[1] for p in ring) / len(ring)
+        if max(math.hypot(p[0] - cx, p[1] - cy) for p in ring) > 40: continue
+        best = None
+        for i in range(len(ring)):
+            a, b = ring[i], ring[(i + 1) % len(ring)]
+            dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1.0
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            nx, ny = dy / L, -dx / L
+            if (mx + nx - cx) ** 2 + (my + ny - cy) ** 2 < (mx - cx) ** 2 + (my - cy) ** 2: nx, ny = -nx, -ny
+            p = (mx + nx * 1.5, my + ny * 1.5)
+            if not o.site.free(p, road=0.5, house=1.0, placed=0.5, path=0.0): continue
+            d = road_dist(p)
+            if d <= 12.0 and (best is None or d < best[0]): best = (d, p)
+        if best is None or any(math.hypot(best[1][0] - q[0], best[1][1] - q[1]) < apart for q in chosen): continue
+        tag, name = kinds[len(chosen) % len(kinds)]
+        chosen.append(best[1])
+        o.features.append({"type": "Feature", "properties": {"kind": "poi", "poiKind": "Venue", "tag": tag, "name": f"{name} {len(chosen)}"},
+                           "geometry": {"type": "Point", "coordinates": [round(best[1][0], 2), round(best[1][1], 2)]}})
 
 
 def street_trees(o, net):
@@ -197,11 +265,14 @@ def main():
     houses = footprints(world, SRC)
     site = Site(lanes, junctions, houses, BOUNDS, keep_out)
     o = Out(site, rng)
-    for n, x0, y0, x1, y1, style in PARKS: park(o, n, x0, y0, x1, y1, style)
+    ponds = {n: [] for n, *_ in PARKS}
+    for n, x0, y0, x1, y1, style in PARKS: park(o, n, x0, y0, x1, y1, style, ponds[n])
     street_trees(o, net)
     woods(o)
     gardens(o, houses)
     fill(o)
+    for n, x0, y0, x1, y1, style in PARKS: benches(o, x0, y0, x1, y1, style, ponds[n])
+    venues(o, houses, lanes)
 
     os.makedirs(a.out, exist_ok=True)
     name = os.path.basename(a.out.rstrip("/\\"))
@@ -226,13 +297,12 @@ def main():
     #   so a link to a sibling's file is not seen there); TerrainDefinitionTests.CE13397_* fails the day the two differ
     t = {**{k: v for k, v in t.items() if k != "world" and k != "sumoNet"}, "roadNetworks": ["roads.json"], "world": t["world"], "sumoNet": t["sumoNet"]}
     t["$comment"] += " CE-13397: its streets are demo-city's (the same road graph from both nets), so it carries demo-city-roads' road graph: roads.json is written by scripts/demo-city-green.py from demo-city-roads/roads.json, byte for byte (a terrain is one self-contained folder: staged, hashed and reloaded as a folder), and TerrainDefinitionTests.CE13397_* fails the day the two differ."
-    import shutil
     shutil.copyfile(os.path.join(os.path.dirname(SRC), "demo-city-roads", "roads.json"), os.path.join(a.out, "roads.json"))
     with open(os.path.join(a.out, "terrain.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(t, f, ensure_ascii=False, indent=2)
     counts = {}
     for f in o.features:
-        k = f["properties"]["kind"] if f["properties"]["kind"] == "tree" else f["properties"]["surface"]
+        k = f["properties"]["kind"] if f["properties"]["kind"] == "tree" else f["properties"].get("surface") or f["properties"]["poiKind"]
         counts[k] = counts.get(k, 0) + 1
     print(json.dumps({"out": a.out, "paths": len(o.paths), "pathMetres": round(sum(sum(math.hypot(b[0] - a_[0], b[1] - a_[1]) for a_, b in zip(p, p[1:])) for p, _ in o.paths)), **counts}))
 

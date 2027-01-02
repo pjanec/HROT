@@ -779,6 +779,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13406</c> — how often a standing man draws whether he wants to sit (s), how long he stays off benches after one, and the defaults of the authored values.</summary>
         public const float BenchSlotSeconds = 30f, BenchCooldownSeconds = 120f, DefaultBenchMinSeconds = 60f, DefaultBenchMaxSeconds = 240f, DefaultBenchSearchM = 40f;
         private const float BenchAnswerSeconds = 5f, TurnSeconds = 3f, AtFrontM = 1.2f;
+        private const float StepOnSeconds = 8f, AtSeatM = 0.2f, NearSeatM = 0.35f;
         /// <summary>The place in the world where the seat search asks from (one child sensor per man).</summary>
         public const int BenchSite = 0x13406001;
 
@@ -834,7 +835,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (LocomotionMoveTo.Issue(world, self, ws.Seat, p.WalkSpeed, 0.15f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander))
                     {
                         ws.Phase = (byte)BenchPhase.Settle;
-                        ws.Until = default;
+                        ws.Until = (SimInstant)(now + StepOnSeconds + TurnSeconds);
                     }
                     else ws.Phase = (byte)BenchPhase.Over;
                     break;
@@ -843,10 +844,14 @@ namespace Hrot.AI.Behaviors.Brains
                 case BenchPhase.Settle:
                 {
                     SeatClaims.Refresh(world, self, now);
-                    if (LocomotionMoveTo.Status(world, self) == NodeStatus.Running) break;
+                    // ⭐ CE-13480 — he steps ON to his place before he sits: a neighbour already seated makes the avoidance walk him round, and he used to sit
+                    //   up to a metre off the bench and slide on to it seated
+                    float off = Flat(world, self, ws.Seat);
+                    if (off > AtSeatM && LocomotionMoveTo.Status(world, self) == NodeStatus.Running && now < ws.Until - TurnSeconds) break;
+                    LocomotionMoveTo.Stop(world, self);
+                    if (off > NearSeatM) { SeatClaims.Release(world, self); ws.Phase = (byte)BenchPhase.Over; break; }   // he could not get to it
                     var facing = ws.Front - ws.Seat;
                     var look = ws.Front + facing * 5f;
-                    if (ws.Until == (SimInstant)0) ws.Until = (SimInstant)(now + TurnSeconds);
                     Hrot.MuscleCharacter.Animation.Look.LookRequest.AtPoint(world, self, look);
                     if (!Facing(world, self, facing) && now < ws.Until) break;
                     Hrot.MuscleCharacter.Animation.Look.LookRequest.Release(world, self);
@@ -934,7 +939,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         private static void WalkToFront(ref BenchState ws, Entity self, EntityRepository world)
-            => ws.Phase = LocomotionMoveTo.Issue(world, self, ws.Front, BenchWalkSpeed, 0.4f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)
+            => ws.Phase = LocomotionMoveTo.Issue(world, self, ws.Front, BenchWalkSpeed, 0.25f, MoveGait.Upright, onSurface: true, source: MoveSource.Wander)
                 ? (byte)BenchPhase.Walk : (byte)BenchPhase.Over;
 
         private const float BenchWalkSpeed = 1.2f;
