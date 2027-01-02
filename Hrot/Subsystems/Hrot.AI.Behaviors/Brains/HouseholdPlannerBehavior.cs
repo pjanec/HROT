@@ -16,7 +16,7 @@ using Hrot.Map.Definitions.Behavior;
 namespace Hrot.AI.Behaviors.Brains
 {
     /// <summary>⭐ <c>CE-13446</c> — where one household's trip stands.</summary>
-    public enum HouseholdTripPhase : byte { Waiting = 0, Asked = 1, Ours = 2, WithSumo = 3, LastLeg = 4, Done = 5 }
+    public enum HouseholdTripPhase : byte { Waiting = 0, Asked = 1, Ours = 2, WithSumo = 3, LastLeg = 4, Done = 5, Reserving = 6 }
 
     /// <summary>⭐ <c>CE-13446</c> — one row of the planner's trip table (its blackboard: unmanaged, recorded).</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -29,6 +29,9 @@ namespace Hrot.AI.Behaviors.Brains
         public HouseholdTripPhase Phase;
         /// <summary>The car's network id, once it is made (it keeps it through the switches).</summary>
         public int Car;
+        /// <summary>⭐ CE-13446 (⑤) — a lot trip's open lot, and the planner's bay request it waits on (0 = none).</summary>
+        public short Lot;
+        public uint Asked;
     }
 
     [InlineArray(HouseholdPlannerBehavior.Rows)]
@@ -71,7 +74,9 @@ namespace Hrot.AI.Behaviors.Brains
         private static HouseholdTripRow RowOf(in HouseholdTripDto t) => new()
         {
             At = t.End is null ? -1 : t.At, From = t.From, To = t.To, Heading = t.Heading,
-            End = string.Equals(t.End, "garage", StringComparison.OrdinalIgnoreCase) ? TripLegKind.GarageIn : TripLegKind.ParkHidden,
+            End = string.Equals(t.End, "garage", StringComparison.OrdinalIgnoreCase) ? TripLegKind.GarageIn
+                : string.Equals(t.End, "lot", StringComparison.OrdinalIgnoreCase) ? TripLegKind.ParkInLot : TripLegKind.ParkHidden,
+            Lot = (short)t.Lot,
         };
 
         [Behavior(BehaviorNames.HouseholdPlanner, Classes = new[] { "ControlMarker" }, Params = typeof(global::Hrot.Map.Definitions.Behavior.HouseholdPlannerParamsJsonDto), Categories = BehaviorCategory.Civilian,
@@ -169,10 +174,31 @@ namespace Hrot.AI.Behaviors.Brains
                 {
                     case HouseholdTripPhase.Waiting:
                         if (minute < row.At) break;
-                        var made = row; short index = (short)r;
-                        Objectives.RuleAfterPhase.Run(world, self, w => Make(w, me, index, in made));
-                        row.Phase = HouseholdTripPhase.Asked;
+                        if (row.End == TripLegKind.ParkInLot) { row.Phase = HouseholdTripPhase.Reserving; break; }   // ⭐ ⑤ the bay first, then the car
+                        MakeNow(ref row, r, me, self, world);
                         break;
+                    case HouseholdTripPhase.Reserving:   // ⭐ ⑤ (B-3) — the planner's OWN request, for this row: granted ⇒ the car is made; refused ⇒ the next lot with a free bay, else no trip
+                    {
+                        if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.BayRequest>()) { row.Phase = HouseholdTripPhase.Done; break; }
+                        if (row.Asked == 0)
+                        {
+                            if (world.HasComponent<Fdp.Toolkit.Terrain.BayRequest>(self) && world.HasComponent<Fdp.Toolkit.Terrain.BayGrant>(self)
+                                && world.GetComponentRO<Fdp.Toolkit.Terrain.BayGrant>(self).Seq != world.GetComponentRO<Fdp.Toolkit.Terrain.BayRequest>(self).Seq) break;   // another row's answer still due: one request at a time
+                            uint seq = (world.HasComponent<Fdp.Toolkit.Terrain.BayRequest>(self) ? world.GetComponentRO<Fdp.Toolkit.Terrain.BayRequest>(self).Seq : 0u) + 1u;
+                            if (seq == 0) seq = 1;
+                            world.SetComponent(self, new Fdp.Toolkit.Terrain.BayRequest { Seq = seq, Lot = row.Lot, Op = Fdp.Toolkit.Terrain.BayOp.Reserve, For = (short)r });
+                            row.Asked = seq;
+                            break;
+                        }
+                        if (!world.HasComponent<Fdp.Toolkit.Terrain.BayGrant>(self)) break;
+                        var grant = world.GetComponentRO<Fdp.Toolkit.Terrain.BayGrant>(self);
+                        if (grant.Seq != row.Asked) break;
+                        row.Asked = 0;
+                        if (grant.Result == Fdp.Toolkit.Terrain.BayResult.Granted) { MakeNow(ref row, r, me, self, world); break; }
+                        if (grant.NextLot >= 0 && grant.NextLot != row.Lot) { row.Lot = grant.NextLot; break; }   // asked there next tick
+                        row.Phase = HouseholdTripPhase.Done;   // ⛔ no bay anywhere: the car is never made
+                        break;
+                    }
                     case HouseholdTripPhase.Asked:   // the car is made: it carries this row's leg
                         foreach (var car in world.Query().With<TripLeg>().With<NetworkIdentity>().Build())
                         {
@@ -195,7 +221,7 @@ namespace Hrot.AI.Behaviors.Brains
                     {
                         var back = NetworkIdResolver.ResolveNetworkId(world, row.Car);
                         if (back.IsNull || !world.IsAlive(back) || world.HasComponent<TripLeg>(back)) break;
-                        var last = new TripLeg { State = TripLegState.Asked, Leg = row.End, End = row.To, Taker = me, Row = (short)r };
+                        var last = new TripLeg { State = TripLegState.Asked, Leg = row.End, End = row.To, Taker = me, Row = (short)r, Lot = row.Lot };
                         Objectives.RuleAfterPhase.Run(world, self, w => { if (w.IsAlive(back)) w.SetComponent(back, last); });
                         row.Phase = HouseholdTripPhase.LastLeg;
                         break;
@@ -203,10 +229,19 @@ namespace Hrot.AI.Behaviors.Brains
                     case HouseholdTripPhase.LastLeg:   // put away in its garage, or gone where it parked
                     {
                         var car = NetworkIdResolver.ResolveNetworkId(world, row.Car);
-                        if (car.IsNull || !world.IsAlive(car)) row.Phase = HouseholdTripPhase.Done;
+                        if (car.IsNull || !world.IsAlive(car)
+                            || world.HasComponent<TripLeg>(car) && world.GetComponentRO<TripLeg>(car).Leg == TripLegKind.Done) row.Phase = HouseholdTripPhase.Done;   // ⭐ ⑤ parked in its bay: the trip is over, the car stays
                         break;
                     }
                 }
+        }
+
+        /// <summary>The row's car is made now (after the phase) and the row waits for it.</summary>
+        private static void MakeNow(ref HouseholdTripRow row, int r, int me, Entity self, EntityRepository world)
+        {
+            var made = row; short index = (short)r;
+            Objectives.RuleAfterPhase.Run(world, self, w => Make(w, me, index, in made));
+            row.Phase = HouseholdTripPhase.Asked;
         }
 
         /// <summary>The household car of row <paramref name="row"/>: the one creation request (serial, after the phase) — at its place, its driver aboard by its type, its leg on it.</summary>

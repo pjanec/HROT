@@ -12,6 +12,9 @@ namespace Fdp.Toolkit.Terrain
     public struct ReserveBayParams
     {
         public short Lot;
+        /// <summary>⭐ CE-13446 B-3 — the row the bay is FOR and the network id it is held under (0 = the asker's own): a car inherits its planner's bay by asking with the planner's key.</summary>
+        [JsonIgnore] public short For;
+        [JsonIgnore] public int OnBehalfOf;
         /// <summary>Runtime: the request this node is waiting on (0 = none) — never authored.</summary>
         [JsonIgnore] public uint Asked;
     }
@@ -64,7 +67,7 @@ namespace Fdp.Toolkit.Terrain
         {
             uint seq = (world.HasComponent<BayRequest>(self) ? world.GetComponentRO<BayRequest>(self).Seq : 0u) + 1u;
             if (seq == 0) seq = 1;
-            world.SetComponent(self, new BayRequest { Seq = seq, Lot = lot, Op = BayOp.Reserve });
+            world.SetComponent(self, new BayRequest { Seq = seq, Lot = lot, Op = BayOp.Reserve, For = p.For, OnBehalfOf = p.OnBehalfOf });
             p.Asked = seq;
             return NodeStatus.Running;
         }

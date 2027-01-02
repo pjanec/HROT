@@ -1,12 +1,13 @@
 {
-  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour ①③ (CE-13446); ② by the rail CE13446_TheBackgroundTarget_… (PedestriansPanicIntoCiviliansTests); ④ by construction (a household is drawn only while its row waits, HouseholdPlannerBehavior.Pace). One seed: ① is this seed's expectation (R-3130: outcomes need several seeds).",
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour ①③ (CE-13446); ② by the rail CE13446_TheBackgroundTarget_… (PedestriansPanicIntoCiviliansTests); ④ by construction; ⑤ the lot trip (household 1, the planner 1003 — names as spawned) (a household is drawn only while its row waits, HouseholdPlannerBehavior.Pace). One seed: ① is this seed's expectation (R-3130: outcomes need several seeds). The parked rows judge the car by its network id (1272): the car SUMO hands back keeps the id, type and paint, not the planner's name.",
   "runFor": 1200,
   "golden": {
     "every": 30
   },
   "later": [
     "*Household car",
-    "*Car "
+    "*Car ",
+    "Household car 1003.1"
   ],
   "expect": [
     {
@@ -34,6 +35,40 @@
         "who": "*Household car",
         "quantifier": "atLeast:5"
       }
+    },
+    {
+      "name": "⑤ the lot trip's car (household 1) is made",
+      "on": "exists",
+      "who": "Household car 1003.1"
+    },
+    {
+      "name": "⑤ … its bay was GRANTED to the planner before the car was made",
+      "on": "field",
+      "who": "Household planner",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Granted",
+      "before": "⑤ the lot trip's car (household 1) is made"
+    },
+    {
+      "name": "⑤ … and it ends parked in that bay of the Shop lot (≤ 0.6 m)",
+      "on": "near",
+      "who": "1272",
+      "point": [
+        201.3,
+        135.5
+      ],
+      "within": 0.6,
+      "atEnd": true
+    },
+    {
+      "name": "⑤ … nose in (heading 180 ± 10°)",
+      "on": "heading",
+      "who": "1272",
+      "yaw": 180,
+      "op": "<=",
+      "value": 10,
+      "atEnd": true
     }
   ]
 }

@@ -7,7 +7,7 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: CE-13446 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour, §8.5) — the PACED household planner on living-town: seven households (two house garages, five cars on the underground garage's deck) and one planner marker; trips drawn at 36 an hour × the scenario's ONE hourly profile (TrafficDemand.Hourly: 06:00 0.2, 07:00 1.0 — SUMO's background demand follows the same curve), seed 7, at most 4 household cars ours at once. The clock runs 06:50–07:10 (the 07:00 step of the rush hour; ⛔ not 06:00–10:00 — four hours of run for the same step, R-4277 minimal data). Each drawn car leaves its garage or the deck, is SUMO's on the road and parks on the car park's covered deck, out of sight. Judge: few trips before 07:00, many after; never more than 4 household cars ours at once; every birth and removal unseen.",
+    "description": "What: CE-13446 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour, §8.5) — the PACED household planner on living-town: seven households (two house garages, five cars on the underground garage's deck) and one planner marker; trips drawn at 36 an hour × the scenario's ONE hourly profile (TrafficDemand.Hourly: 06:00 0.2, 07:00 1.0 — SUMO's background demand follows the same curve), seed 7, at most 4 household cars ours at once. The clock runs 06:50–07:10 (the 07:00 step of the rush hour; ⛔ not 06:00–10:00 — four hours of run for the same step, R-4277 minimal data). Each drawn car leaves its garage or the deck and is SUMO's on the road; the two garage households go to the Shop lot (the planner holds the bay BEFORE the car is made, the car inherits it and parks nose in by the turn-in), the deck households park on the car park's covered deck, out of sight. Judge: few trips before 07:00, many after; a lot trip's bay granted before its car exists, the car parked nose in in it; never more than 4 household cars ours at once; every birth and removal unseen.",
     "world": {
       "ScenarioClock": {
         "Start": "2027-01-02T06:50:00+00:00"
@@ -133,11 +133,12 @@
                   ],
                   "heading": 180,
                   "to": [
-                    72,
-                    276.5,
-                    3
+                    206,
+                    138.5,
+                    0
                   ],
-                  "end": "hidden"
+                  "end": "lot",
+                  "lot": 0
                 },
                 "trip1": {
                   "at": 0,
@@ -148,11 +149,12 @@
                   ],
                   "heading": 180,
                   "to": [
-                    68,
-                    276.5,
-                    3
+                    206,
+                    138.5,
+                    0
                   ],
-                  "end": "hidden"
+                  "end": "lot",
+                  "lot": 0
                 },
                 "trip2": {
                   "at": 0,
