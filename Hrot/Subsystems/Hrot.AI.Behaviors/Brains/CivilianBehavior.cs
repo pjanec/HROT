@@ -171,6 +171,8 @@ namespace Hrot.AI.Behaviors.Brains
             public SimInstant NextLookAt;
             /// <summary>⭐ <c>CE-13470</c> — he sits hurt in a car: since when, and his way out of it.</summary>
             public SimInstant SeatedSince;
+            /// <summary>The car he has got out of: he waits beside the road there.</summary>
+            public Entity LeftCar;
             public DisembarkNodeParams Out;
         }
 
@@ -1077,7 +1079,7 @@ namespace Hrot.AI.Behaviors.Brains
                 if (ws.SeatedSince == 0) ws.SeatedSince = (SimInstant)world.SimulationTime;
                 if (world.SimulationTime - (double)ws.SeatedSince < CollectsHimselfSeconds) return NodeStatus.Running;
             }
-            if (GetsOutOfTheCar(ref ws.Out, self, world)) return NodeStatus.Running;
+            if (GetsOutOfTheCar(ref ws.Out, self, world)) { if (world.HasComponent<IsEmbarkedTag>(self)) ws.LeftCar = world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity; return NodeStatus.Running; }
             // ⭐⭐ CE-13361 (C4, IR-14) — a medic TOLD him to go to the collection point (CmdMove addressed to him): he asks for one again, ONCE — the
             //   incident has published its CCS by now (IncidentScene.PublishCcs) — and walks there; ⛔ never a walk to a medic
             if (ws.Told == 0 && (ws.Arrived != 0 || ws.Moving != 0)
@@ -1204,7 +1206,29 @@ namespace Hrot.AI.Behaviors.Brains
             if (!ready && now - ws.Since < ShelterWaitSeconds) return false;
             ws.Answered = 1;
             DropAsk(world, ref ws);
+            // ⭐ CE-13470 — the driver of a crashed car stays by it, off the road: 📐 ir-traffic-accident, he walked 60 m down the street from "the fright" (the crash itself), before the police car, which stopped behind him.
+            //   After a real blast he still goes clear of it
+            if (!found && world.IsAlive(ws.LeftCar) && !(world.HasComponent<Fear>(self) && world.GetComponentRO<Fear>(self).LastClass == (byte)SoundSourceClass.Explosion) && BesideTheRoad(self, ws.LeftCar, world, out ws.Goal)) return true;
             if (!found && !ClearOfBlast(in p, self, world, out ws.Goal)) ws.Arrived = 1;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13470</c> — the place beside the road straight out from the side of <paramref name="car"/> he got out on, clear of the lanes; false with no road near.</summary>
+        private static bool BesideTheRoad(Entity self, Entity car, EntityRepository world, out Vector3 goal)
+        {
+            goal = default;
+            if (!world.HasComponent<SimTransform>(self) || !world.HasComponent<SimTransform>(car) || Fdp.Toolkit.Spatial.Eqs.RoadWalk.HolderOf(world) is not { } holder) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position;
+            var at = new Vector2(me.X, me.Y);
+            using var lease = holder.Borrow();
+            if (!Fdp.Toolkit.Spatial.Eqs.TripSpots.TryKerb(lease.Value, at, Fdp.Toolkit.Spatial.Eqs.TripSpots.KerbMetres, out var kerb, out float half)) return false;
+            ref readonly var stands = ref world.GetComponentRO<SimTransform>(car);
+            var left3 = Vector3.Transform(Vector3.UnitY, stands.Rotation);
+            var aside = Vector2.Normalize(new Vector2(left3.X, left3.Y));
+            if (Vector2.Dot(at - new Vector2(stands.Position.X, stands.Position.Y), aside) < 0f) aside = -aside;
+            // ⛔ not away from the nearest point of the road: on the road that is along it
+            var place = at + aside * MathF.Max(0f, half + Fdp.Toolkit.Spatial.Eqs.TripSpots.BesideRoadMetres - Vector2.Dot(at - kerb, aside));
+            goal = new Vector3(place.X, place.Y, me.Z);
             return true;
         }
 
