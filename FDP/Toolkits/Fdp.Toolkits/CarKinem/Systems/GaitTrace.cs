@@ -3,7 +3,7 @@ using System;
 using System.Numerics;
 using Fdp.Core;
 
-namespace Fdp.Toolkit.CarKinem.Systems
+namespace CarKinem.Systems
 {
     internal static class GaitTrace
     {
