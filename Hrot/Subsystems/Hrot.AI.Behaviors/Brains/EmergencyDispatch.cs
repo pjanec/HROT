@@ -84,14 +84,9 @@ namespace Hrot.AI.Behaviors.Brains
         private static byte Noticed(EntityRepository world, Entity self, Vector3 from, float radiusM, bool walkingToo)
         {
             if (!world.IsComponentTypeRegistered<Health>() || radiusM <= 0f) return 0;
-            if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
-            {
-                t_hqs = world.Query().With<BehaviorState>().With<SimTransform>().Build();
-                t_hqsFor = world;
-            }
             int n = 0;
             float r2 = radiusM * radiusM;
-            foreach (var e in t_hqs)
+            foreach (var e in Brained(world))
             {
                 if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e) || Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;   // ⭐ CE-13379 — a shot animal is not a wounded man
                 if (!Injury.IsIncapacitated(world, e) && !(walkingToo && Injury.StateOf(world, e) == InjuryState.Wounded)) continue;
@@ -99,6 +94,37 @@ namespace Hrot.AI.Behaviors.Brains
                 if (new Vector2(from.X - p.X, from.Y - p.Y).LengthSquared() <= r2 && ++n >= byte.MaxValue) break;
             }
             return (byte)Math.Clamp(n, 0, byte.MaxValue);
+        }
+
+        private static EntityQuery Brained(EntityRepository world)
+        {
+            if (!ReferenceEquals(t_hqsFor, world) || t_hqs == null)
+            {
+                t_hqs = world.Query().With<BehaviorState>().With<SimTransform>().Build();
+                t_hqsFor = world;
+            }
+            return t_hqs;
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> ⑥ (R-4484) — the nearest man within <paramref name="radiusM"/> of <paramref name="from"/> who is hurt (wounded on his feet, or down), alive, on the ground and
+        /// not stabilised yet; ⛔ not one who still fights, nor one in custody (his escort has him). Null = nobody.</summary>
+        public static Entity NearestHurt(EntityRepository world, Entity self, Vector3 from, float radiusM)
+        {
+            var found = Entity.Null;
+            if (!world.IsComponentTypeRegistered<Health>()) return found;
+            bool effects = world.IsComponentTypeRegistered<EffectState>(), seats = world.IsComponentTypeRegistered<IsEmbarkedTag>();
+            float best = radiusM * radiusM;
+            foreach (var e in Brained(world))
+            {
+                if (e == self || !world.IsAlive(e) || !world.HasComponent<Health>(e) || Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;
+                if (Injury.StateOf(world, e) is not (InjuryState.Wounded or InjuryState.Incapacitated)) continue;
+                var p = (Vector3)world.GetComponentRO<SimTransform>(e).Position;
+                float d = new Vector2(from.X - p.X, from.Y - p.Y).LengthSquared();
+                if (d > best || seats && world.HasComponent<IsEmbarkedTag>(e) || effects && world.HasComponent<EffectState>(e) && world.GetComponentRO<EffectState>(e).Stabilised != 0
+                    || Gestures.Of(world, e) == GestureKind.FistRaised || Fdp.Toolkit.Civilians.CustodyRules.InCustody(world, e)) continue;
+                best = d; found = e;
+            }
+            return found;
         }
     }
 }

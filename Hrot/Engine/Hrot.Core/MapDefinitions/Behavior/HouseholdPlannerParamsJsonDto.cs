@@ -29,5 +29,17 @@ namespace Hrot.Map.Definitions.Behavior
         [JsonPropertyName("trip1")] public HouseholdTripDto Trip1;
         [JsonPropertyName("trip2")] public HouseholdTripDto Trip2;
         [JsonPropertyName("trip3")] public HouseholdTripDto Trip3;
+        [JsonPropertyName("trip4")] public HouseholdTripDto Trip4;
+        [JsonPropertyName("trip5")] public HouseholdTripDto Trip5;
+        [JsonPropertyName("trip6")] public HouseholdTripDto Trip6;
+        [JsonPropertyName("trip7")] public HouseholdTripDto Trip7;
+
+        /// <summary>⭐ CE-13446 (pl-rush-hour) — PACED: trips per hour at the hourly weight 1 (the scenario's ONE profile, <c>TrafficDemand.Hourly</c> — B-1). &gt; 0 ⇒ the rows are HOUSEHOLDS
+        /// (their <c>at</c> ignored): when a trip is due, one household at home is drawn and its car goes; 0 ⇒ each row goes at its own minute.</summary>
+        [JsonPropertyName("rate")] public float Rate;
+        /// <summary>⭐ the most household cars ours at once (made, not yet SUMO's, or back and on their last leg) — PL-6's cap; 0 = no cap.</summary>
+        [JsonPropertyName("cap")] public int Cap;
+        /// <summary>⭐ the seed of the draws (the same seed, the same trips).</summary>
+        [JsonPropertyName("seed")] public uint Seed;
     }
 }

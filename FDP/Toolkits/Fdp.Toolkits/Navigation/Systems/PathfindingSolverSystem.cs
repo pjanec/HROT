@@ -80,6 +80,8 @@ namespace Fdp.Toolkit.Navigation.Systems
         private readonly List<Vector3> _roundedPoints = new();      // ⭐ CE-3029 — CornerRounding's output, reused per request
         private readonly List<Vector3> _deckPoints = new();         // ⭐ CE-3879 — DeckApproach's output, reused per request
         private readonly List<Vector3> _bayPoints = new();          // ⭐ CE-13446 B-7 — BayTurnIn's output, reused per request
+        /// <summary>⭐ CE-13446 — a parking car's roll past its arrival (m): 📐 pl-open-lot, at 1.5 m/s the hull stopped 0.54 m past a path that ended on the bay's centre.</summary>
+        private const float BayStopShortM = 0.35f;
         private readonly List<Vector3> _bayPrefix = new(), _bayRounded = new();   // ⭐ CE-13446 B-7 — the path into the aisle, rounded
         private readonly List<byte> _bayRoundedTraversals = new();
         /// <summary>⭐ CE-13446 B-7 — the open-lot bay whose centre <paramref name="end"/> is (within 0.6 m), or null. Few bays: a plain loop, no allocation.</summary>
@@ -382,7 +384,7 @@ namespace Fdp.Toolkit.Navigation.Systems
             {
                 uint openMask = query.LayerMask & ~NavLayerSelection.WaterModifier;
                 if (BayTurnIn.Apply(points, bay.Centre, bay.Axis, Fdp.Toolkit.Terrain.OpenLots.BayDepth, req.TurnRadius,
-                        _navmesh == null ? null : p => _navmesh.ProjectNear(p, DeckApproachOpenM, out _, openMask), _bayPoints, Fdp.Toolkit.Terrain.OpenLots.AisleWidth) > 0)
+                        _navmesh == null ? null : p => _navmesh.ProjectNear(p, DeckApproachOpenM, out _, openMask), _bayPoints, Fdp.Toolkit.Terrain.OpenLots.AisleWidth, BayStopShortM) > 0)
                 {
                     int kept = 0;
                     while (kept < _bayPoints.Count && kept < points.Count && _bayPoints[kept] == points[kept]) kept++;

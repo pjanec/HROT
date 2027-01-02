@@ -78,9 +78,10 @@ namespace Hrot.AI.Behaviors.Brains
     {
         public Vector3 WalkTo, Leave;
         public float Stay, Speed;
-        public byte Step;   // 0 out · 1 waiting for him to be out · 2 the stay · 3 back in · 4 waiting for him aboard · 5 the bay freed · 6 away · 7 gone
+        public byte Step;   // 0 out · 1 waiting for him to be out · 2 the stay · 4 waiting for him aboard · 5 the bay freed · 8 backing out · 6 away · 7 gone
         public Entity Driver;
         public SimInstant Until;
+        public byte Tries;
         public ReserveBayParams Release;
         public CgfNodes.OrderMoveParams Move;
     }
@@ -149,6 +150,11 @@ namespace Hrot.AI.Behaviors.Brains
         private const float WalkSpeed = 1.3f;
         /// <summary>At the shop within this (m); a walk that has not got there in this long (s) counts as there.</summary>
         private const float AtShopM = 2.5f, GiveUpWalkSeconds = 120f;
+        /// <summary>How far the car backs out of its bay before it drives away (m): a bay's depth and a half into the aisle.</summary>
+        private const float BackOutM = 5.5f;
+        /// <summary>From aboard to moving off (s); a leg held that long is tried again this many times.</summary>
+        private const float SettleSeconds = 4f;
+        private const byte MaxTries = 2;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13446</c> (📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot ③–⑤) — THE VISIT, built of the orders that exist: its driver is told
@@ -160,6 +166,14 @@ namespace Hrot.AI.Behaviors.Brains
         public static NodeStatus Visit(ref VisitState s, Entity self, EntityRepository world)
         {
             if (s.WalkTo == Vector3.Zero) return NodeStatus.Success;
+            byte was = s.Step;
+            var r = VisitStep(ref s, self, world);
+            if (s.Step != was) Fdp.Core.Logging.FdpLog<ParkLog>.Info($"[Park] {self.Index}: visit step {was} -> {s.Step} ({r})");   // cold: once per step
+            return r;
+        }
+
+        private static NodeStatus VisitStep(ref VisitState s, Entity self, EntityRepository world)
+        {
             double now = world.SimulationTime;
             switch (s.Step)
             {
@@ -191,21 +205,46 @@ namespace Hrot.AI.Behaviors.Brains
                     Tell(world, self, s.Driver, BehaviorNames.Embark, "{\"vehicle\":" + net + ",\"speed\":" + WalkSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
                     s.Step = 4;
                     return NodeStatus.Running;
-                case 4:
+                case 4:   // aboard — then a moment to shut the door and start (📐 driving at once, the car was held with him in its door and the move failed blocked in 1.5 s)
                     if (TrafficStopTalkBehavior.DriverOf(world, self) != s.Driver) return NodeStatus.Running;
+                    if (s.Until < (SimInstant)now) { s.Until = (SimInstant)(now + SettleSeconds); return NodeStatus.Running; }
+                    if (now < s.Until) return NodeStatus.Running;
                     s.Step = 5;
                     return NodeStatus.Running;
                 case 5:
                     if (BayNodes.ReleaseBay(ref s.Release, self, world) == NodeStatus.Running) return NodeStatus.Running;
                     if (!world.IsAlive(s.Driver) || TrafficStopTalkBehavior.DriverOf(world, self) != s.Driver) { s.Step = 7; return NodeStatus.Success; }   // left behind: no driver, no drive
+                {
+                    // ⭐ out BACKWARDS first (G4: "the reverse is the same out") — 📐 nose in against the lot's edge, a forward leave failed blocked in 1 s
+                    var tf = world.GetComponentRO<SimTransform>(self);
+                    var fwd = Vector3.Transform(Vector3.UnitX, tf.Rotation);
+                    var back = tf.Position - new Vector3(fwd.X, fwd.Y, 0f) * BackOutM;
+                    Release(world, self);
+                    LocomotionMoveTo.Issue(world, self, back, ParkSpeed, 0.8f, reverseAllowed: true);
+                    s.Step = 8;
+                    return NodeStatus.Running;
+                }
+                case 8:
+                {
+                    var st = LocomotionMoveTo.Status(world, self);
+                    if (st == NodeStatus.Running) return NodeStatus.Running;
+                    if (st == NodeStatus.Failure && s.Tries++ < MaxTries) { s.Step = 5; s.Release.Asked = 0; return NodeStatus.Running; }   // held a moment longer: again
+                    { var at = world.GetComponentRO<SimTransform>(self).Position; Fdp.Core.Logging.FdpLog<ParkLog>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[Park] {self.Index}: backed out {st} at ({at.X:0.0}, {at.Y:0.0}) — away to ({s.Leave.X:0.0}, {s.Leave.Y:0.0})")); }   // cold
                     s.Move = new CgfNodes.OrderMoveParams { X = s.Leave.X, Y = s.Leave.Y, Z = s.Leave.Z, Speed = s.Speed > 0f ? s.Speed : 3f, ArrivalRadius = 3f, RoadUse = Fdp.Toolkit.Navigation.RoadUse.Unspecified };
                     Release(world, self);
                     s.Step = 6;
                     return NodeStatus.Running;
+                }
                 case 6:
                 {
                     var st = CgfNodes.Action_WriteOrderMoveToChannel(ref s.Move, self, world);
                     if (st == NodeStatus.Running) return NodeStatus.Running;
+                    if (st == NodeStatus.Failure && s.Tries++ < MaxTries) { Release(world, self); return NodeStatus.Running; }   // held a moment longer: the same move again
+                    if (st == NodeStatus.Failure && world.HasComponent<Fdp.Toolkit.Navigation.NavigationStatus>(self))
+                    {
+                        var ns = world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationStatus>(self);
+                        Fdp.Core.Logging.FdpLog<ParkLog>.Info($"[Park] {self.Index}: the leave failed — {ns.Result} {ns.LastFailureReason} {ns.Phase}");   // cold
+                    }
                     s.Step = 7;
                     return st;
                 }

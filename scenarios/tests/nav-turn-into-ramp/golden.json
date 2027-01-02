@@ -1,0 +1,994 @@
+{
+  "$doc": "scenario golden — docs/DESIGN_Scenario_Regression.md §4; re-record: Hrot.ClusterRunner --mode editor --headless --verify nav-turn-into-ramp --verify-capture (or POST /director/verify {scenario, capture: true})",
+  "scenario": "nav-turn-into-ramp",
+  "meaning": 2,
+  "steps": 4201,
+  "times": {
+    "the car facing the ramp reaches the deck": 10.75,
+    "REALISM: the car facing along the road turns into the ramp too and reaches the deck": 13.25
+  },
+  "shots": [],
+  "blasts": [],
+  "snapshots": [
+    {
+      "t": 0,
+      "units": {
+        "East car": {
+          "position": [
+            243.3,
+            119.2,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "AcousticEmitter": "94b423a0397b751f",
+            "ActiveMissionPlan": "5b1a85b4fcac89af",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorState": "dfa8c89d91285d86",
+            "BrainDiagnostics": "539179b65a3959c1",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "cbca4fc0085047f1",
+            "EntityInfo": "acaced79822def9e",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "Health": "1554c1926193716b",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionPlan": "4734ebd130f23f24",
+            "MissionPlanQueue": "6d15872dca9d3dad",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "7842d1a4dc0762d7",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "93adbcbd112837d3",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "South car": {
+          "position": [
+            243.3,
+            126,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Idle",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "AcousticEmitter": "94b423a0397b751f",
+            "ActiveMissionPlan": "52d1509a35dbb4d3",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorState": "dfa8c89d91285d86",
+            "BrainDiagnostics": "539179b65a3959c1",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "e4ecc6c0164eaa64",
+            "EntityInfo": "885c0314d1f3f7ec",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "4b08dfc3abb8ac7d",
+            "Health": "1554c1926193716b",
+            "LocomotionChannel": "c36eb62a5ca3f850",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionPlan": "fef9e42232f05d89",
+            "MissionPlanQueue": "6d15872dca9d3dad",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "bd7fb42373c5ab11",
+            "NavigationIntent": "5aa218f5dffd32e4",
+            "NavigationStatus": "3e379155351ff643",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "bfd5c252282d29c1",
+            "SimVelocity": "bf069ad2ca2ec25a",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "93adbcbd112837d3",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 5,
+      "units": {
+        "East car": {
+          "position": [
+            259.713,
+            117.827,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "AcousticEmitter": "c560032de8968ac2",
+            "ActiveMissionPlan": "5b1a85b4fcac89af",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "aaf979bf0bdc1f48",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "cbca4fc0085047f1",
+            "EntityInfo": "acaced79822def9e",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "110255d6bda50154",
+            "Health": "1554c1926193716b",
+            "HeatSource": "91092175b918a49d",
+            "HeatTrack": "952bba2de3127c0b",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "d33296721173be61",
+            "MissionPlan": "4734ebd130f23f24",
+            "MissionPlanQueue": "8a1f9f0bd8a97243",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "755d7669fc75e810",
+            "NavigationApplied": "f2033bf0be41d2de",
+            "NavigationCorridorMuscle": "e88a19a86718c4b5",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "a7858772b95529f4",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "2fa4ab0dbe72a563",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "2091d22c412c39e3",
+            "SimVelocity": "93ab8e2d32d7986c",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "b91c767b58fb18d9",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "South car": {
+          "position": [
+            251.072,
+            121.453,
+            0
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "AcousticEmitter": "072d96aa8371c706",
+            "ActiveMissionPlan": "52d1509a35dbb4d3",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "6dd6e8af6993293f",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "e4ecc6c0164eaa64",
+            "EntityInfo": "885c0314d1f3f7ec",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "3a5c7b44aef4d722",
+            "Health": "1554c1926193716b",
+            "HeatSource": "1040814002b746d5",
+            "HeatTrack": "55b64bd8807203fd",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "ff21d9b5784a64bf",
+            "MissionPlan": "fef9e42232f05d89",
+            "MissionPlanQueue": "8a1f9f0bd8a97243",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "71f6c76ea3663c22",
+            "NavigationApplied": "b50b4c5e63db3154",
+            "NavigationCorridorMuscle": "28db7d5c7424d71f",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "4c8e250512d6ae74",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "191199730b1efdce",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "22ecfc5043ae7bd0",
+            "SimVelocity": "44008622e176e450",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "b167cfc1e894537f",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 10,
+      "units": {
+        "East car": {
+          "position": [
+            264.636,
+            101.657,
+            -2.473
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": -2.473
+          },
+          "components": {
+            "AcousticEmitter": "b1fe442aca68ab5f",
+            "ActiveMissionPlan": "5b1a85b4fcac89af",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "aaf979bf0bdc1f48",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "cbca4fc0085047f1",
+            "EntityInfo": "acaced79822def9e",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "1c988a8416d6d7d2",
+            "Health": "1554c1926193716b",
+            "HeatSource": "91092175b918a49d",
+            "HeatTrack": "45b7eb359e31349b",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "d33296721173be61",
+            "MissionPlan": "4734ebd130f23f24",
+            "MissionPlanQueue": "a8aec306b8fb8df6",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "44b9b4f0e730bed7",
+            "NavigationApplied": "f2033bf0be41d2de",
+            "NavigationCorridorMuscle": "e88a19a86718c4b5",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "ee00cefaac528f76",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "2fa4ab0dbe72a563",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "42f105810825db2d",
+            "SimVelocity": "3e676d0e13cd8723",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "023319c93caa4835",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "South car": {
+          "position": [
+            264.96,
+            110.8,
+            -0.861
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": -0.861
+          },
+          "components": {
+            "AcousticEmitter": "d6db42aa643c687e",
+            "ActiveMissionPlan": "52d1509a35dbb4d3",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "6dd6e8af6993293f",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "e4ecc6c0164eaa64",
+            "EntityInfo": "885c0314d1f3f7ec",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "769551f4b3376558",
+            "Health": "1554c1926193716b",
+            "HeatSource": "1040814002b746d5",
+            "HeatTrack": "bec1a6361b584c05",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "ff21d9b5784a64bf",
+            "MissionPlan": "fef9e42232f05d89",
+            "MissionPlanQueue": "a8aec306b8fb8df6",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "8be85477274d2aba",
+            "NavigationApplied": "b50b4c5e63db3154",
+            "NavigationCorridorMuscle": "28db7d5c7424d71f",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "e460286cd7e11d34",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "191199730b1efdce",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "d5d8d0305864293f",
+            "SimVelocity": "749b801cb5172a09",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "e13bd66ee9099342",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 15,
+      "units": {
+        "East car": {
+          "position": [
+            260.784,
+            82.23,
+            -4
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": -4
+          },
+          "components": {
+            "AcousticEmitter": "d98dcbefcca02c4f",
+            "ActiveMissionPlan": "5b1a85b4fcac89af",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "aaf979bf0bdc1f48",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "cbca4fc0085047f1",
+            "EntityInfo": "acaced79822def9e",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "e9a2c710c9727140",
+            "Health": "1554c1926193716b",
+            "HeatSource": "91092175b918a49d",
+            "HeatTrack": "5f6c6a8e10e512f6",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "d33296721173be61",
+            "MissionPlan": "4734ebd130f23f24",
+            "MissionPlanQueue": "df5a81516bac9625",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "e55c5419c7e47553",
+            "NavigationApplied": "f2033bf0be41d2de",
+            "NavigationCorridorMuscle": "e88a19a86718c4b5",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "cecd9c02fd31c25b",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49918b3e8efa3bea",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "2fa4ab0dbe72a563",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "41aed4dde98e648c",
+            "SimVelocity": "c2b853241d341eb1",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "576787cd52ad0270",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "South car": {
+          "position": [
+            263.733,
+            90.862,
+            -3.987
+          ],
+          "health": 300,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "NavigationStatus.Phase": "Following",
+            "SimTransform.Position.2": -3.987
+          },
+          "components": {
+            "AcousticEmitter": "cff491dc96fda1db",
+            "ActiveMissionPlan": "52d1509a35dbb4d3",
+            "ActorCapabilityState": "79174212f8afaf96",
+            "BehaviorStartRecord": "6dd6e8af6993293f",
+            "BehaviorState": "d0925fd570275bf3",
+            "BlueprintAssignments": "650ca72095fa253b",
+            "BlueprintBlackboard256": "3405148b1d1f8b3b",
+            "BrainDiagnostics": "50a014a18ca11c5b",
+            "CarrierSeats": "160173edcb42daff",
+            "CarrierStations": "1222f3b661a1f6e9",
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "1b9491684dcb729e",
+            "EntityGuid": "e4ecc6c0164eaa64",
+            "EntityInfo": "885c0314d1f3f7ec",
+            "FormationController": "900200110e4d4dfd",
+            "FrustrationTicks": "754426761b8bb284",
+            "Health": "1554c1926193716b",
+            "HeatSource": "1040814002b746d5",
+            "HeatTrack": "2b9e810f860c3fac",
+            "LocomotionChannel": "2ced85d174163022",
+            "MapDisplayComponent": "cd072677ba963b7b",
+            "MissionAdapterState": "ff21d9b5784a64bf",
+            "MissionPlan": "fef9e42232f05d89",
+            "MissionPlanQueue": "df5a81516bac9625",
+            "MobilityKill": "500ba1ac6fa44e6c",
+            "NavState": "1e99c2718da85fc7",
+            "NavigationApplied": "b50b4c5e63db3154",
+            "NavigationCorridorMuscle": "28db7d5c7424d71f",
+            "NavigationIntent": "c9f941c25a9ba195",
+            "NavigationStatus": "d0ea75a99070c523",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "49948b3e8efc71c1",
+            "PassengerBuffer": "c5e5112a76170967",
+            "PathTrace": "191199730b1efdce",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "PhysicsCollider": "4caba3e67b7e7e2d",
+            "PreviousCapabilities": "79174212f8afaf96",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "Roe": "b23a785496f51560",
+            "SimTier": "365100ecaf64e557",
+            "SimTransform": "9f4325e5a1d91dc6",
+            "SimVelocity": "48fa1c5c78af8d02",
+            "ThermalState": "147a06cac2a9348c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "UtilityDecisionLog": "34cba9cb93ee7851",
+            "VehicleLights": "67e647e69fa9c9a8",
+            "VehicleOpenings": "79b7c03264240005",
+            "VehicleParams": "328daa768cb58b5b",
+            "VehicleState": "4c3a3d2123a2fa64",
+            "VisualData": "6e0531d2e3be1bae"
+          }
+        },
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 20,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 25,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 30,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 35,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 40,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 45,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 50,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 55,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 60,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 65,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    },
+    {
+      "t": 70,
+      "units": {
+        "Underground garage": {
+          "position": [
+            265,
+            82,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "SimTransform.Position.2": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EditablePolyline": "824e7dbaede4e29d",
+            "EntityGuid": "0df650b056d1619a",
+            "EntityInfo": "95dcf0cd9f11a0bf",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "MapGraphic": "fcf7b120b61bb627",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "8a830ed334ce7b54",
+            "TerrainFeature": "143d3b92e8e9ef7a",
+            "TkbIdentity": "7f062c2b28002143"
+          }
+        }
+      }
+    }
+  ],
+  "verdicts": {
+    "the car facing the ramp reaches the deck": 10.75,
+    "REALISM: the car facing along the road turns into the ramp too and reaches the deck": 13.25
+  }
+}

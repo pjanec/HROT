@@ -29,7 +29,7 @@ namespace Fdp.Toolkit.Navigation
         /// <paramref name="axis"/>: set-up, arc, mouth, centre — at height <paramref name="z"/>. Returns the number of points written (0: the approach is along the axis already ⇒
         /// nothing to turn; the caller keeps its straight leg).
         /// </summary>
-        public static int Plan(Vector2 along, Vector2 centre, Vector2 axis, float depth, float radius, float z, List<Vector3> into)
+        public static int Plan(Vector2 along, Vector2 centre, Vector2 axis, float depth, float radius, float z, List<Vector3> into, float stopShort = 0f)
         {
             if (radius <= 0f || axis.LengthSquared() < 1e-6f) return 0;
             axis = Vector2.Normalize(axis);
@@ -49,7 +49,7 @@ namespace Fdp.Toolkit.Navigation
                 var p = o + radius * (-MathF.Cos(t) * axis + MathF.Sin(t) * a);
                 into.Add(new Vector3(p, z));
             }
-            into.Add(new Vector3(centre, z));
+            into.Add(new Vector3(centre - axis * stopShort, z));   // ⭐ the path ends `stopShort` before the centre: the hull's roll after its arrival brings it there
             return ArcSteps + 3;
         }
 
@@ -58,7 +58,7 @@ namespace Fdp.Toolkit.Navigation
         /// (farther than <c>2r + depth</c> from the centre), then the set-up, the arc and the bay. <paramref name="isOpen"/> (null = all open) must hold for the set-up and the
         /// arc's start, else the path is left as it is (0). Returns the new count, written to <paramref name="into"/> (cleared first), or 0.
         /// </summary>
-        public static int Apply(IReadOnlyList<Vector3> points, Vector2 centre, Vector2 axis, float depth, float radius, Func<Vector3, bool>? isOpen, List<Vector3> into, float aisle = float.MaxValue)
+        public static int Apply(IReadOnlyList<Vector3> points, Vector2 centre, Vector2 axis, float depth, float radius, Func<Vector3, bool>? isOpen, List<Vector3> into, float aisle = float.MaxValue, float stopShort = 0f)
         {
             into.Clear();
             if (points.Count < 2 || radius <= 0f) return 0;
@@ -75,7 +75,7 @@ namespace Fdp.Toolkit.Navigation
             float z = points[^1].Z;
             for (int k = 0; k <= keep; k++) into.Add(points[k]);
             int start = into.Count;
-            if (Plan(along, centre, axis, depth, radius, z, into) == 0) { into.Clear(); return 0; }
+            if (Plan(along, centre, axis, depth, radius, z, into, stopShort) == 0) { into.Clear(); return 0; }
             if (isOpen != null && (!isOpen(into[start]) || !isOpen(into[start + 1]))) { into.Clear(); return 0; }
             return into.Count;
         }

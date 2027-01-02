@@ -60,6 +60,28 @@
    "quantifier": "atLeast:2"
   },
   {
+   "name": "(R3) the bitten man too, he does not go on bathing",
+   "atEnd": true,
+   "on": "field",
+   "who": "*Swimmer",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 462,
+   "quantifier": "all"
+  },
+  {
+   "name": "(R4) it comes from behind: never before a swimmer's eyes within 5 m before the bite",
+   "never": {
+    "on": "bearing",
+    "who": "*Swimmer",
+    "of": "Shark",
+    "min": 0,
+    "max": 60,
+    "within": 5
+   },
+   "before": "(F3) the bite hurts him"
+  },
+  {
    "name": "(R1) nobody on the beach is hurt",
    "never": {
     "on": "field",

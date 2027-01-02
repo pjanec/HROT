@@ -1,6 +1,6 @@
 <!--STATUS
 state: LIVE
-updated: 2027-01-01 (§11 CE-13406 park benches — READY-TO-BUILD, ui) · 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
+updated: 2027-01-02 (§11.12 CE-13480 benches and venues on demo-city-green, ui) · 2027-01-01 (§11 CE-13406 park benches — READY-TO-BUILD, ui) · 2026-12-31 (§10 CE-13405 people talk and argue — READY-TO-BUILD, ui) · 2026-12-28 (§8 car parks, underground garages, house garages; vehicles through garage doors as planned work, PL-13…PL-20) · 2026-12-28 (first version — coordinator; user: "write the pattern of life design, we will get to it later or together with the incidents")
 build-state: §11 (CE-13406 park benches) READY-TO-BUILD (ui) · §10 (CE-13405 talk and argue) BUILT (ui; as built §10.12) · S2 rows APPROVED (R-4455: PL-1…PL-5, PL-12, PL-18, PL-19) — READY-TO-BUILD once §8.1's gaps are in the S2 handoffs; PL-6…PL-11, PL-20 await the user
 current-answer: §11 CE-13406 park benches (ui) · §10 CE-13405 people talk and argue, with §10.12 as built (ui) · §2 the proven solution · §3 the picture (diagrams) · §4 the parts · §5 decisions with leans · §6 scenarios · §7 stages · §8 car parks, underground garages, house garages
 stale-below: nothing
@@ -733,7 +733,10 @@ shop's front, `shop-b` (220, 154.5)); the stay starts when he is THERE (📐 cou
 0.54 m past its centre (row ≤ 0.5; it passes the centre at 0.23 m and rolls on — arrival at 0.15 m made it hunt for 40 s) · ② 🔴 Shopper 2, parking BESIDE a parked car, is pushed
 off its arc past the mouth and out of the lot — ⛔ NOT backend's: committed `5fa065d92d` passed both; after the `07:04`–`08:15` merges committed HEAD fails Shopper 2 alone (aero's
 CE-13461 / CE-13470 avoidance; `43f1681bf7` reverted alone does not fix it) — [note](../../blueprints/batches/NOTE_Backend_To_Coordinator_CE13446_Parking_Beside_A_Car.md) ·
-④⑤ ⏳ the driver comes back and boards, the car does not leave yet (next).
+④⑤ — **as built (same day):** after he is aboard, `SettleSeconds` 4 (📐 driving at once, the car was held with him in its door and the move failed blocked in 1.5 s), then it
+BACKS OUT 5.5 m along its own heading (`LocomotionMoveTo.Issue(reverseAllowed)`; 📐 nose in against the lot's edge, a forward leave failed blocked), gives its bay back, and drives to `leave`;
+a held leg is tried twice more. The turn-in's path ends 0.35 m short of the centre (`BayStopShortM`, the hull's roll after arrival: 📐 0.54 m past without it). ✅ **Shopper 1: ① ② ③ ④ ⑤ all
+PASS** (at the shop 58 s, back in 89 s, home, bay Released — the freed row red-proved: the release skipped). 🔴 Shopper 2's rows wait on the parking-beside-a-car regression (reported).
 
 **B-5 / B-6 + the planner as built `2027-01-02` (WIP)** — ✅ approved ([steer](../../blueprints/batches/STEER_Coordinator_To_Backend_CE13446_B5_B6.md)). `Urban_HouseholdCar` **1057** (TKB, `CityCar`, a civilian
 at the wheel, default task `CarTrip`; DIS as the civilian car; ⛔ not 1003, retired) · `TripLeg.Leg` (`TripLegKind` Awaiting / Switch / GarageIn / ParkHidden) + `Row`, on the wire · `CarTripBehavior`
@@ -1484,3 +1487,17 @@ parameters). Rows: 1, 2 (`atLeast:6`), 3–5 with the talkers' names, 6 per seat
 | 3-D map | `EntityBodyLayer3D.Benches.cs`: plank and back by `BenchSeats`, built once per terrain; `BlockFigure.Seated(…, talking)` lifts one hand; `Gestured` leaves a seated figure alone |
 | §11.7 rows | any walker may talk (rows "someone talks seated", one at a time); the shot is a `FireAtPoint` burst of 30 rounds from 14 m (a neutral target is not fired at, and one pistol-distance shot did not make them run); "a seated body does not spin" is one row per walker, `while` he sits (a walk round the sitters legitimately turns) |
 | gate | `lc-park-benches-mini` all rows + golden; stepped hash STATE EQUAL at 1 / 4 / 8 threads |
+
+### 11.12 As built — benches and venues in the nice city *(CE-13480, ui, `2027-01-02`; closes the asks T-1 and T-2 of §11.8)*
+
+| built | where |
+|---|---|
+| 83 benches (`DwellSpot`, `amenity=bench`, `facing`, 3 places) along each park walk, round the three central rounds and by the pond; added after the greenery, so no tree moved | `scripts/demo-city-green.py` `benches()` |
+| 12 `Venue` points (cafés, shops) on the street side of houses, at least 100 m apart | `scripts/demo-city-green.py` `venues()` |
+| OSM: a bench's `direction` (degrees or cardinal) is `facing`, else the footway within 5 m, else none (then nobody sits on it); `capacity` from `capacity`, else `seats` | `PoiRules`, `PoiFeature`, `GeoJsonWriter`, `InputSetReader`, `TerrainFolderWriter` |
+| ⚠ cross-lane (terrain): a civilian taking the last step onto an exact place (a move with arrival radius ≤ 0.2 m, within 1.2 m of it) steers for it alone. 📐 beside a seated neighbour the avoidance walked him round and he sat up to 1 m off the bench, then slid on to it seated | `CarKinematicsSystem` |
+| the walk to the front point ends within 0.25 m (was 0.4); the step on waits until he is within 0.2 m (at most 8 s), the move is stopped, and he gives the seat up if still more than 0.35 m off | `CivilianBehavior.Bench` |
+| showcase `lc-park-benches` (eight walkers round the landscape park's middle, two passers-by) + golden | `scenarios/demos/living-city/lc-park-benches/` |
+
+⚠ Open: `lc-park-benches-mini` is red at the base before this change (rows "one person per seat place" — a walker passing behind a bench counts as on it — and "they run from the benches").
+
