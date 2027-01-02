@@ -24,6 +24,16 @@ namespace CarKinem.Controllers
         /// <summary>How fast a person turns (rad/s): an about-face in half a second.</summary>
         public const float TurnRate = 2f * MathF.PI;
 
+        /// <summary>⭐ <c>CE-13468</c> (Motion_Domains §5o WB-1) — how fast a CIVILIAN turns (rad/s, 150°/s), walking or standing: nobody in a street spins on his heel.
+        /// A soldier keeps <see cref="TurnRate"/> (R-247).</summary>
+        public const float CivilianTurnRate = 150f * MathF.PI / 180f;
+
+        /// <summary>⭐ <c>CE-13468</c> (WB-3) — a civilian told to stand who is slower than this (m/s) stands: the speed controller's tail is creep.</summary>
+        public const float StopSnapMps = 0.3f;
+
+        /// <summary>⭐ <c>CE-13468</c> (WB-4) — a walking civilian's avoided velocity eases toward the new one with this time constant (s).</summary>
+        public const float AvoidEaseSeconds = 0.3f;
+
         /// <summary>Walk only when the heading is within this of the wanted direction (rad, 30°); farther off he turns in place.</summary>
         public const float WalkWithinAngle = MathF.PI / 6f;
 
@@ -89,13 +99,14 @@ namespace CarKinem.Controllers
         /// One step: turn <paramref name="fwd"/> towards <paramref name="wanted"/> (when there is somewhere to go), update the speed by
         /// <paramref name="accel"/>, move along the new heading. Returns the yaw rate (rad/s).
         /// </summary>
-        public static float Integrate(ref Vector2 pos, ref Vector2 fwd, ref VehicleState state, Vector2 wanted, bool moving, float accel, float dt)
+        public static float Integrate(ref Vector2 pos, ref Vector2 fwd, ref VehicleState state, Vector2 wanted, bool moving, float accel, float dt,
+                                      float turnRate = TurnRate)
         {
             float turned = 0f;
             if (moving && wanted.LengthSquared() > 1e-6f)
             {
                 float error = SignedAngle(fwd, wanted);
-                float most = TurnRate * MathF.Max(dt, 0f);   // ⚠ the host can hand a NEGATIVE step (measured in-process): no turn then
+                float most = turnRate * MathF.Max(dt, 0f);   // ⚠ the host can hand a NEGATIVE step (measured in-process): no turn then
                 turned = Math.Clamp(error, -most, most);
                 float c = MathF.Cos(turned), s = MathF.Sin(turned);
                 fwd = VectorMath.SafeNormalize(new Vector2(fwd.X * c - fwd.Y * s, fwd.X * s + fwd.Y * c), fwd);
@@ -140,16 +151,16 @@ namespace CarKinem.Controllers
 
         /// <summary>
         /// ⭐⭐ <c>CE-3195</c> (W-14c) — turn an AIMED person's heading <paramref name="fwd"/> toward <paramref name="toAim"/>: at
-        /// <see cref="TurnRate"/> while the aim is beyond <see cref="MaxAimTwist"/> (he must turn to shoot), else at
+        /// <paramref name="turnRate"/> (<see cref="TurnRate"/>) while the aim is beyond <see cref="MaxAimTwist"/> (he must turn to shoot), else at
         /// <see cref="AlignGain"/> × the angle (a smooth lag), not at all within <see cref="AlignDeadband"/>. Returns the angle turned (rad).
         /// </summary>
-        public static float FacingTurn(ref Vector2 fwd, Vector2 toAim, float dt)
+        public static float FacingTurn(ref Vector2 fwd, Vector2 toAim, float dt, float turnRate = TurnRate)
         {
             if (dt <= 0f || toAim.LengthSquared() < 1e-6f) return 0f;
             float error = SignedAngle(fwd, toAim);
             float off = MathF.Abs(error);
             if (off <= AlignDeadband) return 0f;
-            float rate = off > MaxAimTwist ? TurnRate : MathF.Min(TurnRate, AlignGain * off);
+            float rate = off > MaxAimTwist ? turnRate : MathF.Min(turnRate, AlignGain * off);
             float most = rate * dt;
             float turned = Math.Clamp(error, -most, most);
             float c = MathF.Cos(turned), s = MathF.Sin(turned);
@@ -175,9 +186,9 @@ namespace CarKinem.Controllers
         /// Returns the yaw rate (rad/s).
         /// </summary>
         public static float IntegrateFacing(ref Vector2 pos, ref Vector2 fwd, ref VehicleState state, Vector2 travel, Vector2 toAim,
-            float accel, float dt, out Vector2 planar)
+            float accel, float dt, out Vector2 planar, float turnRate = TurnRate)
         {
-            float turned = FacingTurn(ref fwd, toAim, dt);
+            float turned = FacingTurn(ref fwd, toAim, dt, turnRate);
             state.Speed = MathF.Max(0f, state.Speed + (accel * MathF.Max(dt, 0f)));
             planar = travel * state.Speed;
             pos += planar * MathF.Max(dt, 0f);

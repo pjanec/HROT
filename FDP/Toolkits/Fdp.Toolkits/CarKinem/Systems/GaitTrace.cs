@@ -19,7 +19,7 @@ namespace CarKinem.Systems
             double t = Fdp.Toolkit.Time.SimClock.TotalTimeOf(repo);
             float h0 = MathF.Atan2(fwd0.Y, fwd0.X) * 57.2958f, h1 = MathF.Atan2(fwd.Y, fwd.X) * 57.2958f;
             var step = p1 - p0;
-            string line = FormattableString.Invariant($"GAIT {t:F2} {name} dt={dt:F3} tgt={targetSpeed:F2} des=({desired.X:F2},{desired.Y:F2}) avo=({avoid.X:F2},{avoid.Y:F2}) h {h0:F0}->{h1:F0} spd={speed:F3} step=({step.X:F3},{step.Y:F3}) {(aimed ? "AIM " : "")}{(looking ? "LOOK " : "")}{(shortStep ? "SHORT " : "")}{(lookStep ? "LOOKSTEP " : "")}{(bent ? "BENT " : "")}{(kept ? "KEPT" : "")}");
+            string line = FormattableString.Invariant($"GAIT {t:F2} {name} dt={dt:F3} tgt={targetSpeed:F2} des=({desired.X:F2},{desired.Y:F2}) avo=({avoid.X:F2},{avoid.Y:F2}) h {h0:F0}->{h1:F0} spd={speed:F3} p=({p1.X:F2},{p1.Y:F2}) step=({step.X:F3},{step.Y:F3}) {(aimed ? "AIM " : "")}{(looking ? "LOOK " : "")}{(shortStep ? "SHORT " : "")}{(lookStep ? "LOOKSTEP " : "")}{(bent ? "BENT " : "")}{(kept ? "KEPT" : "")}");
             lock (Gate) Console.Error.WriteLine(line);
         }
     }

@@ -1887,16 +1887,22 @@ namespace CarKinem.Tests.Systems
             repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
             return e;
         }
-        var a = Man(new Vector3(0f, 0f, 0f));
-        var b = Man(new Vector3(1.15f, 0f, 0f));   // the conversation's distance
+        // ⭐ CE-13468 WB-2 — two who STAND no longer push each other, so the space is proved by one walking past the other at the conversation's distance
+        var a = Man(new Vector3(-4f, 1.15f, 0f));
+        var b = Man(new Vector3(0f, 0f, 0f));
+        repo.SetComponent(a, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(4f, 1.15f, 0f), TargetSpeed = 1.4f, ArrivalRadius = 0.2f });
         if (partners) { Fdp.Toolkit.Civilians.Partners.Set(repo, a, b); Fdp.Toolkit.Civilians.Partners.Set(repo, b, a); }
         var spatial = new SpatialHashSystem();
         var kin = new CarKinematicsSystem(pool);
-        for (int i = 0; i < 5 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
-        var pa = repo.GetComponent<SimTransform>(a).Position; var pb = repo.GetComponent<SimTransform>(b).Position;
-        float apart = Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y));
+        float apart = float.MaxValue;
+        for (int i = 0; i < 8 * 60; i++)
+        {
+            spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+            var pa = repo.GetComponent<SimTransform>(a).Position; var pb = repo.GetComponent<SimTransform>(b).Position;
+            apart = MathF.Min(apart, Vector2.Distance(new Vector2(pa.X, pa.Y), new Vector2(pb.X, pb.Y)));
+        }
         if (partners) Assert.InRange(apart, 1.0f, 1.3f);
-        else Assert.True(apart > 1.4f, $"strangers stood {apart:F2} m apart — the rail proves nothing");
+        else Assert.True(apart > 1.35f, $"a stranger passed {apart:F2} m off — the rail proves nothing");
         pool.Dispose();
         repo.Dispose();
     }
@@ -2980,6 +2986,230 @@ namespace CarKinem.Tests.Systems
         }
 
         // ── ⭐ CE-2304 (Navigation v2 §3.4a) — seven men inside one house: avoidance across storeys, and through walls ──
+
+        // ── ⭐⭐ CE-13468 (Motion_Domains §5o) — a CIVILIAN walks like a person in a street; a soldier as before ──────────────
+
+        private static void Civilian(EntityRepository repo, Entity e, bool civilian)
+        {
+            if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.CivilianState>()) repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            if (civilian) repo.AddComponent(e, new Fdp.Toolkit.Civilians.CivilianState());
+        }
+
+        private static float Degrees(float radians) => radians * 180f / MathF.PI;
+
+        private static float Turned(float from, float to) => MathF.Abs(MathF.IEEERemainder(to - from, 2f * MathF.PI));
+
+        private static float SpeedOf(EntityRepository repo, Entity e)
+        {
+            var v = repo.GetComponent<SimVelocity>(e).Linear;
+            return new Vector2(v.X, v.Y).Length();
+        }
+
+        /// <summary>The fastest he turned in any one frame of <paramref name="seconds"/> (degrees per second).</summary>
+        private static float FastestTurn(EntityRepository repo, Entity e, float seconds)
+        {
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            float worst = 0f;
+            for (int i = 0; i < (int)(seconds * 60); i++)
+            {
+                float was = YawOf(repo, e);
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                worst = MathF.Max(worst, Degrees(Turned(was, YawOf(repo, e))) * 60f);
+            }
+            return worst;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13468</c> WB-1 — sent behind him, or aiming behind him, a civilian turns at most 150°/s; a soldier still at 360°/s.
+        /// 🔴 Red-proof: <c>CivilianTurnRate</c> not passed (walking, or the facing step) ⇒ 360°/s.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]   // the facing step (a look or an aim)
+        public void CE13468_ACivilianTurnsAtAHumanRate_ASoldierAsBefore(bool aiming)
+        {
+            float Rate(bool civilian)
+            {
+                var (repo, e) = aiming ? AimedStander(new Vector3(-20f, 0.5f, 1f)) : ManualWorld(VehicleClass.Pedestrian, null);
+                if (!aiming) repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-6f, 0.1f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.1f });
+                Civilian(repo, e, civilian);
+                float worst = FastestTurn(repo, e, 2f);
+                repo.Dispose();
+                return worst;
+            }
+            Assert.InRange(Rate(civilian: true), 100f, 151f);
+            Assert.InRange(Rate(civilian: false), 300f, 361f);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13468</c> WB-2 — a civilian who stands is neither turned nor given a velocity by a man walking straight at him.
+        /// 🔴 Red-proof: the civilian standing gate dropped from the avoidance ⇒ he turns and drifts.</summary>
+        [Fact]
+        public void CE13468_AStandingCivilian_IsNotSteeredByAWalkerComingAtHim()
+        {
+            (float Turned, float Speed) Approached(bool civilian)
+            {
+                var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                var nav = repo.GetComponent<NavState>(e); nav.Mode = KinematicsMode.None; repo.SetComponent(e, nav);
+                Civilian(repo, e, civilian);
+                var walker = Stander(repo, new Vector3(4f, 0.15f, 0f));
+                repo.SetComponent(walker, new SimTransform { Position = new Vector3(4f, 0.15f, 0f), Rotation = SimMath.FromYaw(MathF.PI) });
+                repo.SetAuthority<SimTransform>(walker, true);
+                repo.SetComponent(walker, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-4f, 0.15f, 0f), TargetSpeed = 1.4f, ArrivalRadius = 0.1f });
+                var spatial = new SpatialHashSystem();
+                var kin = new CarKinematicsSystem(pool);
+                float turned = 0f, speed = 0f;
+                for (int i = 0; i < 4 * 60; i++)
+                {
+                    spatial.Execute(repo, 1f / 60f);
+                    kin.Execute(repo, 1f / 60f);
+                    turned = MathF.Max(turned, MathF.Abs(YawOf(repo, e)));
+                    speed = MathF.Max(speed, SpeedOf(repo, e));
+                }
+                pool.Dispose();
+                repo.Dispose();
+                return (turned, speed);
+            }
+            var standing = Approached(civilian: true);
+            Assert.True(standing.Turned < 0.01f && standing.Speed == 0f, $"he was turned {Degrees(standing.Turned):F0}° and moved at {standing.Speed:F2} m/s");
+            var soldier = Approached(civilian: false);
+            Assert.True(soldier.Turned > 0.2f || soldier.Speed > 0.05f, "the walker never came close enough to push anybody - this proves nothing");
+        }
+
+        /// <summary>⭐⭐ <c>CE-13468</c> WB-3 — told to stand, a civilian is still within a third of a second of creeping, and then exactly still.
+        /// 🔴 Red-proof: the snap dropped ⇒ the controller's tail (over a second below 0.3 m/s).</summary>
+        [Fact]
+        public void CE13468_ACivilianStopping_Stops_WithNoCreep()
+        {
+            (int Creeping, float End) Stop(bool civilian)
+            {
+                var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.4f, startSpeed: 1.4f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+                Civilian(repo, e, civilian);
+                var spatial = new SpatialHashSystem();
+                var kin = new CarKinematicsSystem(pool);
+                for (int i = 0; i < 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); }
+                var nav = repo.GetComponent<NavState>(e); nav.Mode = KinematicsMode.None; nav.TargetSpeed = 0f; repo.SetComponent(e, nav);
+                int creeping = 0;
+                for (int i = 0; i < 3 * 60; i++)
+                {
+                    spatial.Execute(repo, 1f / 60f);
+                    kin.Execute(repo, 1f / 60f);
+                    float v = SpeedOf(repo, e);
+                    if (v > 0.01f && v < 0.3f) creeping++;
+                }
+                float end = SpeedOf(repo, e);
+                pool.Dispose();
+                repo.Dispose();
+                return (creeping, end);
+            }
+            var civil = Stop(civilian: true);
+            Assert.True(civil.Creeping <= 18 && civil.End == 0f, $"{civil.Creeping} frames of creep, ending at {civil.End:F3} m/s");
+            Assert.True(Stop(civilian: false).Creeping > 18, "the soldier's stop has no tail - this proves nothing");
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13468</c> WB-4 — a civilian setting off through a knot of standing people: never faster than he wants to walk, never swinging more than 75° in half a
+        /// second, and walking within a second and a half. 🔴 Red-proofs: the cap dropped ⇒ faster than 1.4 · the ease dropped ⇒ he swings · the speed left to the
+        /// proportional controller alone ⇒ he creeps.
+        /// </summary>
+        [Fact]
+        public void CE13468_AWalkingCivilian_IsBentByOthers_NeverKicked_AndDoesNotCreep()
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.4f, startSpeed: 0f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            Civilian(repo, e, true);
+            foreach (var at in new[] { new Vector3(1.4f, 0.5f, 0f), new Vector3(3f, -0.5f, 0f), new Vector3(4.5f, 0.6f, 0f), new Vector3(6f, -0.4f, 0f), new Vector3(7.5f, 0.3f, 0f) })
+                Stander(repo, at);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            var yaw = new float[10 * 60];
+            float fastest = 0f, swing = 0f, atSecondAndAHalf = 0f;
+            for (int i = 0; i < yaw.Length; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                yaw[i] = YawOf(repo, e);
+                fastest = MathF.Max(fastest, SpeedOf(repo, e));
+                if (i >= 30) swing = MathF.Max(swing, Degrees(Turned(yaw[i - 30], yaw[i])));
+                if (i == 89) atSecondAndAHalf = SpeedOf(repo, e);
+            }
+            float got = repo.GetComponent<SimTransform>(e).Position.X;
+            Assert.True(fastest <= 1.41f, $"kicked to {fastest:F2} m/s");
+            Assert.True(swing <= 75.5f, $"swung {swing:F0}° in half a second");
+            Assert.True(atSecondAndAHalf > 0.55f, $"creeping at {atSecondAndAHalf:F2} m/s after 1.5 s");
+            Assert.True(got > 5.5f, $"he did not get through: x {got:F1} m after 10 s");
+            pool.Dispose();
+            repo.Dispose();
+
+            // and a man running straight at him: the dodge the avoidance asks for is big and lasts, his own speed still bounds it
+            (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.4f, startSpeed: 1.4f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            Civilian(repo, e, true);
+            var from = new Vector3(6f, 0.1f, 0f);
+            var runner = Stander(repo, from);
+            repo.SetComponent(runner, new SimTransform { Position = from, Rotation = SimMath.FromYaw(MathF.PI) });
+            repo.SetAuthority<SimTransform>(runner, true);
+            repo.SetComponent(runner, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-8f, 0.1f, 0f), TargetSpeed = 3f, ArrivalRadius = 0.1f });
+            spatial = new SpatialHashSystem();
+            kin = new CarKinematicsSystem(pool);
+            fastest = 0f;
+            for (int i = 0; i < 8 * 60; i++) { spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f); fastest = MathF.Max(fastest, SpeedOf(repo, e)); }
+            Assert.True(fastest <= 1.41f, $"kicked to {fastest:F2} m/s by a man running at him");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>⭐⭐ <c>CE-13468</c> (§5o.1, W2) — a civilian whose way is shut (a 0.9 m gap between standing people) WAITS: walking or standing, never creeping
+        /// under 0.3 m/s for a second; with a way round (one man dead ahead) he still walks round and on.
+        /// 🔴 Red-proof: the wait dropped ⇒ he presses into the gap at 0.19 m/s for 7 s (the ease averaging a dodge that flips sides every tick).</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13468_AWalkerWhoseWayIsShut_Waits_NeverCreeps(bool shut)
+        {
+            var (repo, e, pool) = TrajectoryWorld(targetSpeed: 1.2f, startSpeed: 1.2f, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            Civilian(repo, e, true);
+            if (shut) { for (int k = -4; k <= 4; k++) if (k != 0) Stander(repo, new Vector3(3f, k * 0.45f, 0f)); }
+            else Stander(repo, new Vector3(3f, 0f, 0f));
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(pool);
+            int creep = 0, longest = 0;
+            for (int i = 0; i < 8 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                float v = SpeedOf(repo, e);
+                creep = v > 0.01f && v < CarKinem.Controllers.HumanGait.StopSnapMps ? creep + 1 : 0;
+                longest = Math.Max(longest, creep);
+            }
+            Assert.True(longest < 60, $"crept under {CarKinem.Controllers.HumanGait.StopSnapMps} m/s for {longest / 60f:F2} s");
+            if (!shut) Assert.True(repo.GetComponent<SimTransform>(e).Position.X > 5f, $"he did not get round: x {repo.GetComponent<SimTransform>(e).Position.X:F1} m");
+            pool.Dispose();
+            repo.Dispose();
+        }
+
+        /// <summary>⭐⭐ <c>CE-13468</c> WB-5 — sent a metre behind him, a civilian turns and walks it; a soldier backs into it as before (CE-2528).
+        /// 🔴 Red-proof: the civilian condition dropped from the short step ⇒ he backs, facing east.</summary>
+        [Fact]
+        public void CE13468_ACivilianDoesNotBackIntoASpotBehindHim()
+        {
+            var (repo, e) = ManualWorld(VehicleClass.Pedestrian, null);
+            repo.SetComponent(e, new NavState { Mode = KinematicsMode.Direct, FinalDestination = new Vector3(-1f, 0.05f, 0f), TargetSpeed = 1.5f, ArrivalRadius = 0.1f });
+            Civilian(repo, e, true);
+            var spatial = new SpatialHashSystem();
+            var kin = new CarKinematicsSystem(new TrajectoryPoolManager());
+            float worst = 0f, furthest = 0f, facedAway = 0f;
+            for (int i = 0; i < 3 * 60; i++)
+            {
+                spatial.Execute(repo, 1f / 60f);
+                kin.Execute(repo, 1f / 60f);
+                var v = repo.GetComponent<SimVelocity>(e).Linear;
+                if (new Vector2(v.X, v.Y).Length() > 0.05f) worst = MathF.Max(worst, Degrees(Turned(YawOf(repo, e), MathF.Atan2(v.Y, v.X))));
+                furthest = MathF.Min(furthest, repo.GetComponent<SimTransform>(e).Position.X);
+                facedAway = MathF.Max(facedAway, Degrees(MathF.Abs(YawOf(repo, e))));
+            }
+            Assert.True(worst <= 120f, $"he walked {worst:F0}° off his heading");
+            // within 90° of the spot it is a side step again (the short step), so he need not come all the way round
+            Assert.True(furthest < -0.5f && facedAway >= 80f, $"he turned {facedAway:F0}° and got to x {furthest:F2}");
+            repo.Dispose();
+        }
 
         /// <summary>A man standing still at <paramref name="at"/>, in the collider hash (as every person is).</summary>
         private static Entity Stander(EntityRepository repo, Vector3 at)
