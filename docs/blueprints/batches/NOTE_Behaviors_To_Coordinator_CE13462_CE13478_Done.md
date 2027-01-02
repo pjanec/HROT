@@ -24,6 +24,6 @@ current-answer: the note
 |---|---|
 | rails above | ✅ |
 | scenarios | `s6-street-robbery` ✅ · `lc-showcase-street-robbery` ✅ · `ir-incident-medics` ✅ · `lc-showcase-armed-response` ⚠ 1 red (CE-13461, aero) |
-| smoke | ⏳ running now at the merge |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 10:05 → 11:15, at `e169a3bdd` |
 
 Ids allocated: none.
