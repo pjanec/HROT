@@ -12,6 +12,19 @@ namespace Fdp.Toolkit.Traffic
         WithSumo = 1,
     }
 
+    /// <summary>⭐ <c>CE-13446</c> B-5 — what the car's own brain (<c>CarTrip</c>) does with its <see cref="TripLeg"/>.</summary>
+    public enum TripLegKind : byte
+    {
+        /// <summary>Nothing yet: a car back from SUMO waits for its taker to give it its last leg (B-6).</summary>
+        Awaiting = 0,
+        /// <summary>Out of its garage (if it stands in one), then in traffic to <see cref="TripLeg.End"/> — a plain SUMO car on the road (the switch).</summary>
+        Switch = 1,
+        /// <summary>Into the garage at <see cref="TripLeg.End"/>, the door shut behind, then put away.</summary>
+        GarageIn = 2,
+        /// <summary>To <see cref="TripLeg.End"/> on our own path, then gone if it is a hidden place.</summary>
+        ParkHidden = 3,
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-13445</c> Q1–Q3 (📄 docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.4 Q1–Q3; §8.2 C-2: "car is SUMO as long as it drives on the road network") — ONE component, two roles:
     /// ① on our car, the brain's request to switch (the brain group, <c>dtTripLeg</c> 289): where the trip ends and who takes the car back; ② on the traffic node's record entity (no network id,
@@ -28,6 +41,9 @@ namespace Fdp.Toolkit.Traffic
         public WorldPoint End;
         /// <summary>The network id of the brain entity that takes the car back (its planner); 0 = none.</summary>
         public int Taker;
+        /// <summary>⭐ <c>CE-13446</c> B-5 (APPENDED) — what the car does (<see cref="TripLegKind"/>), and the taker's row it belongs to (B-6: how the planner knows its car again).</summary>
+        public TripLegKind Leg;
+        public short Row;
         // ── the record only (State = WithSumo) ──
         /// <summary>The car's network id — its SUMO name.</summary>
         public int Car;

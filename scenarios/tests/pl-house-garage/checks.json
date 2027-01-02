@@ -1,52 +1,124 @@
 {
-  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage 4 and 6, §8.4 Q1-Q3 (CE-13445)",
-  "runFor": 150,
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage 1-9, §8.5 (CE-13446). Judged by the cars' network ids (the near cue takes an id): 1151 the morning car, 1177 the evening one.",
+  "runFor": 240,
   "golden": {
-    "every": 10
+    "every": 20
   },
+  "later": [],
   "expect": [
     {
-      "name": "the car drives out of its garage to its driveway on the y 245 street",
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "name": "① the morning car is made INSIDE house-garage-1 with its door SHUT (07:40)",
+      "is": "Closed",
+      "before": 61
+    },
+    {
+      "name": "① … the car stands in the bay at its birth",
       "on": "near",
-      "who": "Household car",
+      "who": "1151",
+      "point": [
+        192.8,
+        261.5
+      ],
+      "within": 2,
+      "before": 62
+    },
+    {
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "name": "② the door opens for it",
+      "is": "Open",
+      "after": 60
+    },
+    {
+      "name": "② it drives out on our own path to the driveway road point",
+      "on": "near",
+      "who": "1151",
       "point": [
         192.8,
         247.5
       ],
       "within": 6,
-      "before": 60
+      "after": 60,
+      "before": 100
     },
     {
-      "name": "④ on the road it is SUMO's: ours is ended (a plain SUMO car under its id)",
-      "never": {
-        "on": "exists",
-        "who": "Household car"
-      },
-      "after": 100
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "name": "③ the door closes behind it",
+      "is": "Closed",
+      "after": "② it drives out on our own path to the driveway road point"
     },
     {
-      "name": "⑥ it comes back OURS under the SAME id (1001) at house-garage-2's driveway road point (the lane it came on: 217.8, 243.3; ≤ 5 m)",
+      "name": "④⑤ SUMO drives it and gives it back under the SAME id at its end's entrance (the car park)",
       "on": "near",
-      "who": "1001",
+      "who": "1151",
       "point": [
-        217.8,
-        243.3
+        62,
+        245
+      ],
+      "within": 25,
+      "after": 65
+    },
+    {
+      "name": "④ … and it parks on the covered upper deck and leaves the world there (gone by the end)",
+      "never": {
+        "on": "near",
+        "who": "1151",
+        "point": [
+          250,
+          150
+        ],
+        "within": 500
+      },
+      "after": 230
+    },
+    {
+      "name": "⑥ the evening car (07:41, from the underground deck) leaves SUMO at THIS garage's driveway road point, the same id (≤ 5 m)",
+      "on": "near",
+      "who": "1177",
+      "point": [
+        192.8,
+        246.8
       ],
       "within": 5,
-      "before": 140,
-      "after": 20
+      "after": 121
     },
     {
-      "name": "⑥ … and it is ours by the one conversion (named Car 1001), the same type",
-      "on": "field",
-      "who": "Car 1001",
-      "path": "TkbIdentity.TkbType",
-      "op": "==",
-      "value": 1002,
+      "name": "⑦ it drives IN through the opened door",
+      "on": "near",
+      "who": "1177",
+      "point": [
+        192.8,
+        261.5
+      ],
+      "within": 2.5,
+      "after": "⑥ the evening car (07:41, from the underground deck) leaves SUMO at THIS garage's driveway road point, the same id (≤ 5 m)"
+    },
+    {
+      "name": "⑧ it is removed only after the door is shut, inside (gone by the end)",
+      "never": {
+        "on": "near",
+        "who": "1177",
+        "point": [
+          250,
+          150
+        ],
+        "within": 500
+      },
+      "after": 230
+    },
+    {
+      "on": "door",
+      "building": "house-garage-1",
+      "door": "bay",
+      "name": "⑦⑧ … and the door is shut at the end",
+      "is": "Closed",
       "atEnd": true
     }
-  ],
-  "later": [
-    "Car 1001"
   ]
 }
