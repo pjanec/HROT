@@ -5284,6 +5284,8 @@ void UHrotDpsWorld::DefaultLife()
 			// U-77 (user 2026-12-30): 428 the police helicopter - "Helicopter-police" (surveytown, CC-BY), 429 the news helicopter - "Animated civilian
 			// Helicopter" (assetfactory, Sketchfab STANDARD licence: kept out of git under Vehicles/Standard - a machine without it falls back to the EC 135)
 			{ 428, TEXT("DA_Air_PoliceHeli") },
+			// U-99: 430 the marksman's Bell H-13 (HROT CE-13465, DIS 1.2.0.21.213) - the NC kit, left door off (live 2027-01-02: unrouted it fell to the F-16D)
+			{ 430, TEXT("NC/DA_Air_BellH13") },
 			{ 429, FPackageName::DoesPackageExist(TEXT("/Game/Hrot/Vehicles/Standard/DA_Air_NewsHeli")) ? TEXT("Standard/DA_Air_NewsHeli") : TEXT("DA_Air_EC135") } };
 		for (const TPair<int64, const TCHAR*>& T : Routed)
 			if (!KitsByType.Contains(T.Key))
