@@ -2214,6 +2214,8 @@ namespace Hrot.SimHost.Tests
             if (!calls) return;
             var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
             Assert.Equal(((byte)Hrot.Map.Common.Components.WitnessCue.Animal, dog, at), (call.Cue, call.Who, (Vector3)call.From));
+            w.Repo.AddComponent(dog, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 80f });   // ⭐ CE-13465 — shot in its charge: its flag stays, nobody fears it. 🔴 Red-proof: only the flag asked ⇒ 0.65
+            Assert.Equal((0f, 0f), (Level(12f), Level(5f)));
         }
 
         // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──

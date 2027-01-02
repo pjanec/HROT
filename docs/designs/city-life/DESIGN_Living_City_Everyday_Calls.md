@@ -1876,7 +1876,7 @@ graph TD
 | H3 | ⭐ the police car follows it with the place its crew SEE it at; out of sight: where it was last seen | nobody reads another's position |
 | H4 | ⭐ orbit 60 m round it, 35 m up, about 15 m/s (starters, to be measured) | inside the M24's sure range from a moving seat; clear of roofs. ⚠ Over houses the height is over the highest roof inside the circle |
 | H5 | ⭐ aimed shots, 2.5 s apart; ⛔ none with a neutral on the line of fire (`LineOfFire.BlockedByNeutral`, in the weapon) | DONE WHEN ⑤. ⛔ SUPERSEDED: a 5 m rule of its own behind the animal: the weapon's own test covers it |
-| H6 | ⭐ the fear goes by itself: a dead animal is not `Dangerous` | DONE WHEN ⑦ is measured, not built |
+| H6 | ⭐ nobody fears an animal that is down (`AnimalInView.LevelOf`) | DONE WHEN ⑦. ⛔ SUPERSEDED: *"a dead animal is not `Dangerous`"*: one shot in its charge keeps the flag |
 
 **As built — what the runs taught** *(`2027-01-02`)*
 
@@ -1885,6 +1885,8 @@ graph TD
 | the sniper circled the standing buffalo for four minutes with `FireAtTarget` and never raised his rifle | `ShootAnimal`: he shoots what he SEES; the order designates the animal, which lifts the hold on a neutral for it alone |
 | the police car stood where the buffalo had died for 65 s: closing sends home only what stands at a stand of the scene | a car that FOLLOWED goes home from where it is |
 | a passer-by phoned the sniper's shots in 64 s after it was over; the HQ had forgotten the incident after 60 s, opened a MAJOR one, and the two policemen cordoned a street | a closed animal incident is kept 300 s (`IncidentPicture.KeptSeconds`) |
+| a man 23 m from the dead buffalo cowered for good: it died in its charge, flag and all | an animal that is down frightens nobody |
+| `lc-showcase-buffalo`: sent home from a park, the police car asked for its way every tick and never left: "on the scene, not slow" (CE-13434), for a move through the traffic that cannot be slower | only its OWN driving is asked again slower (`EmergencyRunState.Own`); every emergency vehicle sent home from off the road |
 
 The pilot and the sniper need nothing from the HQ after the order: home and the landing are the helicopter's own. The police station macro has `marksman` (default 0), so no other scenario gets the helicopter.
 
