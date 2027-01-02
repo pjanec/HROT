@@ -194,6 +194,8 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Animal_HuntingDog] = D(3, 1, 0, 200, 20, 0, 0),   // HuntingDog — SISO Mammal · large dog (hunting)
             [TkbEntityTypes.Animal_StrayDog] = D(3, 1, 0, 200, 10, 0, 200),   // StrayDog — SISO Mammal · medium dog + HROT extra 200 = stray
             [TkbEntityTypes.Animal_Buffalo] = D(3, 1, 0, 200, 60, 0, 200),   // Buffalo — SISO Mammal · cow + HROT extra 200 = buffalo
+            [TkbEntityTypes.Animal_Dolphin] = D(3, 4, 0, 200, 230, 0, 0),   // Dolphin — life form in the water · HROT Mammal · subcategory 230 = bottlenose dolphin (CE-13481)
+            [TkbEntityTypes.Animal_Shark] = D(3, 4, 0, 200, 231, 0, 0),   // Shark — life form in the water · HROT subcategory 231 = shark (CE-13481)
             [TkbEntityTypes.Urban_CivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
             [TkbEntityTypes.Urban_HouseholdCar] = D(1, 1, 0, 81, 10, 0, 0),   // ⭐ CE-13446 B-5 — a household car: the civilian car's DIS
             [TkbEntityTypes.Urban_TrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
