@@ -7,7 +7,7 @@ related-designs:
 -->
 # HANDOFF — coordinator → ship: sea animals, dolphins and sharks — CE-13481 (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. ⭐ Start: **after CE-13470 and CE-13469**. 🔒 User: *"approved the sea animals design, give it to ship"*. ⭐ You know the water, the boats and the swimmers — the design reuses them (and the dog's bite, the fear, the helicopter orbit).
+Dispatched at `37f573dc63`. Your scope is FROZEN at `37f573dc63`; documents that change after it are FYI only. ⭐ Start: **after CE-13470 and CE-13469**. 🔒 User: *"approved the sea animals design, give it to ship"*. ⭐ You know the water, the boats and the swimmers — the design reuses them (and the dog's bite, the fear, the helicopter orbit).
 
 | row | what (the row carries its DONE WHEN) |
 |---|---|
