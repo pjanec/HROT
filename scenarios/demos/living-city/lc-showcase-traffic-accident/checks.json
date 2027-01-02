@@ -61,12 +61,12 @@
    "value": "TrafficAccident"
   },
   {
-   "name": "REALISM: the wrecks stay where they crashed (the car within 4 m of it to the end)",
+   "name": "REALISM: the wrecks stay where they crashed (the car within 4 m of its ordered stop, x 508, to the end; CE-13470: it brakes for it)",
    "never": {
     "on": "far",
     "who": "Accident front car",
     "point": [
-     502,
+     507,
      395.2
     ],
     "m": 4

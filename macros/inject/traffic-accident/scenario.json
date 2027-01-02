@@ -159,7 +159,7 @@
        "behaviorName": "MoveToLocation",
        "behaviorParams": {
         "target": "@Beyond",
-        "speed": 12,
+        "speed": 8,
         "arrivalRadius": 3,
         "roadUse": "InTraffic"
        },
