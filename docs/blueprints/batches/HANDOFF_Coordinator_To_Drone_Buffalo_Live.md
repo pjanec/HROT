@@ -5,7 +5,7 @@ current-answer: the rows
 -->
 # HANDOFF — coordinator → drone: the buffalo lives in the live run — CE-13486 (after CE-13479) (`2027-01-02`)
 
-Dispatched at `<DISPATCH>`. Your scope is FROZEN at `<DISPATCH>`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
+Dispatched at `870c8e505d`. Your scope is FROZEN at `870c8e505d`; documents that change after it are FYI only. Mark `🟡 BUILDING` + push first. Each row carries its DONE WHEN (R-4478). ⛔ No submarines.
 
 | row | what |
 |---|---|
