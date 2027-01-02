@@ -75,12 +75,15 @@
    "after": "handed over"
   },
   {
-   "name": "REALISM: the police car does not leave him lying there",
+   "name": "REALISM: the police car does not leave the scene before the hurt man is in the ambulance",
    "never": {
     "on": "far",
     "who": "Patrol 1",
-    "from": "Fighter B",
-    "m": 40
+    "point": [
+     98,
+     145
+    ],
+    "m": 25
    },
    "after": "the officer cuffs the one who keeps on",
    "before": "handed over"

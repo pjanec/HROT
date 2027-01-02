@@ -194,6 +194,42 @@
    },
    "after": "the officer cuffs the one who kept on+1",
    "before": "seated"
+  },
+  {
+   "name": "REALISM: Fighter A, if he is wounded, is not left without help for 90 s (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "Fighter A",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 60,
+    "also": [
+     {
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 0
+     }
+    ],
+    "for": 90
+   }
+  },
+  {
+   "name": "REALISM: Fighter B, if he is wounded, is not left without help for 90 s (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "Fighter B",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 60,
+    "also": [
+     {
+      "path": "EffectState.Stabilised",
+      "op": "==",
+      "value": 0
+     }
+    ],
+    "for": 90
+   }
   }
  ]
 }
