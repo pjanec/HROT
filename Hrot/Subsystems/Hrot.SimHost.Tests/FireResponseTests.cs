@@ -100,6 +100,52 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(NodeStatus.Running, FireResponseBehavior.Tick(ref p, ref s, fc, w));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-13489</c> — once his crew has carried a man out of the fire, the commander calls his HQ for an ambulance to the CCS — once, and not while the man is still
+        /// in a crewman's arms; with nobody rescued he calls nobody. 📐 lc-showcase-window-rescue (the user, live): no ambulance came for the saved man.
+        /// 🔴 Red-proof: CallForThem returns at once ⇒ no call ⇒ red.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CE13489_AManCarriedOut_TheCommanderCallsAnAmbulance_Once(bool rescued)
+        {
+            var w = World();
+            var scene = new Vector3(100f, 100f, 0f);
+            Burning(w, scene);
+            var ccs = new Vector3(60f, 100f, 0f);
+            var hurt = Man(w, rescued ? new Vector3(104f, 100f, 0f) : new Vector3(200f, 100f, 0f), hp: 5);
+            var crew = Man(w, new Vector3(90f, 100f, 0f), hp: 100);
+            var fc = Commander(w, crew);
+            if (!w.TryGetTable(typeof(SubordinateOrders), out _)) w.RegisterManagedComponent<SubordinateOrders>();
+            w.AddComponent(fc, new BehaviorState { InstanceId = 5, ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.FireResponse) });
+            var hq = Man(w, new Vector3(300f, 300f, 0f), hp: 100);
+            w.AddComponent(hq, new BehaviorState { ActiveBehaviorHash = BehaviorHash.FromName(BehaviorNames.SupportCommand) });
+            var p = new FireResponseBehavior.FireResponseParams { Scene = scene, Ccs = ccs, SearchMetres = 40f };
+            var s = new FireResponseBehavior.FireResponseState();
+            int calls = 0;
+            void Tick() { FireResponseBehavior.Tick(ref p, ref s, fc, w); w.Bus.SwapBuffers(); foreach (var n in w.ReadManagedEvents<Fdp.Toolkit.Squad.Command.SquadReportNotification>()) if (n.ToUnit == hq && n.Report.Subtype == (byte)Fdp.Toolkit.Squad.Command.RequestKind.Casevac) calls++; }
+            Tick();                                                                       // rescued: a crewman is sent in for him
+            Assert.Equal(0, calls);
+            if (!w.IsComponentTypeRegistered<PassengerBuffer>()) w.RegisterComponent<PassengerBuffer>();
+            if (!w.IsComponentTypeRegistered<PersonCarrier>()) w.RegisterComponent<PersonCarrier>();
+            if (rescued)
+            {
+                w.AddComponent(crew, new PersonCarrier());
+                var arms = new PassengerBuffer { Count = 1 };
+                arms.Passengers[0] = hurt;
+                w.AddComponent(crew, arms);
+                w.AddComponent(hurt, new IsEmbarkedTag { VehicleEntity = crew });
+                Tick(); Tick();
+                Assert.Equal(0, calls);                                                   // ⛔ not while he is in his arms
+                w.RemoveComponent<IsEmbarkedTag>(hurt);
+                w.GetComponentRW<PassengerBuffer>(crew).Count = 0;
+                w.GetComponentRW<SimTransform>(hurt).Position = ccs;                      // laid down at the CCS
+            }
+            Tick(); Tick(); Tick();
+            Assert.Equal(rescued ? 1 : 0, calls);
+        }
+
         /// <summary>⭐ <c>FR-3</c> — a casualty lying in the fire's danger is found; one well clear of it is not.</summary>
         [Fact]
         public void CE13332_ACasualtyInTheFiresDanger_IsFound_AndOneWellClearIsNot()
