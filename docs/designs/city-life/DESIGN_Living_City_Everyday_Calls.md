@@ -1229,6 +1229,36 @@ graph TD
 | whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
 | what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
 
+#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILDING)*
+
+The two rules stand together: **the man who stops walks away; a man who is hurt is not left.** Searched: `EmergencyDispatch`, `IncidentPictureOps.Split`, `TreatCasualtyNodes`, `CasualtyClaim` — every piece existed, only the officer did not use them.
+
+```mermaid
+sequenceDiagram
+  participant O as the officer (BreakUpFight)
+  participant HQ as dispatch HQ
+  participant A as man A (keeps on)
+  participant B as man B (hurt)
+  participant M as the ambulance's crew
+  O->>HQ: ManDown, once, as soon as he sees B (every 0.5 s he looks round, 20 m)
+  HQ->>M: its ambulance, into the SAME incident (it stays a Disturbance)
+  O->>A: warned, arrested, seated in the car
+  O->>B: CasualtyClaim: a man who can walk stands still for him
+  O->>B: TreatCasualty (12 s): stabilised; the claim is let go
+  O->>O: stays by him, at most 180 s
+  M->>B: aboard the ambulance
+  O->>O: back into the car, it drives to the station
+```
+*What it shows: the order — the call first, the arrest second, the aid third — and that the police car waits although its prisoner is in it.*
+
+| decision | why |
+|---|---|
+| hurt = wounded or down (`Injury.StateOf`), within 20 m, not stabilised, not in custody | bruises (health above 60 %) are no casualty: the strict row *"nobody sends an ambulance for a fist fight"* stays |
+| anybody hurt there, not only a fighter | 📐 the user, live: with everybody down the officer *"found no one alive to arrest, getting back to car and leaving"* |
+| ⛔ rejected: a second officer's job (`MedicalResponse`) from the HQ | the car has one officer besides its driver, and he has the arrest in hand |
+
+Scenario: `s6-street-fight-hurt` (living-town). Rail: `StreetFightTests.CE13472_*`.
+
 ### 13.4 Build order *(each step its rail, red-proved, and its no-situation case)*
 
 ① `HostileActs.ByBlow` + the two callers · ② `StreetFight` + the fear rule · ③ the crowd's focus + `CloseAct` + the call · ④ `Disturbance` at the HQ · ⑤ `BreakUpFight` ·

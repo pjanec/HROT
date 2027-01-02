@@ -46,7 +46,7 @@ namespace Hrot.AI.Behaviors.Brains
             public ArrestBehavior.ArrestState Arrest;
             /// <summary>⭐ <c>CE-13472</c> ⑥ — 1 once he has told the HQ of the hurt; when he last looked; whom he treats or stands by; the treatment; when he last said so (<c>CasualtyClaim</c>).</summary>
             public byte Called;
-            public SimInstant LookedAt, ClaimedAt;
+            public SimInstant LookedAt, ClaimedAt, CheckedAt;
             public Entity Hurt;
             public TreatCasualtyNodes.TreatState Treating;
         }
@@ -145,7 +145,8 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.Stay:   // ⭐ by him until the ambulance has him
                 {
-                    if (now - (double)s.LookedAt < LookRoundSeconds) return NodeStatus.Running;
+                    if (now - (double)s.CheckedAt < LookRoundSeconds) return NodeStatus.Running;   // ⛔ its own clock: with no HQ to answer, his calls move LookedAt on for good
+                    s.CheckedAt = (SimInstant)now;
                     if (Attends(ref s, self, world, now)) return NodeStatus.Running;   // the next one
                     bool waits = world.IsAlive(s.Hurt) && Injury.StateOf(world, s.Hurt) is InjuryState.Wounded or InjuryState.Incapacitated && !world.HasComponent<IsEmbarkedTag>(s.Hurt);
                     return waits && now - (double)s.Since < StaysSeconds ? NodeStatus.Running : Done(ref s, self, world, now);
@@ -181,7 +182,6 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Somebody hurt is left about here: he goes to him.</summary>
         private static bool Attends(ref BreakUpFightState s, Entity self, EntityRepository world, double now)
         {
-            s.LookedAt = (SimInstant)now;
             var hurt = EmergencyDispatch.NearestHurt(world, self, world.GetComponentRO<SimTransform>(self).Position.AsVector3, LookM);
             if (hurt.IsNull) return false;
             Halt(ref s, self, world);

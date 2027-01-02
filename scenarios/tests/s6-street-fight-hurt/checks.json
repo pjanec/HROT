@@ -1,0 +1,113 @@
+{
+ "$doc": "docs/DESIGN_Scenario_Regression.md §3. What: Living City S6 E3 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13; CE-13472 ⑥, R-4484) - A MAN IS HURT IN THE STREET FIGHT. Two men fight on an empty pavement; Fighter B was hurt before it began and one blow is too much for him. A police car on its beat sees them and stops. Its officer calls an ambulance for the hurt man, arrests the one who keeps on, seats him in the car - and does not drive off: he gives the hurt man first aid and stays by him until the ambulance has him. Judge: the hurt man is attended within 30 s of the arrest, he is not arrested himself, and the police car leaves only when he is in the ambulance. Fail: the officer gets in and drives away past a wounded man. Check: scripts/scenario-regression.sh s6-street-fight-hurt",
+ "runFor": 300,
+ "golden": false,
+ "anchors": {
+  "handed over": {
+   "on": "aboard",
+   "who": "Fighter B",
+   "of": "Hospital strike 1 #1"
+  }
+ },
+ "expect": [
+  {
+   "name": "a blow is too much for Fighter B: he is wounded",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 60
+  },
+  {
+   "name": "the officer tells them to stop",
+   "on": "gesture",
+   "who": "SecurityPatrol",
+   "is": "Warning"
+  },
+  {
+   "name": "the officer cuffs the one who keeps on",
+   "on": "field",
+   "who": "Fighter A",
+   "path": "Custody.Restrained",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "an ambulance leaves the hospital",
+   "on": "exists",
+   "who": "Hospital strike 1 #1"
+  },
+  {
+   "name": "his man is seated in the car",
+   "on": "aboard",
+   "who": "Fighter A",
+   "of": "Patrol 1",
+   "how": "seated"
+  },
+  {
+   "name": "within 30 s of the arrest the officer gives Fighter B first aid",
+   "on": "gesture",
+   "who": "SecurityPatrol",
+   "is": "Treating",
+   "after": "the officer cuffs the one who keeps on",
+   "before": "the officer cuffs the one who keeps on+30"
+  },
+  {
+   "name": "he is stabilised",
+   "on": "field",
+   "who": "Fighter B",
+   "path": "EffectState.Stabilised",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "the ambulance takes him",
+   "on": "aboard",
+   "who": "Fighter B",
+   "of": "Hospital strike 1 #1"
+  },
+  {
+   "name": "then the police car brings its man to the station",
+   "on": "near",
+   "who": "Patrol 1",
+   "point": "@police",
+   "within": 30,
+   "after": "handed over"
+  },
+  {
+   "name": "REALISM: the police car does not leave him lying there",
+   "never": {
+    "on": "far",
+    "who": "Patrol 1",
+    "from": "Fighter B",
+    "m": 40
+   },
+   "after": "the officer cuffs the one who keeps on",
+   "before": "handed over"
+  },
+  {
+   "name": "REALISM: the hurt man is not arrested",
+   "never": {
+    "on": "field",
+    "who": "Fighter B",
+    "path": "Custody.Restrained",
+    "op": "==",
+    "value": 1
+   }
+  },
+  {
+   "name": "REALISM: one ambulance, never a second",
+   "never": {
+    "on": "exists",
+    "who": "Hospital strike 2 #1"
+   }
+  },
+  {
+   "name": "REALISM: no second police car",
+   "never": {
+    "on": "exists",
+    "who": "Police station strike 1 #1"
+   }
+  }
+ ]
+}
