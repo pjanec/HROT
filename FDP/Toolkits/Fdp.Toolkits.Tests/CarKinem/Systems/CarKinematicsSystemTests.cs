@@ -3059,10 +3059,11 @@ namespace CarKinem.Tests.Systems
         /// does the speed of the nudge carry him out. 🔴 Red-proof: the path-step fallback taken with no path ⇒ he brakes across the wall.
         /// </summary>
         [Theory]
-        [InlineData(0.5f)]
-        [InlineData(1.1f)]
-        [InlineData(2f)]
-        public void CE13469_AStandingManNudgedAtAWall_NeverCoastsThroughIt(float speed)
+        [InlineData(0.5f, true)]
+        [InlineData(1.1f, true)]
+        [InlineData(2f, true)]
+        [InlineData(1.1f, false)]   // whoever nudged him is gone: nobody bends his step any more, he only rolls out
+        public void CE13469_AStandingManNudgedAtAWall_NeverCoastsThroughIt(float speed, bool pressed)
         {
             var (repo, e, pool) = TrajectoryWorld(targetSpeed: 0f, startSpeed: speed, vehicle: VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             const string walls = "\"walls\":[{\"from\":[0,0],\"to\":[30,0]},{\"from\":[30,0],\"to\":[30,10]},{\"from\":[30,10],\"to\":[0,10]},{\"from\":[0,10],\"to\":[0,0]}]";
@@ -3075,7 +3076,7 @@ namespace CarKinem.Tests.Systems
             repo.SetComponent(e, new SimTransform { Position = new Vector3(5f, 0.75f, 0f), Rotation = SimMath.FromYaw(-MathF.PI / 2f) });
             repo.SetComponent(e, new SimVelocity { Linear = new Vector3(0f, -speed, 0f) });
             repo.SetComponent(e, new NavState { Mode = KinematicsMode.None });
-            Stander(repo, new Vector3(5.05f, 1.15f, 0f));
+            if (pressed) Stander(repo, new Vector3(5.05f, 1.15f, 0f));
             var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
             float south = float.MaxValue;
             for (int i = 0; i < 5 * 60; i++)

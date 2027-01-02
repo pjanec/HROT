@@ -169,6 +169,9 @@ namespace Hrot.AI.Behaviors.Brains
             public Entity Ambulance;
             public EmbarkNodeParams Board;
             public SimInstant NextLookAt;
+            /// <summary>⭐ <c>CE-13470</c> — he sits hurt in a car: since when, and his way out of it.</summary>
+            public SimInstant SeatedSince;
+            public DisembarkNodeParams Out;
         }
 
         /// <summary>⭐ <c>CE-15056</c> — how often a hurt man looks whether a medic comes for him (s), and his pace to the ambulance (m/s).</summary>
@@ -1048,6 +1051,9 @@ namespace Hrot.AI.Behaviors.Brains
             ws = default;
         }
 
+        /// <summary>⭐ <c>CE-13470</c> — a hurt man sits this long in his car before he gets out (s).</summary>
+        public const double CollectsHimselfSeconds = 6.0;
+
         /// <summary>A casualty. ⭐ <c>CE-13313</c> (§21.2, SD-5): a WOUNDED one walks, standing, to the nearest collection point (<see cref="FindCollectionPoint"/>,
         /// asked once) — none, clear of the blast (<see cref="CivilianParams.ClearOfBlastMetres"/> from the fright) — and waits there crouched. An
         /// incapacitated or dead one lies where he is, also if he gets worse on the way. Running.</summary>
@@ -1064,6 +1070,14 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if (InMedicsHands(ref ws, self, world)) return NodeStatus.Running;   // ⭐ CE-15056
+            // ⭐⭐ CE-13470 (unreal-ig, lc-showcase-traffic-accident) — a hurt man who can walk does not stay in the wreck: he collects himself, then gets out by his door. ⛔ Before, he sat in it for good unless a medic happened to
+            //   call him into the ambulance. Who cannot walk waits for the medics, as above
+            if (world.HasComponent<IsEmbarkedTag>(self) && ws.Out.Started == 0)
+            {
+                if (ws.SeatedSince == 0) ws.SeatedSince = (SimInstant)world.SimulationTime;
+                if (world.SimulationTime - (double)ws.SeatedSince < CollectsHimselfSeconds) return NodeStatus.Running;
+            }
+            if (GetsOutOfTheCar(ref ws.Out, self, world)) return NodeStatus.Running;
             // ⭐⭐ CE-13361 (C4, IR-14) — a medic TOLD him to go to the collection point (CmdMove addressed to him): he asks for one again, ONCE — the
             //   incident has published its CCS by now (IncidentScene.PublishCcs) — and walks there; ⛔ never a walk to a medic
             if (ws.Told == 0 && (ws.Arrived != 0 || ws.Moving != 0)
@@ -1219,7 +1233,7 @@ namespace Hrot.AI.Behaviors.Brains
         {
             CivilianMind.SetMode(world, self, CivilianMode.Panic);
             RememberBlast(in p, self, world);   // ⭐ CE-15049 — a man the blast HIT panics before he "hears" it: he never drops, and must still remember what he will report
-            if (GetsOutOfTheCar(ref ws, self, world)) return NodeStatus.Running;   // ⭐ CE-13419 — first out by his door; then he runs
+            if (GetsOutOfTheCar(ref ws.Out, self, world)) return NodeStatus.Running;   // ⭐ CE-13419 — first out by his door; then he runs
             double now = world.SimulationTime;
             if (ws.Since == 0)
             {
@@ -1270,12 +1284,12 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐⭐ <c>CE-13419</c> (🔒 user: "panicked drivers … can now open vehicle door") — in a civilian vehicle that STANDS he gets out by his seat's door (<see cref="EmbarkNodes.Disembark"/>; a bus's driver by
         /// the bus's). True while he is still in it, or in its doorway. ⛔ Not while it moves or flies, not a passenger with no door of his own (a coach full of people), not a man in custody, not one in
         /// a police or an army vehicle: he is safer in it.</summary>
-        private static bool GetsOutOfTheCar(ref PanicState ws, Entity self, EntityRepository world)
+        private static bool GetsOutOfTheCar(ref DisembarkNodeParams @out, Entity self, EntityRepository world)
         {
             if (BoardingDoors.On(world, self, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) return true;
             if (!world.HasComponent<IsEmbarkedTag>(self) || !world.HasComponent<InteractionChannel>(self))
             {
-                if (ws.Out.Started != 0 && world.HasComponent<InteractionChannel>(self)) return EmbarkNodes.Disembark(ref ws.Out, self, world) == NodeStatus.Running;   // out of the seat: the rest of the way (a cabin's door), or the end
+                if (@out.Started != 0 && world.HasComponent<InteractionChannel>(self)) return EmbarkNodes.Disembark(ref @out, self, world) == NodeStatus.Running;   // out of the seat: the rest of the way (a cabin's door), or the end
                 return false;
             }
             var tag = world.GetComponentRO<IsEmbarkedTag>(self);
@@ -1284,7 +1298,7 @@ namespace Hrot.AI.Behaviors.Brains
                 || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.StandsMps || CustodyRules.IsRestrained(world, self)
                 || !world.HasComponent<EntityInfo>(car) || world.GetComponentRO<EntityInfo>(car).ForceId != ForceId.Neutral
                 || tag.Seat != 0 && !BoardingDoors.Of(world, car, tag.Seat, out _, out _)) return false;
-            EmbarkNodes.Disembark(ref ws.Out, self, world);   // refused: asked again
+            EmbarkNodes.Disembark(ref @out, self, world);   // refused: asked again
             return true;
         }
 

@@ -1020,7 +1020,8 @@ namespace CarKinem.Systems
                 //   step and the bent step crosses a closed barrier, his PATH's step is taken instead (the give-way is dropped for this tick).
                 //   📌 Live (pc-defend-house): a rifleman 0.38 m off his path beside a wall had every bent step refused below (FinishMove's
                 //   bentWalker trace) — speed 0, turning on the spot — for minutes, while his neighbour walked on.
-                if (bent && _terrain != null && dt > 0f
+                // ⭐ CE-13469 — a standing man still rolling out a nudge is traced too, though nobody bends his step any more: 📐 in a shop's doorway he slid on into the door's jamb
+                if ((bent || desiredVelocity.LengthSquared() < 1e-4f && state.Speed > 0.01f) && _terrain != null && dt > 0f
                     && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
                 {
                     yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
