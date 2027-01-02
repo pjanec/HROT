@@ -279,6 +279,7 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         // ⭐ Stage 5c — the doorways become their own polygons, judged at query time by the door's live state (§3j "5c").
         Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 1, InputStages);   // ⭐ CE-2417 — between the bake's stages (docs/DESIGN_Cluster_Load_Phase.md §12)
         var doorways = NavDoorways.For(world);
+        var glass = NavDoorways.GlazedWindows(world);   // ⭐ CE-13469 — a pane is no way in
         laps.Lap("doorways");
         Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 2, InputStages);
         // ⭐ CE-4623 AB-6 — the low free walls' jump links (excluded by every filter but a jumper's) + ⭐ CE-13037 (V-2) the climb links over earthwork edges (excluded unless the mover is allowed to climb)
@@ -314,10 +315,10 @@ public sealed class RecastNavmeshFactory : IIncrementalNavmeshFactory, INavmeshC
         var mines = NavDoorways.Minefields(world, woods, craters, waters);   // ⭐ CE-4624 MS-T3 (MR-3) — AFTER the woods and craters (composites keep their rules), before the doorways
         Fdp.Core.LoadProgress.ReportDetail("navmesh inputs", 11, InputStages);
         IReadOnlyList<NavDoorways.Volume> volumes = doorways;
-        if (woods.Count > 0 || craters.Count > 0 || waters.Count > 0 || mines.Count > 0)
+        if (woods.Count > 0 || craters.Count > 0 || waters.Count > 0 || mines.Count > 0 || glass.Count > 0)
         {
-            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + waters.Count + mines.Count + doorways.Count);
-            all.AddRange(woods); all.AddRange(craters); all.AddRange(waters); all.AddRange(mines); all.AddRange(doorways);
+            var all = new List<NavDoorways.Volume>(woods.Count + craters.Count + waters.Count + mines.Count + glass.Count + doorways.Count);
+            all.AddRange(woods); all.AddRange(craters); all.AddRange(waters); all.AddRange(mines); all.AddRange(glass); all.AddRange(doorways);
             volumes = all;
         }
         var fine = FineAreas(world, Settings.DoorFineHalfMetres);

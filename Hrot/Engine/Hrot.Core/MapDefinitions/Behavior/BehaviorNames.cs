@@ -99,6 +99,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string ParkHidden = "ParkHidden";
         /// <summary>⭐ CE-13445 Q4 — reserve an open-lot bay first, then drive to the lot.</summary>
         public const string ParkInLot = "ParkInLot";
+        /// <summary>⭐ CE-13446 B-5 — a household car's own brain: it does what its TripLeg says (out and in traffic, into a garage, park hidden).</summary>
+        public const string CarTrip = "CarTrip";
+        /// <summary>⭐ CE-13446 — a control marker's behaviour: when each household drives and where to (City Director §9).</summary>
+        public const string HouseholdPlanner = "HouseholdPlanner";
 
         /// <summary>⭐ <c>CE-2123</c> S3 — the squad marches to a point in File / Wedge / Line, falling back to file on the lead's trail.</summary>
         public const string SquadMarch = "SquadMarch";

@@ -561,6 +561,7 @@ load. ⚠ The injected (Stride) arm is unchanged — it brings its own scene-bak
   under you only when it starts within step reach (`BaseZ ≤ zHint + StepHeight`). ⛔ A door's lintel (2.1–3 m) used to count,
   removed the ground, and an agent walking through a doorway under an upper floor came out at 3 m (`bt-doors` live run). Its top
   is still a candidate surface. Rail `TerrainWorldTests.Stage5d2_UnderADoorwaysLintel_*`.
+- **Nor does a TREE TRUNK** *(`SurfaceZ`, `CE-13469`, as built `2027-01-02`)*: a trunk above a step's reach neither takes the ground away nor offers its top. 📐 `lc-showcase-crowd-panic`: 31 of 196 people pressed a few centimetres into six park trees stood on them, 15 m up. A stump or a felled log is within reach: stood on, as before.
 - **Why a WALL PANEL never takes the ground away** *(`SurfaceZ`, `CE-3111`, as built `2026-10-08`)*: only a SOLID prism
   (`Panel < 0` — a building block) removes the ground under a point inside it. ⛔ SUPERSEDED: *"a full-height wall still takes
   the ground"* — with real 0.9 m doors a mover turning through a doorway clips a jamb by centimetres; the wall's top (3 m) became

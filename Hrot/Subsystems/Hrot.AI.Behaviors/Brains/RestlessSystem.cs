@@ -251,7 +251,8 @@ namespace Hrot.AI.Behaviors.Brains
             }
             // ⭐⭐ CE-16031 — nor INTO a vehicle or a moving room he stands beside: its floor is ground to the step's planner. 📐 bus-stand-and-sit: out of the bus, 15 cm from its side, a man's idle step led him back in
             //   through the open door, and his next order walked him into its wall. He tries another step later
-            if (InsideAFrame(world, to) || InsideAVehicle(world, self, to))   // ⭐ CE-13416 — nor into ANY vehicle: 📐 s6-traffic-stop, an officer beside a stopped car stepped into the middle of it
+            // ⭐⭐ CE-13469 — nor THROUGH a wall, a shut door or a window's glass: 📐 lc-showcase-dog-attack, a passer-by before a shop front shifted onto the window's sill and on into the shop
+            if (InsideAFrame(world, to) || ThroughAWall(world, at, to) || InsideAVehicle(world, self, to))   // ⭐ CE-13416 — nor into ANY vehicle: 📐 s6-traffic-stop, an officer beside a stopped car stepped into the middle of it
             {
                 r.NextAt = (SimInstant)(now + HeldRecheckSeconds);
                 r.LastPos = at;
@@ -268,6 +269,25 @@ namespace Hrot.AI.Behaviors.Brains
             r.StillSince = (SimInstant)now;   // the shift's own clock (ShiftSeconds)
             r.Moves++;
         }
+
+        [ThreadStatic] private static List<Fdp.Toolkit.Terrain.TerrainWorld.FireCrossing>? t_crossed;
+
+        /// <summary>⭐ <c>CE-13469</c> — does the step from <paramref name="at"/> to <paramref name="to"/> (and a body's half width past it) meet a building's wall, a shut door or an unbroken pane, at the height of his chest?</summary>
+        public static bool ThroughAWall(EntityRepository world, Vector3 at, Vector3 to)
+        {
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() is not { } terrain) return false;
+            var step = Flat(to - at);
+            float length = step.Length();
+            if (length < 1e-3f) return false;
+            var from = at + new Vector3(0f, 0f, ChestM);
+            var crossed = t_crossed ??= new List<Fdp.Toolkit.Terrain.TerrainWorld.FireCrossing>();
+            terrain.QueryFire(from, from + step * ((length + BodyHalfM) / length), crossed, Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain));
+            for (int i = 0; i < crossed.Count; i++)
+                if (crossed[i].Kind is "panel" or "door" or Fdp.Toolkit.Terrain.TerrainWorld.PaneKind) return true;
+            return false;
+        }
+
+        private const float ChestM = 0.9f, BodyHalfM = 0.3f;
 
         /// <summary>How far from a vehicle's side an idle step keeps (m).</summary>
         private const float FrameMarginM = 0.3f;

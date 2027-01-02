@@ -511,6 +511,32 @@
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
           }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
+          }
         }
       }
     },
@@ -688,7 +714,7 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
-        "SUMO 1053": {
+        "SUMO 1054": {
           "position": [
             55.425,
             244.507,
@@ -702,11 +728,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "f43eca300bf5e80e",
+            "EntityInfo": "d62b7f02dcb8444b",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "753f543ea7d1bd4b",
+            "NetworkIdentity": "753c543ea7cf8774",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -717,39 +743,10 @@
             "VehicleLights": "e7b97ed434b0dcfb"
           }
         },
-        "SUMO 1055": {
+        "SUMO 1056": {
           "position": [
             151.75,
             93.729,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "fd0e5ee747b31820",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7539583ea7cd5869",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "55b8e7dc347f524b",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "1615842829b10bb2",
-            "VehicleLights": "989e3137c535a1bd"
-          }
-        },
-        "SUMO 1056": {
-          "position": [
-            53.646,
-            156.13,
             0
           ],
           "health": 100,
@@ -765,20 +762,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7535583ea7c96f92",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "62a044bfcadfd714",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "c025f5f1aee49a43",
+            "SimTransform": "55b8e7dc347f524b",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "1615842829b10bb2",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1057": {
           "position": [
-            150.864,
-            144.974,
+            53.646,
+            156.13,
             0
           ],
           "health": 100,
@@ -794,20 +791,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7532543ea7c732ef",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "41cd442a055ab8ad",
-            "TkbIdentity": "b1e673a167fa5950",
-            "TrafficCar": "065c3e09014f8ae8",
+            "SimTransform": "62a044bfcadfd714",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "c025f5f1aee49a43",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1058": {
           "position": [
-            56.789,
-            237.592,
+            150.864,
+            144.974,
             0
           ],
           "health": 100,
@@ -827,16 +824,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "de3d01b87c9eee3e",
+            "SimTransform": "41cd442a055ab8ad",
             "TkbIdentity": "b1e673a167fa5950",
-            "TrafficCar": "f84e97a7797062a9",
+            "TrafficCar": "065c3e09014f8ae8",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1059": {
           "position": [
-            159.142,
-            246.668,
+            56.789,
+            237.592,
             0
           ],
           "health": 100,
@@ -852,6 +849,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "752b583ea7c11b0d",
+            "PhysicsCollider": "96fc47f8701d0c1f",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "de3d01b87c9eee3e",
+            "TkbIdentity": "b1e673a167fa5950",
+            "TrafficCar": "f84e97a7797062a9",
+            "VehicleLights": "989e3137c535a1bd"
+          }
+        },
+        "SUMO 1060": {
+          "position": [
+            159.142,
+            246.668,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "c641e4716d0e26b8",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7df3813eacc33ef1",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -862,7 +888,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1060": {
+        "SUMO 1061": {
           "position": [
             109.695,
             246.75,
@@ -874,12 +900,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "c641e4716d0e26b8",
+            "EntityAppearance": "0452c35df23f0593",
+            "EntityInfo": "3eb4681869880bc3",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7df3813eacc33ef1",
+            "NetworkIdentity": "7df67d3eacc56dfc",
             "PhysicsCollider": "e5c94564ed9e315f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -889,7 +915,7 @@
             "TrafficCar": "13c115b49d303277"
           }
         },
-        "SUMO 1064": {
+        "SUMO 1065": {
           "position": [
             162.173,
             56.75,
@@ -902,12 +928,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "cecd1fa4c963a12c",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "f75213a928b63f17",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e01813eaccf7c4d",
+            "NetworkIdentity": "7e047d3eacd1ab58",
             "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -918,7 +944,7 @@
             "VehicleLights": "2e9b08bdec765ea6"
           }
         },
-        "SUMO 1065": {
+        "SUMO 1066": {
           "position": [
             130.594,
             246.75,
@@ -931,11 +957,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "f75213a928b63f17",
+            "EntityInfo": "6dc11b0383869306",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e047d3eacd1ab58",
+            "NetworkIdentity": "7dfa7d3eacc956d3",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -945,7 +971,7 @@
             "TrafficCar": "3a13d9a87007e7ed"
           }
         },
-        "SUMO 1066": {
+        "SUMO 1067": {
           "position": [
             243.25,
             66.189,
@@ -958,12 +984,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "6dc11b0383869306",
+            "EntityAppearance": "29ee96b06aba0bbf",
+            "EntityInfo": "bc630113a8c55791",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7dfa7d3eacc956d3",
+            "NetworkIdentity": "7dfd813eaccb9376",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -974,39 +1000,10 @@
             "VehicleLights": "972ba7c8bad38968"
           }
         },
-        "SUMO 1068": {
+        "SUMO 1069": {
           "position": [
             113.127,
             148.25,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "5a3533b039c387e0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e0e813eacda06a9",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "56daae3b4571f3ad",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "1eab4a2382d87842",
-            "VehicleLights": "972ba7c8bad38968"
-          }
-        },
-        "SUMO 1069": {
-          "position": [
-            102.94,
-            53.25,
             0
           ],
           "health": 100,
@@ -1022,20 +1019,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7e127d3eacdde8b4",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "8cc7ee7768d974a7",
-            "TkbIdentity": "b1df77a167f4416e",
-            "TrafficCar": "454b3a85567327c5",
-            "VehicleLights": "96ced736c7cefc8c"
+            "SimTransform": "56daae3b4571f3ad",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "1eab4a2382d87842",
+            "VehicleLights": "972ba7c8bad38968"
           }
         },
         "SUMO 1070": {
           "position": [
-            56.75,
-            133.478,
+            102.94,
+            53.25,
             0
           ],
           "health": 100,
@@ -1051,6 +1048,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8556aa3eb095efa6",
+            "PhysicsCollider": "96fc47f8701d0c1f",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "8cc7ee7768d974a7",
+            "TkbIdentity": "b1df77a167f4416e",
+            "TrafficCar": "454b3a85567327c5",
+            "VehicleLights": "96ced736c7cefc8c"
+          }
+        },
+        "SUMO 1071": {
+          "position": [
+            56.75,
+            133.478,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "49d8eb120830ab36",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8553a63eb093b303",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1061,39 +1087,10 @@
             "VehicleLights": "96ced736c7cefc8c"
           }
         },
-        "SUMO 1072": {
+        "SUMO 1073": {
           "position": [
             56.75,
             98.594,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "03bb9675fc229bc7",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "855da63eb09c0788",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "75d449cd5e2ea21e",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "54509994852be886",
-            "VehicleLights": "f931346a8643d9b9"
-          }
-        },
-        "SUMO 1073": {
-          "position": [
-            243.25,
-            97.735,
             0
           ],
           "health": 100,
@@ -1109,6 +1106,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8559aa3eb098257d",
+            "PhysicsCollider": "1c601a4c0c991d84",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "75d449cd5e2ea21e",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "54509994852be886",
+            "VehicleLights": "f931346a8643d9b9"
+          }
+        },
+        "SUMO 1074": {
+          "position": [
+            243.25,
+            97.735,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "3debf951d103e2ed",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8548aa3eb089b24a",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1119,7 +1145,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1076": {
+        "SUMO 1077": {
           "position": [
             99.16,
             148.25,
@@ -1133,11 +1159,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "15c6177853739373",
+            "EntityInfo": "d25965fb19205628",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854fa63eb08fca2c",
+            "NetworkIdentity": "854caa3eb08d9b21",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1148,7 +1174,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1077": {
+        "SUMO 1078": {
           "position": [
             77.582,
             56.75,
@@ -1160,12 +1186,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "d25965fb19205628",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "deedc8e72fbf41e9",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854caa3eb08d9b21",
+            "NetworkIdentity": "8571aa3eb0acb75e",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1175,7 +1201,7 @@
             "TrafficCar": "4fdca6fd0c5d662b"
           }
         },
-        "SUMO 1078": {
+        "SUMO 1079": {
           "position": [
             222.818,
             243.25,
@@ -1189,11 +1215,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "deedc8e72fbf41e9",
+            "EntityInfo": "00e1f0a9f4084d3e",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8571aa3eb0acb75e",
+            "NetworkIdentity": "856ea63eb0aa7abb",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1204,7 +1230,7 @@
             "VehicleLights": "de3177ef4f693073"
           }
         },
-        "SUMO 1080": {
+        "SUMO 1081": {
           "position": [
             187.763,
             56.75,
@@ -1217,12 +1243,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "c948abf380c3092a",
+            "EntityAppearance": "080b3922c4156bd5",
+            "EntityInfo": "38ecc7311dbc8b45",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6ccf3eb5da2e0f",
+            "NetworkIdentity": "8e6fd33eb5dc6ab2",
             "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1233,7 +1259,7 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1081": {
+        "SUMO 1082": {
           "position": [
             127.657,
             151.75,
@@ -1245,12 +1271,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "38ecc7311dbc8b45",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "76a1af2d7630dd80",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6fd33eb5dc6ab2",
+            "NetworkIdentity": "8e73d33eb5e05389",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1260,39 +1286,10 @@
             "TrafficCar": "0b37982e73d16bf7"
           }
         },
-        "SUMO 1082": {
+        "SUMO 1083": {
           "position": [
             178.48,
             151.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "76a1af2d7630dd80",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e73d33eb5e05389",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "21313924f8fcd811",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "fdd2c082d7f0c468",
-            "VehicleLights": "112e67624c39c531"
-          }
-        },
-        "SUMO 1083": {
-          "position": [
-            189.215,
-            243.25,
             0
           ],
           "health": 100,
@@ -1312,16 +1309,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "54823d99ceec449d",
+            "SimTransform": "21313924f8fcd811",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "efc51a2150119c29",
-            "VehicleLights": "f85ad10a5c4f6b99"
+            "TrafficCar": "fdd2c082d7f0c468",
+            "VehicleLights": "112e67624c39c531"
           }
         },
         "SUMO 1084": {
           "position": [
-            216.52,
-            53.25,
+            189.215,
+            243.25,
             0
           ],
           "health": 100,
@@ -1341,13 +1338,42 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "54823d99ceec449d",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "efc51a2150119c29",
+            "VehicleLights": "f85ad10a5c4f6b99"
+          }
+        },
+        "SUMO 1085": {
+          "position": [
+            216.52,
+            53.25,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "6198093cb730fe99",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8e7dd33eb5e8a80e",
+            "PhysicsCollider": "a3063f6bf5bb379b",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
             "SimTransform": "f100776a0c69eacb",
             "TkbIdentity": "cb01f2a175f2aaad",
             "TrafficCar": "0d8c06a200524532",
             "VehicleLights": "112e67624c39c531"
           }
         },
-        "SUMO 1086": {
+        "SUMO 1087": {
           "position": [
             89.61,
             53.25,
@@ -1360,12 +1386,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "09a9747a2d8622bf",
-            "EntityInfo": "177d7f3ffe7857d4",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "70596a4cfad44d3f",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e80d33eb5eadde5",
+            "NetworkIdentity": "8e84cf3eb5eebff0",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1376,7 +1402,7 @@
             "VehicleLights": "f931346a8643d9b9"
           }
         },
-        "SUMO 1088": {
+        "SUMO 1089": {
           "position": [
             112.466,
             243.25,
@@ -1390,11 +1416,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "deab6f9f13dbfae2",
+            "EntityInfo": "9b902ac9ba4169dd",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e51cf3eb5c36657",
+            "NetworkIdentity": "8e54d33eb5c5a2fa",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1405,39 +1431,10 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1091": {
+        "SUMO 1092": {
           "position": [
             194.685,
             246.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "4852b9846f1005b0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "977ffc3ebb1c4439",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "c8247e9a307425e3",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "ccdbcecb45e27d35",
-            "VehicleLights": "a8717ff84d71fac2"
-          }
-        },
-        "SUMO 1092": {
-          "position": [
-            53.25,
-            97.685,
             0
           ],
           "health": 100,
@@ -1457,16 +1454,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "ee547dfbff584d6c",
+            "SimTransform": "c8247e9a307425e3",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "cd1ed8c02456766e",
+            "TrafficCar": "ccdbcecb45e27d35",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1094": {
+        "SUMO 1093": {
           "position": [
-            246.75,
-            105.715,
+            53.25,
+            97.685,
             0
           ],
           "health": 100,
@@ -1476,26 +1473,26 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "87c35385a5fc35ef",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ee6fa42cf412bbda",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "9790f83ebb2ab0a0",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "NetworkIdentity": "9778f83ebb161ebf",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "c24685f846c143b9",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "8a77dad358c9806f",
+            "SimTransform": "ee547dfbff584d6c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "cd1ed8c02456766e",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
         "SUMO 1095": {
           "position": [
-            211.613,
-            151.75,
+            246.75,
+            105.715,
             0
           ],
           "health": 100,
@@ -1511,6 +1508,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "978cfc3ebb26ce95",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "c24685f846c143b9",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "8a77dad358c9806f",
+            "VehicleLights": "a8717ff84d71fac2"
+          }
+        },
+        "SUMO 1096": {
+          "position": [
+            211.613,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ae654b9345f55489",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "9789fc3ebb2498be",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -1904,6 +1930,32 @@
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
           }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
+          }
         }
       }
     },
@@ -2078,7 +2130,7 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
-        "SUMO 1053": {
+        "SUMO 1054": {
           "position": [
             54.069,
             155.508,
@@ -2092,11 +2144,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "f43eca300bf5e80e",
+            "EntityInfo": "d62b7f02dcb8444b",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "753f543ea7d1bd4b",
+            "NetworkIdentity": "753c543ea7cf8774",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2107,39 +2159,10 @@
             "VehicleLights": "e7b97ed434b0dcfb"
           }
         },
-        "SUMO 1055": {
+        "SUMO 1056": {
           "position": [
             151.75,
             230.259,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "fd0e5ee747b31820",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7539583ea7cd5869",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "aaa1804a05a21076",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "1615842829b10bb2",
-            "VehicleLights": "989e3137c535a1bd"
-          }
-        },
-        "SUMO 1056": {
-          "position": [
-            68.816,
-            148.258,
             0
           ],
           "health": 100,
@@ -2155,20 +2178,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7535583ea7c96f92",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "b9e18c89a4b2e7c7",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "c025f5f1aee49a43",
+            "SimTransform": "aaa1804a05a21076",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "1615842829b10bb2",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1057": {
           "position": [
-            135.25,
-            151.748,
+            68.816,
+            148.258,
             0
           ],
           "health": 100,
@@ -2184,20 +2207,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7532543ea7c732ef",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "2511bc631ff0dd45",
-            "TkbIdentity": "b1e673a167fa5950",
-            "TrafficCar": "065c3e09014f8ae8",
+            "SimTransform": "b9e18c89a4b2e7c7",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "c025f5f1aee49a43",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1058": {
           "position": [
-            140.758,
-            243.32,
+            135.25,
+            151.748,
             0
           ],
           "health": 100,
@@ -2217,16 +2240,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "1217b82f6fa68758",
+            "SimTransform": "2511bc631ff0dd45",
             "TkbIdentity": "b1e673a167fa5950",
-            "TrafficCar": "f84e97a7797062a9",
+            "TrafficCar": "065c3e09014f8ae8",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1059": {
           "position": [
-            148.25,
-            131.131,
+            140.758,
+            243.32,
             0
           ],
           "health": 100,
@@ -2242,6 +2265,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "752b583ea7c11b0d",
+            "PhysicsCollider": "96fc47f8701d0c1f",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "1217b82f6fa68758",
+            "TkbIdentity": "b1e673a167fa5950",
+            "TrafficCar": "f84e97a7797062a9",
+            "VehicleLights": "989e3137c535a1bd"
+          }
+        },
+        "SUMO 1060": {
+          "position": [
+            148.25,
+            131.131,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "c641e4716d0e26b8",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "7df3813eacc33ef1",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2252,7 +2304,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1060": {
+        "SUMO 1061": {
           "position": [
             53.262,
             201.827,
@@ -2264,12 +2316,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "c641e4716d0e26b8",
+            "EntityAppearance": "0452c35df23f0593",
+            "EntityInfo": "3eb4681869880bc3",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7df3813eacc33ef1",
+            "NetworkIdentity": "7df67d3eacc56dfc",
             "PhysicsCollider": "e5c94564ed9e315f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2279,7 +2331,7 @@
             "TrafficCar": "13c115b49d303277"
           }
         },
-        "SUMO 1064": {
+        "SUMO 1065": {
           "position": [
             151.764,
             139.298,
@@ -2292,12 +2344,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "cecd1fa4c963a12c",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "f75213a928b63f17",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e01813eaccf7c4d",
+            "NetworkIdentity": "7e047d3eacd1ab58",
             "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2308,7 +2360,7 @@
             "VehicleLights": "2e9b08bdec765ea6"
           }
         },
-        "SUMO 1065": {
+        "SUMO 1066": {
           "position": [
             53.248,
             230.115,
@@ -2321,11 +2373,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "f75213a928b63f17",
+            "EntityInfo": "6dc11b0383869306",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e047d3eacd1ab58",
+            "NetworkIdentity": "7dfa7d3eacc956d3",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2335,7 +2387,7 @@
             "TrafficCar": "3a13d9a87007e7ed"
           }
         },
-        "SUMO 1066": {
+        "SUMO 1067": {
           "position": [
             156.239,
             57.233,
@@ -2348,12 +2400,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "6dc11b0383869306",
+            "EntityAppearance": "29ee96b06aba0bbf",
+            "EntityInfo": "bc630113a8c55791",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7dfa7d3eacc956d3",
+            "NetworkIdentity": "7dfd813eaccb9376",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2364,39 +2416,10 @@
             "VehicleLights": "972ba7c8bad38968"
           }
         },
-        "SUMO 1068": {
+        "SUMO 1069": {
           "position": [
             112.599,
             148.25,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "5a3533b039c387e0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e0e813eacda06a9",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "e63b4f1f9f459f03",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "1eab4a2382d87842",
-            "VehicleLights": "972ba7c8bad38968"
-          }
-        },
-        "SUMO 1069": {
-          "position": [
-            124.256,
-            53.25,
             0
           ],
           "health": 100,
@@ -2412,20 +2435,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7e127d3eacdde8b4",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "b5666629e3bf9f89",
-            "TkbIdentity": "b1df77a167f4416e",
-            "TrafficCar": "454b3a85567327c5",
-            "VehicleLights": "96ced736c7cefc8c"
+            "SimTransform": "e63b4f1f9f459f03",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "1eab4a2382d87842",
+            "VehicleLights": "972ba7c8bad38968"
           }
         },
         "SUMO 1070": {
           "position": [
-            60.936,
-            242.667,
+            124.256,
+            53.25,
             0
           ],
           "health": 100,
@@ -2441,20 +2464,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8556aa3eb095efa6",
-            "PhysicsCollider": "a3063f6bf5bb379b",
+            "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "bbc2ce48c1277a33",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "f6e2376045958784",
+            "SimTransform": "b5666629e3bf9f89",
+            "TkbIdentity": "b1df77a167f4416e",
+            "TrafficCar": "454b3a85567327c5",
             "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1071": {
           "position": [
-            57.726,
-            246.161,
+            60.936,
+            242.667,
             0
           ],
           "health": 100,
@@ -2474,16 +2497,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "4ba77c218676c94d",
+            "SimTransform": "bbc2ce48c1277a33",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "e9b7dd877fda46c7",
-            "VehicleLights": "959df8bd46e80cc5"
+            "TrafficCar": "f6e2376045958784",
+            "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1072": {
           "position": [
-            97.835,
-            148.25,
+            57.726,
+            246.161,
             0
           ],
           "health": 100,
@@ -2499,20 +2522,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "855da63eb09c0788",
-            "PhysicsCollider": "1c601a4c0c991d84",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "24ac67f366d658e1",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "54509994852be886",
-            "VehicleLights": "f931346a8643d9b9"
+            "SimTransform": "4ba77c218676c94d",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "e9b7dd877fda46c7",
+            "VehicleLights": "959df8bd46e80cc5"
           }
         },
         "SUMO 1073": {
           "position": [
-            182.813,
-            56.75,
+            97.835,
+            148.25,
             0
           ],
           "health": 100,
@@ -2528,6 +2551,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8559aa3eb098257d",
+            "PhysicsCollider": "1c601a4c0c991d84",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "24ac67f366d658e1",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "54509994852be886",
+            "VehicleLights": "f931346a8643d9b9"
+          }
+        },
+        "SUMO 1074": {
+          "position": [
+            182.813,
+            56.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "3debf951d103e2ed",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8548aa3eb089b24a",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2538,7 +2590,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1076": {
+        "SUMO 1077": {
           "position": [
             105.548,
             148.25,
@@ -2552,11 +2604,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "15c6177853739373",
+            "EntityInfo": "d25965fb19205628",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854fa63eb08fca2c",
+            "NetworkIdentity": "854caa3eb08d9b21",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2567,7 +2619,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1077": {
+        "SUMO 1078": {
           "position": [
             56.75,
             136.272,
@@ -2579,12 +2631,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "d25965fb19205628",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "deedc8e72fbf41e9",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854caa3eb08d9b21",
+            "NetworkIdentity": "8571aa3eb0acb75e",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2594,7 +2646,7 @@
             "TrafficCar": "4fdca6fd0c5d662b"
           }
         },
-        "SUMO 1078": {
+        "SUMO 1079": {
           "position": [
             243.25,
             163.544,
@@ -2608,11 +2660,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "deedc8e72fbf41e9",
+            "EntityInfo": "00e1f0a9f4084d3e",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8571aa3eb0acb75e",
+            "NetworkIdentity": "856ea63eb0aa7abb",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2623,7 +2675,7 @@
             "VehicleLights": "de3177ef4f693073"
           }
         },
-        "SUMO 1080": {
+        "SUMO 1081": {
           "position": [
             69.772,
             56.75,
@@ -2636,12 +2688,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "c948abf380c3092a",
+            "EntityAppearance": "080b3922c4156bd5",
+            "EntityInfo": "38ecc7311dbc8b45",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6ccf3eb5da2e0f",
+            "NetworkIdentity": "8e6fd33eb5dc6ab2",
             "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2652,7 +2704,7 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1081": {
+        "SUMO 1082": {
           "position": [
             127.801,
             151.75,
@@ -2664,12 +2716,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "38ecc7311dbc8b45",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "76a1af2d7630dd80",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6fd33eb5dc6ab2",
+            "NetworkIdentity": "8e73d33eb5e05389",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2679,39 +2731,10 @@
             "TrafficCar": "0b37982e73d16bf7"
           }
         },
-        "SUMO 1082": {
+        "SUMO 1083": {
           "position": [
             160.751,
             151.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "76a1af2d7630dd80",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e73d33eb5e05389",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "d9951007cbe91d9f",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "fdd2c082d7f0c468",
-            "VehicleLights": "112e67624c39c531"
-          }
-        },
-        "SUMO 1083": {
-          "position": [
-            243.25,
-            202.506,
             0
           ],
           "health": 100,
@@ -2731,16 +2754,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "ae9724c64622f03e",
+            "SimTransform": "d9951007cbe91d9f",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "efc51a2150119c29",
-            "VehicleLights": "f85ad10a5c4f6b99"
+            "TrafficCar": "fdd2c082d7f0c468",
+            "VehicleLights": "112e67624c39c531"
           }
         },
         "SUMO 1084": {
           "position": [
-            246.75,
-            133.681,
+            243.25,
+            202.506,
             0
           ],
           "health": 100,
@@ -2760,13 +2783,42 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "ae9724c64622f03e",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "efc51a2150119c29",
+            "VehicleLights": "f85ad10a5c4f6b99"
+          }
+        },
+        "SUMO 1085": {
+          "position": [
+            246.75,
+            133.681,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "6198093cb730fe99",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8e7dd33eb5e8a80e",
+            "PhysicsCollider": "a3063f6bf5bb379b",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
             "SimTransform": "83c579476d796344",
             "TkbIdentity": "cb01f2a175f2aaad",
             "TrafficCar": "0d8c06a200524532",
             "VehicleLights": "112e67624c39c531"
           }
         },
-        "SUMO 1086": {
+        "SUMO 1087": {
           "position": [
             117.172,
             53.25,
@@ -2779,12 +2831,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "09a9747a2d8622bf",
-            "EntityInfo": "177d7f3ffe7857d4",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "70596a4cfad44d3f",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e80d33eb5eadde5",
+            "NetworkIdentity": "8e84cf3eb5eebff0",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2795,7 +2847,7 @@
             "VehicleLights": "f931346a8643d9b9"
           }
         },
-        "SUMO 1088": {
+        "SUMO 1089": {
           "position": [
             148.25,
             170.904,
@@ -2809,11 +2861,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "deab6f9f13dbfae2",
+            "EntityInfo": "9b902ac9ba4169dd",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e51cf3eb5c36657",
+            "NetworkIdentity": "8e54d33eb5c5a2fa",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -2824,39 +2876,10 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1091": {
+        "SUMO 1092": {
           "position": [
             148.248,
             191.961,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "4852b9846f1005b0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "977ffc3ebb1c4439",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "bf1c9c44f75dcc1b",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "ccdbcecb45e27d35",
-            "VehicleLights": "a8717ff84d71fac2"
-          }
-        },
-        "SUMO 1092": {
-          "position": [
-            108.073,
-            53.25,
             0
           ],
           "health": 100,
@@ -2876,16 +2899,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "1831b2ea816d3ce5",
+            "SimTransform": "bf1c9c44f75dcc1b",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "cd1ed8c02456766e",
+            "TrafficCar": "ccdbcecb45e27d35",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1094": {
+        "SUMO 1093": {
           "position": [
-            181.411,
-            151.75,
+            108.073,
+            53.25,
             0
           ],
           "health": 100,
@@ -2895,25 +2918,25 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "87c35385a5fc35ef",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ee6fa42cf412bbda",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "9790f83ebb2ab0a0",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "NetworkIdentity": "9778f83ebb161ebf",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "06205645a04400ab",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "8a77dad358c9806f",
+            "SimTransform": "1831b2ea816d3ce5",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "cd1ed8c02456766e",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
         "SUMO 1095": {
           "position": [
-            167.719,
+            181.411,
             151.75,
             0
           ],
@@ -2930,6 +2953,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "978cfc3ebb26ce95",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "06205645a04400ab",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "8a77dad358c9806f",
+            "VehicleLights": "a8717ff84d71fac2"
+          }
+        },
+        "SUMO 1096": {
+          "position": [
+            167.719,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ae654b9345f55489",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "9789fc3ebb2498be",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3323,6 +3375,32 @@
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
           }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
+          }
         }
       }
     },
@@ -3497,7 +3575,7 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
-        "SUMO 1053": {
+        "SUMO 1054": {
           "position": [
             78.317,
             148.252,
@@ -3511,11 +3589,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "f43eca300bf5e80e",
+            "EntityInfo": "d62b7f02dcb8444b",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "753f543ea7d1bd4b",
+            "NetworkIdentity": "753c543ea7cf8774",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3526,39 +3604,10 @@
             "VehicleLights": "e7b97ed434b0dcfb"
           }
         },
-        "SUMO 1055": {
+        "SUMO 1056": {
           "position": [
             59.03,
             246.411,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "fd0e5ee747b31820",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7539583ea7cd5869",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "1225546094c4f426",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "1615842829b10bb2",
-            "VehicleLights": "989e3137c535a1bd"
-          }
-        },
-        "SUMO 1056": {
-          "position": [
-            91.698,
-            148.25,
             0
           ],
           "health": 100,
@@ -3574,20 +3623,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7535583ea7c96f92",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "cfbdb8a7010d9b8c",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "c025f5f1aee49a43",
+            "SimTransform": "1225546094c4f426",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "1615842829b10bb2",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1057": {
           "position": [
-            135.252,
-            151.748,
+            91.698,
+            148.25,
             0
           ],
           "health": 100,
@@ -3603,6 +3652,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7532543ea7c732ef",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "cfbdb8a7010d9b8c",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "c025f5f1aee49a43",
+            "VehicleLights": "989e3137c535a1bd"
+          }
+        },
+        "SUMO 1058": {
+          "position": [
+            135.252,
+            151.748,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "7e8553b6ebeaf33b",
+            "EntityInfo": "8a6b765ccaa4f857",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "752e543ea7c34a18",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3613,7 +3691,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1059": {
+        "SUMO 1060": {
           "position": [
             187.403,
             53.247,
@@ -3626,12 +3704,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "c0cec9c377ed4c6c",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "c641e4716d0e26b8",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "752b583ea7c11b0d",
+            "NetworkIdentity": "7df3813eacc33ef1",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3642,7 +3720,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1060": {
+        "SUMO 1061": {
           "position": [
             53.084,
             164.286,
@@ -3654,12 +3732,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "c641e4716d0e26b8",
+            "EntityAppearance": "0452c35df23f0593",
+            "EntityInfo": "3eb4681869880bc3",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7df3813eacc33ef1",
+            "NetworkIdentity": "7df67d3eacc56dfc",
             "PhysicsCollider": "e5c94564ed9e315f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3669,7 +3747,7 @@
             "TrafficCar": "13c115b49d303277"
           }
         },
-        "SUMO 1064": {
+        "SUMO 1065": {
           "position": [
             151.79,
             139.149,
@@ -3682,12 +3760,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "cecd1fa4c963a12c",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "f75213a928b63f17",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e01813eaccf7c4d",
+            "NetworkIdentity": "7e047d3eacd1ab58",
             "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3698,7 +3776,7 @@
             "VehicleLights": "2e9b08bdec765ea6"
           }
         },
-        "SUMO 1065": {
+        "SUMO 1066": {
           "position": [
             53.25,
             175.12,
@@ -3711,11 +3789,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "f75213a928b63f17",
+            "EntityInfo": "6dc11b0383869306",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e047d3eacd1ab58",
+            "NetworkIdentity": "7dfa7d3eacc956d3",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3725,7 +3803,7 @@
             "TrafficCar": "3a13d9a87007e7ed"
           }
         },
-        "SUMO 1066": {
+        "SUMO 1067": {
           "position": [
             151.75,
             133.374,
@@ -3738,12 +3816,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "6dc11b0383869306",
+            "EntityAppearance": "29ee96b06aba0bbf",
+            "EntityInfo": "bc630113a8c55791",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7dfa7d3eacc956d3",
+            "NetworkIdentity": "7dfd813eaccb9376",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3754,39 +3832,10 @@
             "VehicleLights": "972ba7c8bad38968"
           }
         },
-        "SUMO 1068": {
+        "SUMO 1069": {
           "position": [
             112.599,
             148.25,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "5a3533b039c387e0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e0e813eacda06a9",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "ed84a4032b6ee722",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "1eab4a2382d87842",
-            "VehicleLights": "972ba7c8bad38968"
-          }
-        },
-        "SUMO 1069": {
-          "position": [
-            124.249,
-            53.25,
             0
           ],
           "health": 100,
@@ -3802,20 +3851,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7e127d3eacdde8b4",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "44f955d4e9b5430b",
-            "TkbIdentity": "b1df77a167f4416e",
-            "TrafficCar": "454b3a85567327c5",
-            "VehicleLights": "96ced736c7cefc8c"
+            "SimTransform": "ed84a4032b6ee722",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "1eab4a2382d87842",
+            "VehicleLights": "972ba7c8bad38968"
           }
         },
         "SUMO 1070": {
           "position": [
-            148.249,
-            230.142,
+            124.249,
+            53.25,
             0
           ],
           "health": 100,
@@ -3831,20 +3880,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8556aa3eb095efa6",
-            "PhysicsCollider": "a3063f6bf5bb379b",
+            "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "b64d8d0cbc6aa254",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "f6e2376045958784",
+            "SimTransform": "44f955d4e9b5430b",
+            "TkbIdentity": "b1df77a167f4416e",
+            "TrafficCar": "454b3a85567327c5",
             "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1071": {
           "position": [
-            53.25,
-            182.147,
+            148.249,
+            230.142,
             0
           ],
           "health": 100,
@@ -3864,16 +3913,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "b90f35e4ca076e89",
+            "SimTransform": "b64d8d0cbc6aa254",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "e9b7dd877fda46c7",
-            "VehicleLights": "959df8bd46e80cc5"
+            "TrafficCar": "f6e2376045958784",
+            "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1072": {
           "position": [
-            98.397,
-            148.25,
+            53.25,
+            182.147,
             0
           ],
           "health": 100,
@@ -3889,20 +3938,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "855da63eb09c0788",
-            "PhysicsCollider": "1c601a4c0c991d84",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "290e5cb336405128",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "54509994852be886",
-            "VehicleLights": "f931346a8643d9b9"
+            "SimTransform": "b90f35e4ca076e89",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "e9b7dd877fda46c7",
+            "VehicleLights": "959df8bd46e80cc5"
           }
         },
         "SUMO 1073": {
           "position": [
-            151.75,
-            120.594,
+            98.397,
+            148.25,
             0
           ],
           "health": 100,
@@ -3918,6 +3967,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8559aa3eb098257d",
+            "PhysicsCollider": "1c601a4c0c991d84",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "290e5cb336405128",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "54509994852be886",
+            "VehicleLights": "f931346a8643d9b9"
+          }
+        },
+        "SUMO 1074": {
+          "position": [
+            151.75,
+            120.594,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "3debf951d103e2ed",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8548aa3eb089b24a",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3928,7 +4006,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1076": {
+        "SUMO 1077": {
           "position": [
             105.548,
             148.25,
@@ -3942,11 +4020,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "15c6177853739373",
+            "EntityInfo": "d25965fb19205628",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854fa63eb08fca2c",
+            "NetworkIdentity": "854caa3eb08d9b21",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3957,7 +4035,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1077": {
+        "SUMO 1078": {
           "position": [
             84.765,
             148.253,
@@ -3969,12 +4047,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "d25965fb19205628",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "deedc8e72fbf41e9",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854caa3eb08d9b21",
+            "NetworkIdentity": "8571aa3eb0acb75e",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -3984,7 +4062,7 @@
             "TrafficCar": "4fdca6fd0c5d662b"
           }
         },
-        "SUMO 1078": {
+        "SUMO 1079": {
           "position": [
             179.487,
             151.75,
@@ -3998,11 +4076,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "deedc8e72fbf41e9",
+            "EntityInfo": "00e1f0a9f4084d3e",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8571aa3eb0acb75e",
+            "NetworkIdentity": "856ea63eb0aa7abb",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4013,7 +4091,7 @@
             "VehicleLights": "de3177ef4f693073"
           }
         },
-        "SUMO 1080": {
+        "SUMO 1081": {
           "position": [
             57.164,
             144.52,
@@ -4026,12 +4104,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "c948abf380c3092a",
+            "EntityAppearance": "080b3922c4156bd5",
+            "EntityInfo": "38ecc7311dbc8b45",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6ccf3eb5da2e0f",
+            "NetworkIdentity": "8e6fd33eb5dc6ab2",
             "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4042,7 +4120,7 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1081": {
+        "SUMO 1082": {
           "position": [
             127.801,
             151.75,
@@ -4054,12 +4132,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "38ecc7311dbc8b45",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "76a1af2d7630dd80",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6fd33eb5dc6ab2",
+            "NetworkIdentity": "8e73d33eb5e05389",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4069,38 +4147,9 @@
             "TrafficCar": "0b37982e73d16bf7"
           }
         },
-        "SUMO 1082": {
-          "position": [
-            160.751,
-            151.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "76a1af2d7630dd80",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e73d33eb5e05389",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "abfa12febe5c7107",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "fdd2c082d7f0c468",
-            "VehicleLights": "112e67624c39c531"
-          }
-        },
         "SUMO 1083": {
           "position": [
-            194.058,
+            160.751,
             151.75,
             0
           ],
@@ -4121,16 +4170,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "3b594a2beffa85c4",
+            "SimTransform": "abfa12febe5c7107",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "efc51a2150119c29",
-            "VehicleLights": "f85ad10a5c4f6b99"
+            "TrafficCar": "fdd2c082d7f0c468",
+            "VehicleLights": "112e67624c39c531"
           }
         },
         "SUMO 1084": {
           "position": [
-            236.165,
-            151.447,
+            194.058,
+            151.75,
             0
           ],
           "health": 100,
@@ -4150,13 +4199,42 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "3b594a2beffa85c4",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "efc51a2150119c29",
+            "VehicleLights": "f85ad10a5c4f6b99"
+          }
+        },
+        "SUMO 1085": {
+          "position": [
+            236.165,
+            151.447,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "6198093cb730fe99",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8e7dd33eb5e8a80e",
+            "PhysicsCollider": "a3063f6bf5bb379b",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
             "SimTransform": "db7f1ef0a8235898",
             "TkbIdentity": "cb01f2a175f2aaad",
             "TrafficCar": "0d8c06a200524532",
             "VehicleLights": "112e67624c39c531"
           }
         },
-        "SUMO 1086": {
+        "SUMO 1087": {
           "position": [
             117.148,
             53.25,
@@ -4169,12 +4247,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "09a9747a2d8622bf",
-            "EntityInfo": "177d7f3ffe7857d4",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "70596a4cfad44d3f",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e80d33eb5eadde5",
+            "NetworkIdentity": "8e84cf3eb5eebff0",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4185,39 +4263,10 @@
             "VehicleLights": "f931346a8643d9b9"
           }
         },
-        "SUMO 1091": {
+        "SUMO 1092": {
           "position": [
             148.27,
             160.751,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "4852b9846f1005b0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "977ffc3ebb1c4439",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "64c5c63c5389d07c",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "ccdbcecb45e27d35",
-            "VehicleLights": "a8717ff84d71fac2"
-          }
-        },
-        "SUMO 1092": {
-          "position": [
-            110.097,
-            53.25,
             0
           ],
           "health": 100,
@@ -4237,16 +4286,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "eceb0c11fe1c6c3c",
+            "SimTransform": "64c5c63c5389d07c",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "cd1ed8c02456766e",
+            "TrafficCar": "ccdbcecb45e27d35",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1094": {
+        "SUMO 1093": {
           "position": [
-            174.353,
-            151.75,
+            110.097,
+            53.25,
             0
           ],
           "health": 100,
@@ -4256,25 +4305,25 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "87c35385a5fc35ef",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ee6fa42cf412bbda",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "9790f83ebb2ab0a0",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "NetworkIdentity": "9778f83ebb161ebf",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "98acc540b3ee4e69",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "8a77dad358c9806f",
+            "SimTransform": "eceb0c11fe1c6c3c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "cd1ed8c02456766e",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
         "SUMO 1095": {
           "position": [
-            167.752,
+            174.353,
             151.75,
             0
           ],
@@ -4291,6 +4340,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "978cfc3ebb26ce95",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "98acc540b3ee4e69",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "8a77dad358c9806f",
+            "VehicleLights": "a8717ff84d71fac2"
+          }
+        },
+        "SUMO 1096": {
+          "position": [
+            167.752,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ae654b9345f55489",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "9789fc3ebb2498be",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4683,6 +4761,32 @@
             "WeaponChannel": "c36eb62a5ca3f850",
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
+          }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
           }
         }
       }
@@ -4858,7 +4962,7 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
-        "SUMO 1053": {
+        "SUMO 1054": {
           "position": [
             77.244,
             148.252,
@@ -4872,11 +4976,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "f43eca300bf5e80e",
+            "EntityInfo": "d62b7f02dcb8444b",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "753f543ea7d1bd4b",
+            "NetworkIdentity": "753c543ea7cf8774",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4887,39 +4991,10 @@
             "VehicleLights": "e7b97ed434b0dcfb"
           }
         },
-        "SUMO 1055": {
+        "SUMO 1056": {
           "position": [
             53.25,
             189.144,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "fd0e5ee747b31820",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7539583ea7cd5869",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "120b43b61eee1939",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "1615842829b10bb2",
-            "VehicleLights": "989e3137c535a1bd"
-          }
-        },
-        "SUMO 1056": {
-          "position": [
-            91.696,
-            148.25,
             0
           ],
           "health": 100,
@@ -4935,20 +5010,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7535583ea7c96f92",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "f2490c34f74e7664",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "c025f5f1aee49a43",
+            "SimTransform": "120b43b61eee1939",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "1615842829b10bb2",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1057": {
           "position": [
-            135.252,
-            151.748,
+            91.696,
+            148.25,
             0
           ],
           "health": 100,
@@ -4964,6 +5039,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7532543ea7c732ef",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "f2490c34f74e7664",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "c025f5f1aee49a43",
+            "VehicleLights": "989e3137c535a1bd"
+          }
+        },
+        "SUMO 1058": {
+          "position": [
+            135.252,
+            151.748,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "7e8553b6ebeaf33b",
+            "EntityInfo": "8a6b765ccaa4f857",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "752e543ea7c34a18",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -4974,7 +5078,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1059": {
+        "SUMO 1060": {
           "position": [
             246.75,
             107.224,
@@ -4987,12 +5091,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "c0cec9c377ed4c6c",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "c641e4716d0e26b8",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "752b583ea7c11b0d",
+            "NetworkIdentity": "7df3813eacc33ef1",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5003,7 +5107,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1060": {
+        "SUMO 1061": {
           "position": [
             53.08,
             164.299,
@@ -5015,12 +5119,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "c641e4716d0e26b8",
+            "EntityAppearance": "0452c35df23f0593",
+            "EntityInfo": "3eb4681869880bc3",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7df3813eacc33ef1",
+            "NetworkIdentity": "7df67d3eacc56dfc",
             "PhysicsCollider": "e5c94564ed9e315f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5030,7 +5134,7 @@
             "TrafficCar": "13c115b49d303277"
           }
         },
-        "SUMO 1064": {
+        "SUMO 1065": {
           "position": [
             151.79,
             139.149,
@@ -5043,12 +5147,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "cecd1fa4c963a12c",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "f75213a928b63f17",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e01813eaccf7c4d",
+            "NetworkIdentity": "7e047d3eacd1ab58",
             "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5059,7 +5163,7 @@
             "VehicleLights": "2e9b08bdec765ea6"
           }
         },
-        "SUMO 1065": {
+        "SUMO 1066": {
           "position": [
             53.25,
             175.252,
@@ -5072,11 +5176,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "f75213a928b63f17",
+            "EntityInfo": "6dc11b0383869306",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e047d3eacd1ab58",
+            "NetworkIdentity": "7dfa7d3eacc956d3",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5086,7 +5190,7 @@
             "TrafficCar": "3a13d9a87007e7ed"
           }
         },
-        "SUMO 1066": {
+        "SUMO 1067": {
           "position": [
             151.75,
             132.048,
@@ -5099,12 +5203,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "6dc11b0383869306",
+            "EntityAppearance": "29ee96b06aba0bbf",
+            "EntityInfo": "bc630113a8c55791",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7dfa7d3eacc956d3",
+            "NetworkIdentity": "7dfd813eaccb9376",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5115,39 +5219,10 @@
             "VehicleLights": "972ba7c8bad38968"
           }
         },
-        "SUMO 1068": {
+        "SUMO 1069": {
           "position": [
             112.599,
             148.25,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "5a3533b039c387e0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e0e813eacda06a9",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "ed84a4032b6ee722",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "1eab4a2382d87842",
-            "VehicleLights": "972ba7c8bad38968"
-          }
-        },
-        "SUMO 1069": {
-          "position": [
-            124.249,
-            53.25,
             0
           ],
           "health": 100,
@@ -5163,20 +5238,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7e127d3eacdde8b4",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "44f955d4e9b5430b",
-            "TkbIdentity": "b1df77a167f4416e",
-            "TrafficCar": "454b3a85567327c5",
-            "VehicleLights": "96ced736c7cefc8c"
+            "SimTransform": "ed84a4032b6ee722",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "1eab4a2382d87842",
+            "VehicleLights": "972ba7c8bad38968"
           }
         },
         "SUMO 1070": {
           "position": [
-            148.25,
-            167.662,
+            124.249,
+            53.25,
             0
           ],
           "health": 100,
@@ -5192,20 +5267,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8556aa3eb095efa6",
-            "PhysicsCollider": "a3063f6bf5bb379b",
+            "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "dd9f564e90a107f6",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "f6e2376045958784",
+            "SimTransform": "44f955d4e9b5430b",
+            "TkbIdentity": "b1df77a167f4416e",
+            "TrafficCar": "454b3a85567327c5",
             "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1071": {
           "position": [
-            53.25,
-            182.653,
+            148.25,
+            167.662,
             0
           ],
           "health": 100,
@@ -5225,16 +5300,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "a014e93148e74d1c",
+            "SimTransform": "dd9f564e90a107f6",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "e9b7dd877fda46c7",
-            "VehicleLights": "959df8bd46e80cc5"
+            "TrafficCar": "f6e2376045958784",
+            "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1072": {
           "position": [
-            98.397,
-            148.25,
+            53.25,
+            182.653,
             0
           ],
           "health": 100,
@@ -5250,20 +5325,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "855da63eb09c0788",
-            "PhysicsCollider": "1c601a4c0c991d84",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "d8bbcc6459001fda",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "54509994852be886",
-            "VehicleLights": "f931346a8643d9b9"
+            "SimTransform": "a014e93148e74d1c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "e9b7dd877fda46c7",
+            "VehicleLights": "959df8bd46e80cc5"
           }
         },
         "SUMO 1073": {
           "position": [
-            151.75,
-            124.997,
+            98.397,
+            148.25,
             0
           ],
           "health": 100,
@@ -5279,6 +5354,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8559aa3eb098257d",
+            "PhysicsCollider": "1c601a4c0c991d84",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "d8bbcc6459001fda",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "54509994852be886",
+            "VehicleLights": "f931346a8643d9b9"
+          }
+        },
+        "SUMO 1074": {
+          "position": [
+            151.75,
+            124.997,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "3debf951d103e2ed",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8548aa3eb089b24a",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5289,7 +5393,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1076": {
+        "SUMO 1077": {
           "position": [
             105.548,
             148.25,
@@ -5303,11 +5407,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "15c6177853739373",
+            "EntityInfo": "d25965fb19205628",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854fa63eb08fca2c",
+            "NetworkIdentity": "854caa3eb08d9b21",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5318,7 +5422,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1077": {
+        "SUMO 1078": {
           "position": [
             84.695,
             148.253,
@@ -5330,12 +5434,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "d25965fb19205628",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "deedc8e72fbf41e9",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854caa3eb08d9b21",
+            "NetworkIdentity": "8571aa3eb0acb75e",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5345,7 +5449,7 @@
             "TrafficCar": "4fdca6fd0c5d662b"
           }
         },
-        "SUMO 1078": {
+        "SUMO 1079": {
           "position": [
             180.954,
             151.75,
@@ -5359,11 +5463,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "deedc8e72fbf41e9",
+            "EntityInfo": "00e1f0a9f4084d3e",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8571aa3eb0acb75e",
+            "NetworkIdentity": "856ea63eb0aa7abb",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5374,7 +5478,7 @@
             "VehicleLights": "de3177ef4f693073"
           }
         },
-        "SUMO 1080": {
+        "SUMO 1081": {
           "position": [
             70.595,
             148.273,
@@ -5387,12 +5491,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "c948abf380c3092a",
+            "EntityAppearance": "080b3922c4156bd5",
+            "EntityInfo": "38ecc7311dbc8b45",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6ccf3eb5da2e0f",
+            "NetworkIdentity": "8e6fd33eb5dc6ab2",
             "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5403,7 +5507,7 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1081": {
+        "SUMO 1082": {
           "position": [
             127.801,
             151.75,
@@ -5415,12 +5519,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "38ecc7311dbc8b45",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "76a1af2d7630dd80",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6fd33eb5dc6ab2",
+            "NetworkIdentity": "8e73d33eb5e05389",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5430,38 +5534,9 @@
             "TrafficCar": "0b37982e73d16bf7"
           }
         },
-        "SUMO 1082": {
-          "position": [
-            160.751,
-            151.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "76a1af2d7630dd80",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e73d33eb5e05389",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "abfa12febe5c7107",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "fdd2c082d7f0c468",
-            "VehicleLights": "112e67624c39c531"
-          }
-        },
         "SUMO 1083": {
           "position": [
-            187.955,
+            160.751,
             151.75,
             0
           ],
@@ -5482,15 +5557,15 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "0505889c0a90b784",
+            "SimTransform": "abfa12febe5c7107",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "efc51a2150119c29",
-            "VehicleLights": "f85ad10a5c4f6b99"
+            "TrafficCar": "fdd2c082d7f0c468",
+            "VehicleLights": "112e67624c39c531"
           }
         },
         "SUMO 1084": {
           "position": [
-            194.916,
+            187.955,
             151.75,
             0
           ],
@@ -5511,13 +5586,42 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "0505889c0a90b784",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "efc51a2150119c29",
+            "VehicleLights": "f85ad10a5c4f6b99"
+          }
+        },
+        "SUMO 1085": {
+          "position": [
+            194.916,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "6198093cb730fe99",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8e7dd33eb5e8a80e",
+            "PhysicsCollider": "a3063f6bf5bb379b",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
             "SimTransform": "f3ca67f9a5e0722e",
             "TkbIdentity": "cb01f2a175f2aaad",
             "TrafficCar": "0d8c06a200524532",
             "VehicleLights": "112e67624c39c531"
           }
         },
-        "SUMO 1086": {
+        "SUMO 1087": {
           "position": [
             117.148,
             53.25,
@@ -5530,12 +5634,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "09a9747a2d8622bf",
-            "EntityInfo": "177d7f3ffe7857d4",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "70596a4cfad44d3f",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e80d33eb5eadde5",
+            "NetworkIdentity": "8e84cf3eb5eebff0",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -5546,39 +5650,10 @@
             "VehicleLights": "f931346a8643d9b9"
           }
         },
-        "SUMO 1091": {
+        "SUMO 1092": {
           "position": [
             148.27,
             160.751,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "4852b9846f1005b0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "977ffc3ebb1c4439",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "9a2089ee126fd2fc",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "ccdbcecb45e27d35",
-            "VehicleLights": "a8717ff84d71fac2"
-          }
-        },
-        "SUMO 1092": {
-          "position": [
-            110.097,
-            53.25,
             0
           ],
           "health": 100,
@@ -5598,16 +5673,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "11f20d5f6f43648d",
+            "SimTransform": "9a2089ee126fd2fc",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "cd1ed8c02456766e",
+            "TrafficCar": "ccdbcecb45e27d35",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1094": {
+        "SUMO 1093": {
           "position": [
-            174.353,
-            151.75,
+            110.097,
+            53.25,
             0
           ],
           "health": 100,
@@ -5617,25 +5692,25 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "87c35385a5fc35ef",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ee6fa42cf412bbda",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "9790f83ebb2ab0a0",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "NetworkIdentity": "9778f83ebb161ebf",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "90200c5ab6cbc9a7",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "8a77dad358c9806f",
+            "SimTransform": "11f20d5f6f43648d",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "cd1ed8c02456766e",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
         "SUMO 1095": {
           "position": [
-            167.752,
+            174.353,
             151.75,
             0
           ],
@@ -5652,6 +5727,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "978cfc3ebb26ce95",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "90200c5ab6cbc9a7",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "8a77dad358c9806f",
+            "VehicleLights": "a8717ff84d71fac2"
+          }
+        },
+        "SUMO 1096": {
+          "position": [
+            167.752,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ae654b9345f55489",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "9789fc3ebb2498be",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6044,6 +6148,32 @@
             "WeaponChannel": "c36eb62a5ca3f850",
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
+          }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
           }
         }
       }
@@ -6219,7 +6349,7 @@
             "WeaponPosture": "ab047033bcf37d78"
           }
         },
-        "SUMO 1053": {
+        "SUMO 1054": {
           "position": [
             77.244,
             148.252,
@@ -6233,11 +6363,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "f43eca300bf5e80e",
+            "EntityInfo": "d62b7f02dcb8444b",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "753f543ea7d1bd4b",
+            "NetworkIdentity": "753c543ea7cf8774",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6248,39 +6378,10 @@
             "VehicleLights": "e7b97ed434b0dcfb"
           }
         },
-        "SUMO 1055": {
+        "SUMO 1056": {
           "position": [
             53.25,
             189.753,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "fd0e5ee747b31820",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7539583ea7cd5869",
-            "PhysicsCollider": "1c601a4c0c991d84",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "45c86078219cc932",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "1615842829b10bb2",
-            "VehicleLights": "989e3137c535a1bd"
-          }
-        },
-        "SUMO 1056": {
-          "position": [
-            91.696,
-            148.25,
             0
           ],
           "health": 100,
@@ -6296,20 +6397,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7535583ea7c96f92",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "f2490c34f74e7664",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "c025f5f1aee49a43",
+            "SimTransform": "45c86078219cc932",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "1615842829b10bb2",
             "VehicleLights": "989e3137c535a1bd"
           }
         },
         "SUMO 1057": {
           "position": [
-            135.252,
-            151.748,
+            91.696,
+            148.25,
             0
           ],
           "health": 100,
@@ -6325,6 +6426,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7532543ea7c732ef",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "f2490c34f74e7664",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "c025f5f1aee49a43",
+            "VehicleLights": "989e3137c535a1bd"
+          }
+        },
+        "SUMO 1058": {
+          "position": [
+            135.252,
+            151.748,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "7e8553b6ebeaf33b",
+            "EntityInfo": "8a6b765ccaa4f857",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "752e543ea7c34a18",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6335,7 +6465,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1059": {
+        "SUMO 1060": {
           "position": [
             236.841,
             151.529,
@@ -6348,12 +6478,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "c0cec9c377ed4c6c",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "c641e4716d0e26b8",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "752b583ea7c11b0d",
+            "NetworkIdentity": "7df3813eacc33ef1",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6364,7 +6494,7 @@
             "VehicleLights": "989e3137c535a1bd"
           }
         },
-        "SUMO 1060": {
+        "SUMO 1061": {
           "position": [
             53.08,
             164.299,
@@ -6376,12 +6506,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "c641e4716d0e26b8",
+            "EntityAppearance": "0452c35df23f0593",
+            "EntityInfo": "3eb4681869880bc3",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7df3813eacc33ef1",
+            "NetworkIdentity": "7df67d3eacc56dfc",
             "PhysicsCollider": "e5c94564ed9e315f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6391,7 +6521,7 @@
             "TrafficCar": "13c115b49d303277"
           }
         },
-        "SUMO 1064": {
+        "SUMO 1065": {
           "position": [
             151.79,
             139.149,
@@ -6404,12 +6534,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "29ee96b06aba0bbf",
-            "EntityInfo": "cecd1fa4c963a12c",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "f75213a928b63f17",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e01813eaccf7c4d",
+            "NetworkIdentity": "7e047d3eacd1ab58",
             "PhysicsCollider": "1c601a4c0c991d84",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6420,7 +6550,7 @@
             "VehicleLights": "2e9b08bdec765ea6"
           }
         },
-        "SUMO 1065": {
+        "SUMO 1066": {
           "position": [
             53.25,
             175.252,
@@ -6433,11 +6563,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "f75213a928b63f17",
+            "EntityInfo": "6dc11b0383869306",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e047d3eacd1ab58",
+            "NetworkIdentity": "7dfa7d3eacc956d3",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6447,7 +6577,7 @@
             "TrafficCar": "3a13d9a87007e7ed"
           }
         },
-        "SUMO 1066": {
+        "SUMO 1067": {
           "position": [
             151.75,
             132.048,
@@ -6460,12 +6590,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "b9cc3cbb56ab2700",
-            "EntityInfo": "6dc11b0383869306",
+            "EntityAppearance": "29ee96b06aba0bbf",
+            "EntityInfo": "bc630113a8c55791",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7dfa7d3eacc956d3",
+            "NetworkIdentity": "7dfd813eaccb9376",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6476,39 +6606,10 @@
             "VehicleLights": "972ba7c8bad38968"
           }
         },
-        "SUMO 1068": {
+        "SUMO 1069": {
           "position": [
             112.599,
             148.25,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "5a3533b039c387e0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "7e0e813eacda06a9",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "ed84a4032b6ee722",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "1eab4a2382d87842",
-            "VehicleLights": "972ba7c8bad38968"
-          }
-        },
-        "SUMO 1069": {
-          "position": [
-            124.249,
-            53.25,
             0
           ],
           "health": 100,
@@ -6524,20 +6625,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "7e127d3eacdde8b4",
-            "PhysicsCollider": "96fc47f8701d0c1f",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "44f955d4e9b5430b",
-            "TkbIdentity": "b1df77a167f4416e",
-            "TrafficCar": "454b3a85567327c5",
-            "VehicleLights": "96ced736c7cefc8c"
+            "SimTransform": "ed84a4032b6ee722",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "1eab4a2382d87842",
+            "VehicleLights": "972ba7c8bad38968"
           }
         },
         "SUMO 1070": {
           "position": [
-            148.25,
-            167.752,
+            124.249,
+            53.25,
             0
           ],
           "health": 100,
@@ -6553,20 +6654,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8556aa3eb095efa6",
-            "PhysicsCollider": "a3063f6bf5bb379b",
+            "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "af3feb9725308893",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "f6e2376045958784",
+            "SimTransform": "44f955d4e9b5430b",
+            "TkbIdentity": "b1df77a167f4416e",
+            "TrafficCar": "454b3a85567327c5",
             "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1071": {
           "position": [
-            53.25,
-            182.653,
+            148.25,
+            167.752,
             0
           ],
           "health": 100,
@@ -6586,16 +6687,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "a014e93148e74d1c",
+            "SimTransform": "af3feb9725308893",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "e9b7dd877fda46c7",
-            "VehicleLights": "959df8bd46e80cc5"
+            "TrafficCar": "f6e2376045958784",
+            "VehicleLights": "96ced736c7cefc8c"
           }
         },
         "SUMO 1072": {
           "position": [
-            98.397,
-            148.25,
+            53.25,
+            182.653,
             0
           ],
           "health": 100,
@@ -6611,20 +6712,20 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "855da63eb09c0788",
-            "PhysicsCollider": "1c601a4c0c991d84",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "d8bbcc6459001fda",
-            "TkbIdentity": "b1e277a167f67745",
-            "TrafficCar": "54509994852be886",
-            "VehicleLights": "f931346a8643d9b9"
+            "SimTransform": "a014e93148e74d1c",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "e9b7dd877fda46c7",
+            "VehicleLights": "959df8bd46e80cc5"
           }
         },
         "SUMO 1073": {
           "position": [
-            151.75,
-            124.997,
+            98.397,
+            148.25,
             0
           ],
           "health": 100,
@@ -6640,6 +6741,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "8559aa3eb098257d",
+            "PhysicsCollider": "1c601a4c0c991d84",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "d8bbcc6459001fda",
+            "TkbIdentity": "b1e277a167f67745",
+            "TrafficCar": "54509994852be886",
+            "VehicleLights": "f931346a8643d9b9"
+          }
+        },
+        "SUMO 1074": {
+          "position": [
+            151.75,
+            124.997,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "3debf951d103e2ed",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8548aa3eb089b24a",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6650,7 +6780,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1076": {
+        "SUMO 1077": {
           "position": [
             105.548,
             148.25,
@@ -6664,11 +6794,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "15c6177853739373",
+            "EntityInfo": "d25965fb19205628",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854fa63eb08fca2c",
+            "NetworkIdentity": "854caa3eb08d9b21",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6679,7 +6809,7 @@
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1077": {
+        "SUMO 1078": {
           "position": [
             84.695,
             148.253,
@@ -6691,12 +6821,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "9dbda2f4bfc8fc65",
-            "EntityInfo": "d25965fb19205628",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "deedc8e72fbf41e9",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "854caa3eb08d9b21",
+            "NetworkIdentity": "8571aa3eb0acb75e",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6706,7 +6836,7 @@
             "TrafficCar": "4fdca6fd0c5d662b"
           }
         },
-        "SUMO 1078": {
+        "SUMO 1079": {
           "position": [
             180.954,
             151.75,
@@ -6720,11 +6850,11 @@
           "components": {
             "CullingState": "9c97051fd4b28240",
             "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "deedc8e72fbf41e9",
+            "EntityInfo": "00e1f0a9f4084d3e",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8571aa3eb0acb75e",
+            "NetworkIdentity": "856ea63eb0aa7abb",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6735,7 +6865,7 @@
             "VehicleLights": "de3177ef4f693073"
           }
         },
-        "SUMO 1080": {
+        "SUMO 1081": {
           "position": [
             70.593,
             148.273,
@@ -6748,12 +6878,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "c948abf380c3092a",
+            "EntityAppearance": "080b3922c4156bd5",
+            "EntityInfo": "38ecc7311dbc8b45",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6ccf3eb5da2e0f",
+            "NetworkIdentity": "8e6fd33eb5dc6ab2",
             "PhysicsCollider": "c30467e4a35c39a0",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6764,7 +6894,7 @@
             "VehicleLights": "e12cbaeb3d9a0201"
           }
         },
-        "SUMO 1081": {
+        "SUMO 1082": {
           "position": [
             127.801,
             151.75,
@@ -6776,12 +6906,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "38ecc7311dbc8b45",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "76a1af2d7630dd80",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e6fd33eb5dc6ab2",
+            "NetworkIdentity": "8e73d33eb5e05389",
             "PhysicsCollider": "1feb5b2e5c0721b7",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6791,38 +6921,9 @@
             "TrafficCar": "0b37982e73d16bf7"
           }
         },
-        "SUMO 1082": {
-          "position": [
-            160.751,
-            151.75,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "bc69b97eade38c69",
-            "EntityInfo": "76a1af2d7630dd80",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e73d33eb5e05389",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "abfa12febe5c7107",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "fdd2c082d7f0c468",
-            "VehicleLights": "112e67624c39c531"
-          }
-        },
         "SUMO 1083": {
           "position": [
-            187.955,
+            160.751,
             151.75,
             0
           ],
@@ -6843,15 +6944,15 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "d2e71b9528283d30",
+            "SimTransform": "abfa12febe5c7107",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "efc51a2150119c29",
-            "VehicleLights": "f85ad10a5c4f6b99"
+            "TrafficCar": "fdd2c082d7f0c468",
+            "VehicleLights": "112e67624c39c531"
           }
         },
         "SUMO 1084": {
           "position": [
-            194.956,
+            187.955,
             151.75,
             0
           ],
@@ -6872,13 +6973,42 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "d2e71b9528283d30",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "efc51a2150119c29",
+            "VehicleLights": "f85ad10a5c4f6b99"
+          }
+        },
+        "SUMO 1085": {
+          "position": [
+            194.956,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "b9cc3cbb56ab2700",
+            "EntityInfo": "6198093cb730fe99",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "8e7dd33eb5e8a80e",
+            "PhysicsCollider": "a3063f6bf5bb379b",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
             "SimTransform": "0257441fc542602e",
             "TkbIdentity": "cb01f2a175f2aaad",
             "TrafficCar": "0d8c06a200524532",
             "VehicleLights": "112e67624c39c531"
           }
         },
-        "SUMO 1086": {
+        "SUMO 1087": {
           "position": [
             117.148,
             53.25,
@@ -6891,12 +7021,12 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "09a9747a2d8622bf",
-            "EntityInfo": "177d7f3ffe7857d4",
+            "EntityAppearance": "9dbda2f4bfc8fc65",
+            "EntityInfo": "70596a4cfad44d3f",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "8e80d33eb5eadde5",
+            "NetworkIdentity": "8e84cf3eb5eebff0",
             "PhysicsCollider": "96fc47f8701d0c1f",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -6907,39 +7037,10 @@
             "VehicleLights": "f931346a8643d9b9"
           }
         },
-        "SUMO 1091": {
+        "SUMO 1092": {
           "position": [
             148.27,
             160.751,
-            0
-          ],
-          "health": 100,
-          "visible": {
-            "EntityInfo.ForceId": "Neutral",
-            "VehicleLights.Emergency": 0
-          },
-          "components": {
-            "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "7e8553b6ebeaf33b",
-            "EntityInfo": "4852b9846f1005b0",
-            "Health": "2712238ebd632aff",
-            "MapDisplayComponent": "2dc16dd037d36ae9",
-            "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "977ffc3ebb1c4439",
-            "PhysicsCollider": "a3063f6bf5bb379b",
-            "ReplicationRoute": "c4b4902da2b53256",
-            "ResolvedStyle": "43049f24a266e8cb",
-            "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "9a2089ee126fd2fc",
-            "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "ccdbcecb45e27d35",
-            "VehicleLights": "a8717ff84d71fac2"
-          }
-        },
-        "SUMO 1092": {
-          "position": [
-            110.097,
-            53.25,
             0
           ],
           "health": 100,
@@ -6959,16 +7060,16 @@
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "11f20d5f6f43648d",
+            "SimTransform": "9a2089ee126fd2fc",
             "TkbIdentity": "cb01f2a175f2aaad",
-            "TrafficCar": "cd1ed8c02456766e",
+            "TrafficCar": "ccdbcecb45e27d35",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
-        "SUMO 1094": {
+        "SUMO 1093": {
           "position": [
-            174.353,
-            151.75,
+            110.097,
+            53.25,
             0
           ],
           "health": 100,
@@ -6978,25 +7079,25 @@
           },
           "components": {
             "CullingState": "9c97051fd4b28240",
-            "EntityAppearance": "080b3922c4156bd5",
-            "EntityInfo": "87c35385a5fc35ef",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ee6fa42cf412bbda",
             "Health": "2712238ebd632aff",
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
-            "NetworkIdentity": "9790f83ebb2ab0a0",
-            "PhysicsCollider": "c30467e4a35c39a0",
+            "NetworkIdentity": "9778f83ebb161ebf",
+            "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
             "ScenarioIgnoreTag": "08f44b07b5901a25",
-            "SimTransform": "90200c5ab6cbc9a7",
-            "TkbIdentity": "b1d873a167ee1bf4",
-            "TrafficCar": "8a77dad358c9806f",
+            "SimTransform": "11f20d5f6f43648d",
+            "TkbIdentity": "cb01f2a175f2aaad",
+            "TrafficCar": "cd1ed8c02456766e",
             "VehicleLights": "a8717ff84d71fac2"
           }
         },
         "SUMO 1095": {
           "position": [
-            167.752,
+            174.353,
             151.75,
             0
           ],
@@ -7013,6 +7114,35 @@
             "MapDisplayComponent": "2dc16dd037d36ae9",
             "NetworkAuthority": "8794707a112cee7f",
             "NetworkIdentity": "978cfc3ebb26ce95",
+            "PhysicsCollider": "c30467e4a35c39a0",
+            "ReplicationRoute": "c4b4902da2b53256",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "ScenarioIgnoreTag": "08f44b07b5901a25",
+            "SimTransform": "90200c5ab6cbc9a7",
+            "TkbIdentity": "b1d873a167ee1bf4",
+            "TrafficCar": "8a77dad358c9806f",
+            "VehicleLights": "a8717ff84d71fac2"
+          }
+        },
+        "SUMO 1096": {
+          "position": [
+            167.752,
+            151.75,
+            0
+          ],
+          "health": 100,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral",
+            "VehicleLights.Emergency": 0
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityAppearance": "bc69b97eade38c69",
+            "EntityInfo": "ae654b9345f55489",
+            "Health": "2712238ebd632aff",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "9789fc3ebb2498be",
             "PhysicsCollider": "a3063f6bf5bb379b",
             "ReplicationRoute": "c4b4902da2b53256",
             "ResolvedStyle": "43049f24a266e8cb",
@@ -7405,6 +7535,32 @@
             "WeaponChannel": "c36eb62a5ca3f850",
             "WeaponPosture": "ab047033bcf37d78",
             "WeaponState": "2a48b6af7b67ccca"
+          }
+        },
+        "services/traffic": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "health": null,
+          "visible": {
+            "EntityInfo.ForceId": "Neutral"
+          },
+          "components": {
+            "CullingState": "9c97051fd4b28240",
+            "EntityGuid": "1183b116047d1b98",
+            "EntityInfo": "d8cf0aeb5ada2213",
+            "MacroExpandedWith": "4d766f26b7b1a6ea",
+            "MacroExpansionStatus": "25876d3e972cd6f2",
+            "MacroInstance": "b62cf377df767928",
+            "MapDisplayComponent": "2dc16dd037d36ae9",
+            "NetworkAuthority": "8794707a112cee7f",
+            "NetworkIdentity": "498d873e8ef64c47",
+            "PendingNetworkAck": "4541f2b8ef5997af",
+            "ResolvedStyle": "43049f24a266e8cb",
+            "SimTransform": "299f4042520bbd21",
+            "TkbIdentity": "7f2b2c2b281f3d80"
           }
         }
       }

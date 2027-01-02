@@ -1826,7 +1826,7 @@ namespace Hrot.Editor.Director
             {
                 if (parsed.Who == null) problems.Add($"{where}: {(on == "aboard" ? "an" : "a")} {on} cue needs who (the units judged)");
                 if (on == "bearing" && string.IsNullOrWhiteSpace(of) == !hasPoint) problems.Add($"{where}: a bearing cue needs of (the enemy) or point, exactly one");
-                else if (on != "bearing" && string.IsNullOrWhiteSpace(of)) problems.Add($"{where}: {(on == "aboard" ? "an" : "a")} {on} cue needs of (the vehicle)");
+                else if (on == "aboard" && string.IsNullOrWhiteSpace(of)) problems.Add($"{where}: an aboard cue needs of (the vehicle)");   // ⭐ CE-13469 — throughwall without of: the terrain's buildings
             }
             else if (of != null && on != "window") problems.Add($"{where}: of belongs to an aboard, throughwall, window or bearing cue");
             if (inVehicle != null)

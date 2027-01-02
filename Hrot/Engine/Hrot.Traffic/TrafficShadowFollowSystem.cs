@@ -79,7 +79,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         {
             var nav = world.GetComponent<NavState>(e);
             if (nav.Mode != KinematicsMode.Traffic) continue;
-            if (trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e)) continue;   // ⭐ CE-13445 Q1 — switched to a PLAIN SUMO car: no shadow to follow, TrafficSwitchSystem ends it
+            if (trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e) && world.GetComponentRO<Fdp.Toolkit.Traffic.TripLeg>(e).Leg == Fdp.Toolkit.Traffic.TripLegKind.Switch) continue;   // ⭐ CE-13445 Q1 — switched to a PLAIN SUMO car: no shadow to follow, TrafficSwitchSystem ends it
             int id = world.GetComponentRO<NetworkIdentity>(e).Value;
             uint intentId = intents && world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
                 ? world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).IntentId : 0u;
@@ -115,7 +115,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             else if (f.Seen == 0)
             {
                 // Waiting for SUMO to spawn the shadow: a deliberate hold, not "stuck" — the hold's start kept on the follow (At).
-                bool holding = had;
+                bool holding = had && !Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e);   // ⭐ CE-13470 — not handed over while a man is in its door (TrafficHandoverSystem): the wait starts when he is in
                 if (!holding) world.AddComponent(e, new TrafficShadowFollow { Seen = 0, At = now, IntentId = intentId });
                 if (!holding || now - f.At < RefusedHoldSeconds)
                 {

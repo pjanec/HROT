@@ -69,7 +69,7 @@ public sealed class TrafficSwitchSystem : IEcsModuleSystem
         {
             if (world.GetComponentRO<NetworkIdentity>(car).Value != id) continue;
             var asked = world.GetComponentRO<TripLeg>(car);
-            if (asked.State != TripLegState.Asked) continue;
+            if (asked.State != TripLegState.Asked || asked.Leg != TripLegKind.Switch) continue;
             var at = world.HasComponent<SimTransform>(car) ? world.GetComponentRO<SimTransform>(car) : default;
             var record = world.CreateEntity();
             world.AddComponent(record, new TripLeg

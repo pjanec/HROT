@@ -354,6 +354,30 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐⭐ <c>CE-13462</c> ② (§10a) — A BODY goes to the hospital too: with room in his own ambulance the medic stretchers it, ⛔ never kneeling over it (the treatment
+        /// refuses the dead); with no vehicle he passes it by, as before. 📐 lc-showcase-armed-response: the crew came back and got out again, and nobody lifted a body.
+        /// 🔴 Red-proof: the body step removed ⇒ the treatment refuses him and nothing is stretchered.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13462_ABodyIsStretcheredToHisOwnEmptyAmbulance_NeverKneltOver(bool hasVehicle)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(0f, Max);
+            var body = w.Man(1f, 0f);
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = hasVehicle ? ambulance : Entity.Null };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            ws.CasualtyPacked = (long)body.PackedValue;
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+            Assert.False(Stabilised(w, body), "never knelt over");
+            Assert.Equal(hasVehicle ? (long)body.PackedValue : 0L, ws.StretcherPacked);
+        }
+
         /// <summary>⭐⭐ <c>CE-13462</c> ② — he RIDES with his loaded ambulance (not done): while it carries someone he stays in; back at the scene, standing and empty
         /// (it came back for the dead), he gets out and carries on. 🔴 Red-proof: the ride-back step removed ⇒ back at the scene he stays seated.</summary>
         [Theory]

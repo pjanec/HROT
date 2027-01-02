@@ -1728,7 +1728,9 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void TrackFrame()
         {
-            if (_wallCues.Length == 0 || _w.InReview || _w.World is not { } world || Frames(world) is not { } frames) return;
+            if (_wallCues.Length == 0 || _w.InReview || _w.World is not { } world) return;
+            TrackBuildings(world);
+            if (Frames(world) is not { } frames) return;
             foreach (var c in _wallCues)
             {
                 if (c.Spec.Who is not { } who || c.Of is not { } of) continue;
@@ -1755,6 +1757,39 @@ namespace Hrot.Editor.Director
 
         /// <summary>The height above the feet the <c>throughwall</c> segment is taken at (m).</summary>
         private const float WallProbeM = 0.4f;
+
+        /// <summary>The height the terrain's buildings are judged at (m over his feet): his body meets the pane over a low sill, not the sill he steps on.</summary>
+        private const float BodyProbeM = 0.9f;
+
+        /// <summary>⭐ <c>CE-13469</c> — <c>throughwall</c> with no <c>of</c>: the terrain's own buildings. A wall panel, a shut door or an unbroken pane between his place the frame before and now. On foot, out of a vehicle, not crossing a link (a ladder, a door of a car).</summary>
+        private void TrackBuildings(Fdp.Core.EntityRepository world)
+        {
+            Fdp.Toolkit.Terrain.TerrainWorld? terrain = null; Fdp.Toolkit.Terrain.DoorStates? doors = null;
+            foreach (var c in _wallCues)
+            {
+                if (c.Of != null || c.Spec.Who is not { } who) continue;
+                if (terrain == null)
+                {
+                    if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || (terrain = world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) == null) return;
+                    doors = Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain);
+                }
+                foreach (var id in UnitsNamed(who))
+                {
+                    var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                    if (me.IsNull || !world.IsAlive(me) || PositionOf(id) is not { } p) continue;
+                    bool off = Seated(world, me) || world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && world.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(me)
+                               && world.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(me).Kind != default;
+                    var at = p + new System.Numerics.Vector3(0f, 0f, BodyProbeM);
+                    if (_wallPrev.TryGetValue((c, id, 0), out var was) && !off && !was.Seated && (!c.Fighting || InTheFight(id)) && System.Numerics.Vector3.DistanceSquared(was.Local, at) > 1e-8f)
+                    {
+                        terrain.QueryFire(was.Local, at, _wallScratch, doors);
+                        foreach (var x in _wallScratch)
+                            if (x.Building != null && x.Kind is "panel" or "door" or Fdp.Toolkit.Terrain.TerrainWorld.PaneKind) { _crossed.Add((c, id)); break; }
+                    }
+                    _wallPrev[(c, id, 0)] = (at, off);
+                }
+            }
+        }
 
         private bool CrossesWall(in Fdp.Toolkit.Terrain.FramePose pose, System.Numerics.Vector3 from, System.Numerics.Vector3 to)
         {

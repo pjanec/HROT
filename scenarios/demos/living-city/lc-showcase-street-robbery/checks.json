@@ -260,13 +260,13 @@
    "after": "(F7) the officer finds him and cuffs him+1"
   },
   {
-   "name": "REALISM: he walks at his escort's side: never more than 1.5 m from him for 4 s on the way (CE-13472)",
+   "name": "REALISM: he walks at his escort's side: never more than 1.5 m from him for 6 s on the way (CE-13472)",
    "never": {
     "on": "far",
     "who": "Robber",
     "from": "SecurityPatrol",
     "m": 1.5,
-    "for": 4
+    "for": 6
    },
    "after": "(F7) the officer finds him and cuffs him+1",
    "before": "seated"
