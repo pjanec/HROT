@@ -2902,6 +2902,23 @@ public sealed partial class Engine : IEngine
         return new VTypeHandle(_vTypeIds.Count - 1);
     }
 
+    // HROT CE-13459: this vehicle stays in the only lane its route turns from (no keep-right out of it), whatever lane the NEXT edge wants -- what SUMO gets
+    // by zeroing an edge's best lane's offset (MSVehicle.cpp:6134). PER VEHICLE and off by default: given to a whole dense city it changes the queues of every
+    // junction (measured over an hour of demo_city: with the junction gates off the city gridlocked, 2997 -> 1136 arrivals). False for a stale handle.
+    public bool SetKeepsTurnLane(VehicleHandle handle, bool keeps)
+    {
+        var idx = (int)handle.Index; // not TryResolveActive: a host sets it at the spawn, while the vehicle is still pending
+        if (idx < 0 || idx >= _vehicles.Count || idx >= _vehicleGeneration.Length || _vehicleGeneration[idx] != handle.Generation)
+        {
+            return false;
+        }
+
+        var v = _vehicles[idx];
+        v.KeepsTurnLane = keeps;
+        v.KeepRightStayCacheLane = -1; // the memo was made under the other rule
+        return true;
+    }
+
     // H17 (HROT road convoy): a live vehicle's current maximum speed (its resolved vType's, or a SetVehicleParams override) -- read-only, so a
     // host that caps it can restore exactly what was there. False when the handle is not an active vehicle.
     public bool TryGetVehicleMaxSpeed(VehicleHandle handle, out double maxSpeed)
@@ -3136,6 +3153,29 @@ public sealed partial class Engine : IEngine
         }
 
         RerouteActive(v, edges);
+        return true;
+    }
+
+    // HROT CE-15058: SetDestination to a PLACE on the edge. The vehicle stays in the traffic all along (taken out and spawned anew it is gone for a step, and
+    // whoever waited for it drives). False, changing nothing, when stale / not active / inside a junction / no route / a place behind it on its own edge.
+    public bool Retarget(VehicleHandle handle, string toEdge, double arrivalPos)
+    {
+        if (!TryResolveActive(handle, out var v))
+        {
+            return false;
+        }
+
+        if (_network!.LanesByHandle[v.LaneHandle].EdgeId == toEdge && arrivalPos <= v.Kinematics.Pos)
+        {
+            return false;
+        }
+
+        if (!SetDestination(handle, toEdge))
+        {
+            return false;
+        }
+
+        v.RetargetArrivalPos = arrivalPos;
         return true;
     }
 
@@ -12811,7 +12851,7 @@ public sealed partial class Engine : IEngine
         // past it.
         var arrivalLane = _network!.LanesByHandle[v.LaneHandle];
         // H13: an explicit arrivalPos reports MIN2(arrivalPos, laneLength), SUMO's own clamp; null = the lane length.
-        var arrivalPos = v.Def.ArrivalPos is { } explicitArrival
+        var arrivalPos = (v.RetargetArrivalPos ?? v.Def.ArrivalPos) is { } explicitArrival
             ? Math.Min(explicitArrival, arrivalLane.Length)
             : arrivalLane.Length;
 
@@ -13074,7 +13114,7 @@ public sealed partial class Engine : IEngine
                     // every pre-H13 spawn, so the added term is false and this is byte-identical.
                     var atFinalEdgeEnd = v.LaneSeqIndex + 1 >= v.LaneSeqLen
                         && (v.Kinematics.Pos >= currentLane.Length
-                            || (v.Def.ArrivalPos is { } arrivalAt && v.Kinematics.Pos >= arrivalAt));
+                            || ((v.RetargetArrivalPos ?? v.Def.ArrivalPos) is { } arrivalAt && v.Kinematics.Pos >= arrivalAt));
                     if (!atFinalEdgeEnd)
                     {
                         break;
@@ -15049,6 +15089,7 @@ public sealed partial class Engine : IEngine
 
         var bestLanes = BestLanesCached(routeId, route.Edges, fromLane.EdgeId);
         var currContinues = false;
+        var ownLaneContinues = false;
         var rightLeavesRoute = false;
         var rightSoon = false;
         foreach (var continuation in bestLanes)
@@ -15057,6 +15098,7 @@ public sealed partial class Engine : IEngine
             {
                 // SUMO's `bestLaneOffset == 0`: ego's own lane is on the best (route) path.
                 currContinues = continuation.BestLaneOffset == 0;
+                ownLaneContinues = continuation.AllowsContinuation;
                 // Entry 34: ego's own continuation length (SUMO's curr.length) rides along in the
                 // same memoized pass -- feeds thisLaneVSafe in the right-direction LC block.
                 currContLength = continuation.Length;
@@ -15072,6 +15114,15 @@ public sealed partial class Engine : IEngine
                 rightContLength = continuation.Length;
                 rightOffsetZero = continuation.BestLaneOffset == 0 && continuation.AllowsContinuation;
             }
+        }
+
+        // HROT CE-13459 (SetKeepsTurnLane, this vehicle only): ego's lane goes on and the right lane leaves the route HERE, yet the offset points
+        // right -- it is the DOWNSTREAM lane's, carried up by BackwardPassEdge (MSVehicle.cpp:6134 zeroes it for an edge's best lane). Read as
+        // "right is toward best" it skipped every stay rule: a car standing at the red light keep-righted out of its only turn lane.
+        if (v.KeepsTurnLane && ownLaneContinues && rightLeavesRoute && currOffset < 0)
+        {
+            currOffset = 0;
+            currContinues = true;
         }
 
         return currContinues && rightLeavesRoute && rightSoon;
