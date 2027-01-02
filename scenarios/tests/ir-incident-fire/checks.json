@@ -4,12 +4,13 @@
   "golden": false,
   "later": [
     "Dispatch",
+    "Fire station strike 1",
+    "Fire station strike 1 #1",
+    "Firefighter",
     "Hospital strike 1",
     "Hospital strike 1 #1",
     "Police station strike 1",
-    "Police station strike 1 #1",
-    "Fire station strike 1",
-    "Fire station strike 1 #1"
+    "Police station strike 1 #1"
   ],
   "expect": [
     {
@@ -90,6 +91,49 @@
         "within": 3
       },
       "after": 540
+    },
+    {
+      "name": "REALISM (CE-13495): THE FIRE DIES DOWN UNDER THE WATER — within 30 s of the first water its strongest spot burns at 0.6 or less (the user: 'flames to become smaller over time')",
+      "on": "fire",
+      "point": [
+        237.5,
+        260.5,
+        1
+      ],
+      "within": 3,
+      "strength": [
+        "<=",
+        0.6
+      ],
+      "after": "firstWater",
+      "before": "firstWater+30"
+    },
+    {
+      "name": "REALISM (CE-13495): once doused it never burns near full again",
+      "never": {
+        "on": "fire",
+        "point": [
+          237.5,
+          260.5,
+          1
+        ],
+        "within": 3,
+        "strength": [
+          ">",
+          0.95
+        ]
+      },
+      "after": "firstWater+10"
     }
-  ]
+  ],
+  "anchors": {
+    "firstWater": {
+      "on": "field",
+      "who": "Firefighter",
+      "path": "WeaponAmmo.Ammo0",
+      "op": "<",
+      "value": 6000,
+      "quantifier": "atLeast:1"
+    }
+  }
 }

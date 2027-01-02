@@ -117,6 +117,9 @@ namespace Hrot.Editor.Director
         public (string Op, JsonNode? Value)? Reason { get; init; }
         /// <summary>⭐ S1e-2 <c>hud</c>: <c>"count": [op, n]</c> — the run's primitive count compares (<c>[">", 0]</c>: the view shows the source's HUD).</summary>
         public (string Op, JsonNode? Value)? Count { get; init; }
+        /// <summary>⭐ <c>CE-13495</c> <c>fire</c>: <c>"strength": [op, value]</c> — the STRONGEST burning spot's intensity near the point (0 when none burns) compares.
+        /// <c>["&lt;=", 0.6]</c>: the fire there is down to six tenths or less.</summary>
+        public (string Op, JsonNode? Value)? Strength { get; init; }
         /// <summary>⭐ U-3 <c>gizmo</c>: <c>"inReview": true | false</c> — the cue holds only while the cluster IS (or is NOT) showing a review (the same read the <c>training</c> cue's <c>flow(n).review</c> makes), so a count is tied to the review frames, whose <c>rel</c> no <c>after</c> row can name.</summary>
         public bool? InReview { get; init; }
         /// <summary>⭐ <c>CE-2539</c> (DESIGN_Combat_Realism_Pack §4) — <c>flicker</c>: what flickers, <c>stance</c> (the brain's <c>StanceIntent.TargetStance</c>) or
@@ -1558,7 +1561,7 @@ namespace Hrot.Editor.Director
             int viewStation = 1; string? display = null, yawOf = null; double tol = 1d; bool stationGiven = false, tolGiven = false;   // ⭐ CE-4751 — view
             double? headingYaw = null;   // ⭐ CE-13446 — heading: an absolute compass heading
             bool everGiven = false;      // ⭐ CE-13446 — exists: every one since the start
-            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
+            string? memory = null, source = null, element = null; (string, JsonNode?)? text = null, count = null, reason = null, strength = null;   // ⭐ S1e-2 · CE-4754 element · CE-2504 reason
             bool? inReview = null;   // ⭐ U-3 — gizmo
             bool? planned = null; (string, JsonNode?)? routeLength = null; System.Numerics.Vector2? ends = null, passes = null, avoids = null;   // ⭐ CE-5130 — route
             int mask = 0; int around = 0; string? gesturing = null;   // ⭐ CE-13436 — close
@@ -1659,6 +1662,10 @@ namespace Hrot.Editor.Director
                         if (v is JsonArray hp && hp.Count == 2 && hp[0] is JsonValue hop && CheckCue.Ops.Contains(hop.ToString()))
                         { if (k == "text") text = (hop.ToString(), hp[1]?.DeepClone()); else count = (hop.ToString(), hp[1]?.DeepClone()); }
                         else problems.Add($"{where}: {k} is [op, value] (op one of {string.Join(" ", CheckCue.Ops)})");
+                        break;
+                    case "strength":                                               // ⭐ CE-13495 — fire: the strongest spot's intensity, [op, value]
+                        if (v is JsonArray sp && sp.Count == 2 && sp[0] is JsonValue sop && CheckCue.Ops.Contains(sop.ToString())) strength = (sop.ToString(), sp[1]?.DeepClone());
+                        else problems.Add($"{where}: strength is [op, value] (op one of {string.Join(" ", CheckCue.Ops)})");
                         break;
                     case "reason":                                                 // ⭐ CE-2504 — request: the outcome's reason, [op, text]
                         if (v is JsonArray rp && rp.Count == 2 && rp[0] is JsonValue rop && CheckCue.Ops.Contains(rop.ToString())) reason = (rop.ToString(), rp[1]?.DeepClone());
@@ -1878,6 +1885,7 @@ namespace Hrot.Editor.Director
                 if (m <= 0f) problems.Add($"{where}: a cover cue needs m (metres from the nearest cover point, > 0)");
             }
             if (on == "fire" && !hasPoint) problems.Add($"{where}: a fire cue needs point (where a fire burns, within `within` m)");   // ⭐ CE-3904
+            if (strength != null && on != "fire") problems.Add($"{where}: strength is a fire cue's (the strongest burning spot near its point)");   // ⭐ CE-13495
             if (on == "exists")   // ⭐ CE-13113 (Water & Boats §10.6a rows 1 / 7) — live entities the name matches; the quantifier counts them, never ⇒ gone
             {
                 if (parsed.Who == null) problems.Add($"{where}: an exists cue needs who");
@@ -2030,7 +2038,7 @@ namespace Hrot.Editor.Director
             if (victimsWho != null && on != "blast") problems.Add($"{where}: victims belongs to a blast cue");
             if (sinceCue != null && (on != "field" || sinceCue.On != "field")) problems.Add($"{where}: sinceEach belongs to a field cue and holds a field cue (the same units, per unit)");
             return new CheckCue { Mask = mask, Around = around, Gesturing = gesturing, Spec = parsed, Where = where_, Hit = hit, Path = path, Op = op, Value = value, Quantifier = quantifier, Elements = elements, Side = side, From = from, To = to, Margin = margin, M = m, Building = building, Dead = dead, Upright = upright, Also = also, For = forSeconds, Fighting = fighting, Free = free, Men = men,
-                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Ever = everGiven, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
+                                 Truth = truth, Metric = metric, Squad = squad, Through = through, Memory = memory, Source = source, Element = element, Text = text, Count = count, Strength = strength, Reason = reason, InReview = inReview, Frame = frame ?? "world", Since = since, ViewStation = viewStation, Display = display, PointKey = pointKey, FromPoint = fromPoint, GrowBy = growBy, Edge = edge, Door = door, Ever = everGiven, Yaw = headingYaw, YawOf = yawOf, Tol = tol, What = what, Changes = changes, Over = over, Deg = deg, Speed = speed,
                                  In = inVehicle, Of = of, How = how ?? "any", Min = min, Max = max, WithinM = withinM, BeyondM = beyondM, VictimsWho = victimsWho, VictimsWithinM = victimsWithin, SinceEach = sinceCue, Inner = inner, While = gateCue, AtLeastSeconds = atLeast, Planned = planned, RouteLength = routeLength, Ends = ends, Passes = passes, Avoids = avoids, ThroughText = throughText, NotThrough = notThrough };
         }
     }
