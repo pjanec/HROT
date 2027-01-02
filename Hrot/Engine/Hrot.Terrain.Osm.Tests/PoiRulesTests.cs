@@ -44,4 +44,37 @@ public sealed class PoiRulesTests
         Assert.Null(parking.Entrance);
         Assert.Null(p.Single(x => x.Tag == "amenity=bench").Entrance);
     }
+
+    /// <summary>⭐ CE-13480 — a bench's `direction` (degrees or a cardinal) is the way its sitters look, else the footway within 5 m, else nowhere; `capacity` / `seats`
+    /// its places; and both reach the input set and back. 🔴 Red-proofs: the direction ignored (a bench faces the footway); the writer dropping `facing`.</summary>
+    [Fact]
+    public void ABench_CarriesTheWayItFaces_AndItsPlaces()
+    {
+        const double lat = 49.022886770, lon = 15.0, m = 0.0000089932;   // about a metre of latitude
+        string Node(int id, double north, double east, string tags) => FormattableString.Invariant($"<node id=\"{id}\" lat=\"{lat + north * m:F9}\" lon=\"{lon + east * m * 1.52:F9}\" version=\"1\">{tags}</node>\n");
+        const string Bench = "<tag k=\"amenity\" v=\"bench\"/>";
+        string osm = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<osm version=\"0.6\" generator=\"synthetic\">\n"
+            + Node(1, 0, 0, Bench + "<tag k=\"direction\" v=\"90\"/><tag k=\"capacity\" v=\"4\"/>")
+            + Node(2, 0, 30, Bench + "<tag k=\"direction\" v=\"SW\"/><tag k=\"seats\" v=\"2\"/>")
+            + Node(3, -2, 60, Bench) + Node(4, -40, 90, Bench) + Node(10, 0, 50, "") + Node(11, 0, 70, "")
+            + "<way id=\"20\" version=\"1\"><nd ref=\"10\"/><nd ref=\"11\"/><tag k=\"highway\" v=\"footway\"/></way>\n</osm>";
+        string file = Path.Combine(Path.GetTempPath(), "benches-" + Guid.NewGuid().ToString("N") + ".osm");
+        File.WriteAllText(file, osm);
+        string set = file + ".geojson";
+        try
+        {
+            var pois = PoiRules.Apply(OsmXmlReader.Read(file, Fx.Bounds.Frame), Fx.Bounds).OrderBy(p => p.X).ToList();
+            Assert.Equal(4, pois.Count);
+            Assert.Equal((1.0, 0.0), pois[0].Facing); Assert.Equal(4, pois[0].Capacity);
+            Assert.Equal((-0.707, -0.707), pois[1].Facing); Assert.Equal(2, pois[1].Capacity);
+            Assert.True(pois[2].Facing is { Y: > 0.99 }, "the bench 2 m south of the footway faces it");
+            Assert.Null(pois[2].Capacity);
+            Assert.Null(pois[3].Facing);
+            GeoJsonWriter.WritePois(set, pois);
+            var back = System.Text.Json.JsonDocument.Parse(File.ReadAllText(set)).RootElement.GetProperty("features").EnumerateArray().First().GetProperty("properties");
+            Assert.Equal(1.0, back.GetProperty("facing")[0].GetDouble());
+            Assert.Equal(4, back.GetProperty("capacity").GetInt32());
+        }
+        finally { File.Delete(file); File.Delete(set); }
+    }
 }

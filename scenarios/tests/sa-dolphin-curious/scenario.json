@@ -1,0 +1,80 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-deep",
+    "description": "What: a man treads water off a beach; two dolphins come by. Judge: they slow down and circle him a few metres off, coming up for air, and then go on their way. Fail: one that bumps into him or never comes up. Look from above and a little aside. Check: scripts/scenario-regression.sh sa-dolphin-curious"
+  },
+  "entities": {
+    "13481003-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          330,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1101
+      },
+      "EntityInfo": {
+        "Name": "Swimmer",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481003-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          170,
+          300,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.3826834,
+          0.9238795
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481003-0000-4000-8000-000000000011": {
+      "SimTransform": {
+        "Position": [
+          164,
+          306,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.3826834,
+          0.9238795
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 2",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

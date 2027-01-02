@@ -329,7 +329,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// other medics. ⭐ A SELF-write, which the parallel rule allows; ⛔ the casualty is never written here.
         /// ⭐ The claim is re-stamped every time he is re-taken, and <see cref="ClaimSeconds"/> expires it if the medic never arrives.
         /// </summary>
-        private static void Claim(EntityRepository world, Entity self, long casualty, double now, Entity boards = default)
+        internal static void Claim(EntityRepository world, Entity self, long casualty, double now, Entity boards = default)
         {
             if (!world.IsComponentTypeRegistered<CasualtyClaim>()) return;
             var claim = new CasualtyClaim { Casualty = casualty, Until = now + ClaimSeconds, Since = now, Boards = boards };
@@ -439,7 +439,7 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⛔ Drops my claim, so the man I am leaving is offered to the next medic at once.</summary>
-        private static void Unclaim(EntityRepository world, Entity self)
+        internal static void Unclaim(EntityRepository world, Entity self)
         {
             if (!world.IsComponentTypeRegistered<CasualtyClaim>() || !world.HasComponent<CasualtyClaim>(self)) return;
             world.SetComponent(self, default(CasualtyClaim));

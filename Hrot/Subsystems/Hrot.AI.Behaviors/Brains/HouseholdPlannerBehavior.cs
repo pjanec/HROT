@@ -43,16 +43,29 @@ namespace Hrot.AI.Behaviors.Brains
     /// </summary>
     public static class HouseholdPlannerBehavior
     {
-        public const int Rows = 4;
+        public const int Rows = 8;
 
         [StructLayout(LayoutKind.Sequential)]
-        public struct Blackboard { public HouseholdTripRows Trips; }
+        public struct Blackboard { public PlannerTable Table; }
+
+        /// <summary>The planner's one field: the rows and the pacing (a selector names ONE field).</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct PlannerTable { public HouseholdTripRows Trips; public PlannerPacing Pacing; }
+
+        /// <summary>⭐ <c>CE-13446</c> (pl-rush-hour) — the paced planner's state: the rate, cap and seed as authored; the draws so far; when the next trip is due (sim s, &lt; 0 = not yet set).</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct PlannerPacing { public float Rate; public int Cap; public uint Seed; public uint Picks; public double NextAt; }
 
         [BehaviorResolver(BehaviorNames.HouseholdPlanner)]
         public static void Resolve(in HouseholdPlannerParamsJsonDto authored, ref Blackboard block, EntityRepository world, Entity self)
         {
-            block.Trips[0] = RowOf(in authored.Trip0); block.Trips[1] = RowOf(in authored.Trip1);
-            block.Trips[2] = RowOf(in authored.Trip2); block.Trips[3] = RowOf(in authored.Trip3);
+            block.Table.Trips[0] = RowOf(in authored.Trip0); block.Table.Trips[1] = RowOf(in authored.Trip1);
+            block.Table.Trips[2] = RowOf(in authored.Trip2); block.Table.Trips[3] = RowOf(in authored.Trip3);
+            block.Table.Trips[4] = RowOf(in authored.Trip4); block.Table.Trips[5] = RowOf(in authored.Trip5);
+            block.Table.Trips[6] = RowOf(in authored.Trip6); block.Table.Trips[7] = RowOf(in authored.Trip7);
+            block.Table.Pacing = new PlannerPacing { Rate = authored.Rate, Cap = authored.Cap, Seed = authored.Seed, NextAt = -1.0 };
+            if (authored.Rate > 0f)
+                for (int r = 0; r < Rows; r++) if (block.Table.Trips[r].At >= 0) block.Table.Trips[r].At = int.MaxValue;   // paced: a household goes when it is drawn, never by its minute
         }
 
         private static HouseholdTripRow RowOf(in HouseholdTripDto t) => new()
@@ -64,7 +77,67 @@ namespace Hrot.AI.Behaviors.Brains
         [Behavior(BehaviorNames.HouseholdPlanner, Classes = new[] { "ControlMarker" }, Params = typeof(global::Hrot.Map.Definitions.Behavior.HouseholdPlannerParamsJsonDto), Categories = BehaviorCategory.Civilian,
                   Description = "Plans the households' car trips: when each car leaves its garage or a hidden place, and where it goes — home into its garage, or parked out of sight.")]
         [BTreeDefinition(BehaviorNames.HouseholdPlanner, Curated = true, Group = "Library/Orders", ParamsType = typeof(Blackboard))]
-        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree() => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.Trips, Plan);
+        public static BTreeBuilder<Blackboard, BTreeContext> BuildTree() => new BTreeBuilder<Blackboard, BTreeContext>().Action(bb => bb.Table, PlanAll);
+
+        /// <summary>The planner's one node: the paced draw (when authored), then each row's step.</summary>
+        [SharedAiAction]
+        public static NodeStatus PlanAll(ref PlannerTable bb, Entity self, EntityRepository world)
+        {
+            if (bb.Pacing.Rate > 0f) Pace(ref bb, self, world);
+            return Plan(ref bb.Trips, self, world);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13446</c> (📄 DESIGN_City_Pattern_Of_Life.md §8.3 pl-rush-hour ①–④, §8.5 sequence "due? CityPacing.Due(rate × Hourly[h]) — draw a household") — when a trip is due
+        /// (<see cref="CityPacing.NextDue"/> at the rate scaled by the scenario's ONE hourly profile, <c>TrafficDemand.Hourly</c>), ONE household AT HOME (its row waiting) is drawn
+        /// (<see cref="CityPacing.Pick"/>, the seed and the count of draws) and its row released at once — unless the household cars ours at once are at the cap. ⛔ A household whose car is out is
+        /// never drawn (its row is not waiting). Pure of the clock but for the hour; cold: a draw every few minutes.
+        /// </summary>
+        private static void Pace(ref PlannerTable bb, Entity self, EntityRepository world)
+        {
+            double now = world.SimulationTime;
+            int hour = Fdp.Toolkit.Weather.ScenarioTime.TryClock(world, out var clock)
+                ? Fdp.Toolkit.CityLife.CityPacing.HourOf(clock.StartUtcTicks, clock.DisplayUtcOffsetMinutes, now) : 0;
+            ref var p = ref bb.Pacing;
+            if (p.NextAt < 0.0) { p.NextAt = Fdp.Toolkit.CityLife.CityPacing.NextDue(now, p.Rate, CurveOf(world), hour, p.Seed, p.Picks); return; }
+            if (now < p.NextAt) return;
+            int ours = 0;
+            Span<float> home = stackalloc float[Rows];
+            for (int r = 0; r < Rows; r++)
+            {
+                ref var row = ref bb.Trips[r];
+                if (row.At < 0) continue;
+                if (row.Phase is HouseholdTripPhase.Asked or HouseholdTripPhase.Ours or HouseholdTripPhase.LastLeg) ours++;
+                home[r] = row.Phase == HouseholdTripPhase.Waiting ? 1f : 0f;
+            }
+            if (p.Cap <= 0 || Fdp.Toolkit.CityLife.CityPacing.UnderCap(ours, p.Cap))
+            {
+                int pick = Fdp.Toolkit.CityLife.CityPacing.Pick(p.Seed, p.Picks, hour, home);
+                if (pick >= 0)
+                {
+                    bb.Trips[pick].At = 0;   // due now: the row's own step makes the car
+                    Fdp.Core.Logging.FdpLog<HouseholdPlannerLog>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"[Trips] planner {self.Index}: draw {p.Picks} at hour {hour} — household {pick} goes ({ours} ours)"));   // cold: once per draw
+                }
+            }
+            p.Picks++;
+            p.NextAt = Fdp.Toolkit.CityLife.CityPacing.NextDue(now, p.Rate, CurveOf(world), hour, p.Seed, p.Picks);
+        }
+
+        /// <summary>⭐ B-1 — the scenario's ONE hourly profile: its <c>TrafficDemand.Hourly</c> (flat when none is authored). Read at a draw only.</summary>
+        private static Fdp.Toolkit.CityLife.HourlyCurve CurveOf(EntityRepository world)
+        {
+            if (world.IsComponentTypeRegistered<TrafficDemand>())
+                foreach (var e in world.Query().With<TrafficDemand>().Build())
+                {
+                    var d = world.GetComponentRO<TrafficDemand>(e);
+                    var c = d.Hourly;
+                    bool any = false;
+                    for (int h = 0; h < 24; h++) if (c.At(h) > 0f) { any = true; break; }
+                    return any ? c : Fdp.Toolkit.CityLife.HourlyCurve.Flat();
+                }
+            return Fdp.Toolkit.CityLife.HourlyCurve.Flat();
+        }
 
         private sealed class HouseholdPlannerLog { }
 

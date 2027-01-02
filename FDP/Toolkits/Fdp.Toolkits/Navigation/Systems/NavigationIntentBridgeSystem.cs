@@ -233,7 +233,7 @@ namespace Fdp.Toolkit.Navigation.Systems
                 //   intent itself (v1: straight legs to the 3-D point) — no ground path request, no NavState
                 if (locomotion && repo.HasComponent<Fdp.Toolkit.Motion.Locomotion>(entity)
                     && Fdp.Toolkit.Motion.Locomotions.DomainOf(repo.GetComponentRO<Fdp.Toolkit.Motion.Locomotion>(entity).Class)
-                       is Fdp.Toolkit.Motion.MotionDomain.Air or Fdp.Toolkit.Motion.MotionDomain.Naval)
+                       is Fdp.Toolkit.Motion.MotionDomain.Air or Fdp.Toolkit.Motion.MotionDomain.Naval or Fdp.Toolkit.Motion.MotionDomain.SeaLife)
                     continue;
 
                 var intent = repo.GetComponent<NavigationIntent>(entity);

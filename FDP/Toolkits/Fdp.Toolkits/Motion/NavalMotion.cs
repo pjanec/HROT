@@ -712,10 +712,18 @@ namespace Fdp.Toolkit.Motion
             foreach (var e in query)
             {
                 var cls = repo.GetComponentRO<Locomotion>(e).Class;
-                if (Locomotions.DomainOf(cls) != MotionDomain.Naval) continue;
+                var domain = Locomotions.DomainOf(cls);
+                if (domain is not (MotionDomain.Naval or MotionDomain.SeaLife)) continue;
                 var model = MotionModelTable.Model(cls);
                 if (model == null) continue;
                 var intent = intents && repo.HasComponent<NavigationIntent>(e) ? repo.GetComponentRO<NavigationIntent>(e) : default;
+                if (domain == MotionDomain.SeaLife)   // ⭐ CE-13481 — no route, no berth, no column: it swims at its point
+                {
+                    var swims = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))
+                        { Terrain = terrain, Water = world, Sea = sea, Time = t, Vessels = Vessels };
+                    model.Autonomous(ref swims, in intent, deltaTime);
+                    continue;
+                }
                 if (repo.IsComponentTypeRegistered<Moored>() && repo.HasComponent<Moored>(e) && model is NavalMotionModel berthed && intent.Mode != NavigationMode.Manual)
                 {
                     var held = new MotionFrame(repo, e, ref repo.GetComponentRW<SimTransform>(e), ref repo.GetComponentRW<SimVelocity>(e))

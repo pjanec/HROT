@@ -525,6 +525,23 @@ namespace Hrot.SimHost.Tests
             Assert.True(SecureSceneBehavior.Dispatch(ref p, ref ws2, c.Repo, onlyWalking, 1, 10.0).IsNull, "a walking wounded is not the police's");
         }
 
+        /// <summary>⭐⭐ <c>CE-19059</c> — a patrol car's two officers, both out of it (no longer its riders): one fetches a casualty, the other holds his post ⇒ the scene is SECURE. In a roster of men likewise.
+        /// 🔴 Red-proof: one man taken off the count for the aider, who is not in it ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE19059_OneAids_TheOtherHolds_TheSceneIsSecure(bool outOfTheCar)
+        {
+            var (c, p, ws) = OnPosts();
+            using var _ = c;
+            if (outOfTheCar) c.Repo.SetComponent(c.Commander, new UnitRoster());
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answers = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, Hurt(c, new Vector3(80f, 0f, 0f), 20f)) };
+            Assert.False(SecureSceneBehavior.Dispatch(ref p, ref ws, c.Repo, answers, 1, 0.0).IsNull);
+            ws.Secure = 0;
+            SecureSceneBehavior.Man(ref p, ref ws, c.Commander, c.Repo);
+            Assert.Equal(1, ws.Secure);
+        }
+
         /// <summary>⭐ <c>CE-18125</c> — a P1 beside a burning car is fetched; one lying in the fire is left to the firefighters.
         /// A big fire counts from its EDGE. 🔴 Red-proofs: 15 m of its edge ⇒ row 1 · the fire test dropped ⇒ rows 2 and 3.</summary>
         [Theory]

@@ -1129,6 +1129,7 @@ graph TD
 | ⛔ found live: she phoned under the gun | a call is not made while a weapon is held on the caller |
 | ⛔ found live: the officer strolled | a policeman who sees a gunman goes crouched by default (1.5 m/s); hunting, he runs upright |
 | ⚠ limits | the pistol is raised at her, not sighted (the weapon brain's READY) · the bag changes hands on the node that runs both brains · Unreal does not draw the bag yet |
+| ⭐ **CE-13478** (behaviors, `2027-01-02`) — ⛔ found live: he hid in the OPEN (the user: *"stopped in crouched position on the lawn in between houses — did not pick a good cover"*) | at his escape he asks the cover EQS — ⭐ the existing `FindCoverFromTarget`, aimed at where he RAN FROM (`RanFrom`) — for a place that point cannot see, runs on to it (within 40 m) and hides there; no answer in 3 s ⇒ he hides where he stands, as before. Rail `StreetRobberyTests.CE13478_*`; realism row in both scenarios: never `exposed` to his victim in the 20 s after he settles |
 
 ⭐ **Shown in the nice city** *(CE-13400, `2026-12-31`)*: `demos/living-city/lc-showcase-street-robbery` on `demo-city-green` — the same play on the shopping street (x = 650), the hiding place behind the shops, the police station of `ir-dispatch-green`; the feature test stays `s6-street-robbery`.
 
@@ -1228,6 +1229,36 @@ graph TD
 | who calls | an onlooker in his turn, as for anything he SAW (§ CE-13372); he says "a fight", with nobody hurt ⇒ no ambulance |
 | whom the officer takes | a man with his fists still up 5 s after the SECOND warning; none ⇒ he goes back to the car |
 | what he recognises | the raised fists (`GestureKind.FistRaised`, replicated), so an officer on another node sees the fight too. ⛔ `CivilianState` is brain-local |
+
+#### 13.3a ⭐ Whoever is left hurt is attended *(tutorial, `2027-01-02`; CE-13472 ⑥, 🔒 R-4484, the user: "yes to both leans"; build-state: BUILDING)*
+
+The two rules stand together: **the man who stops walks away; a man who is hurt is not left.** Searched: `EmergencyDispatch`, `IncidentPictureOps.Split`, `TreatCasualtyNodes`, `CasualtyClaim` — every piece existed, only the officer did not use them.
+
+```mermaid
+sequenceDiagram
+  participant O as the officer (BreakUpFight)
+  participant HQ as dispatch HQ
+  participant A as man A (keeps on)
+  participant B as man B (hurt)
+  participant M as the ambulance's crew
+  O->>HQ: ManDown, once, as soon as he sees B (every 0.5 s he looks round, 20 m)
+  HQ->>M: its ambulance, into the SAME incident (it stays a Disturbance)
+  O->>A: warned, arrested, seated in the car
+  O->>B: CasualtyClaim: a man who can walk stands still for him
+  O->>B: TreatCasualty (12 s): stabilised, the claim is let go
+  O->>O: stays by him, at most 180 s
+  M->>B: aboard the ambulance
+  O->>O: back into the car, it drives to the station
+```
+*What it shows: the order — the call first, the arrest second, the aid third — and that the police car waits although its prisoner is in it.*
+
+| decision | why |
+|---|---|
+| hurt = wounded or down (`Injury.StateOf`), within 20 m, not stabilised, not in custody | bruises (health above 60 %) are no casualty: the strict row *"nobody sends an ambulance for a fist fight"* stays |
+| anybody hurt there, not only a fighter | 📐 the user, live: with everybody down the officer *"found no one alive to arrest, getting back to car and leaving"* |
+| ⛔ rejected: a second officer's job (`MedicalResponse`) from the HQ | the car has one officer besides its driver, and he has the arrest in hand |
+
+Scenario: `s6-street-fight-hurt` (living-town). Rail: `StreetFightTests.CE13472_*`.
 
 ### 13.4 Build order *(each step its rail, red-proved, and its no-situation case)*
 

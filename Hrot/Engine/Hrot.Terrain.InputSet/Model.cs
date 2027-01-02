@@ -19,7 +19,9 @@ public static class GarageDoor
 
 /// <summary>⭐ CE-13304 (§16) — one point of interest (<c>pois/pois.geojson</c>): its kind (a SumoSharp <c>PedPoiKind</c> name, or <c>Helipad</c>), position, the deciding OSM
 /// <c>key=value</c>, name and entrance.</summary>
-public sealed record PoiFeature(string Kind, double X, double Y, string Tag, string? Name, (double X, double Y)? Entrance);
+/// <summary>⭐ CE-13480 — <paramref name="Facing"/> is the way a bench's sitters look (a unit vector, X east, Y north); <paramref name="Capacity"/> its places. Both optional.</summary>
+public sealed record PoiFeature(string Kind, double X, double Y, string Tag, string? Name, (double X, double Y)? Entrance,
+                                (double X, double Y)? Facing = null, int? Capacity = null);
 
 /// <summary>One building (R-4191: every building its own exact template): a closed counter-clockwise footprint (first == last).</summary>
 public sealed record Building(

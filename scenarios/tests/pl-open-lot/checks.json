@@ -1,9 +1,7 @@
 {
-  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
-  "runFor": 70,
-  "golden": {
-    "every": 5
-  },
+  "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445) · ③–⑤ (CE-13446 2027-01-02): the drivers by network id (1046 Shopper 1's, 1047 Shopper 2's, as spawned).",
+  "runFor": 180,
+  "golden": false,
   "expect": [
     {
       "name": "① Shopper 1's bay is RESERVED before it sets off (granted while it still stands where it started)",
@@ -132,6 +130,114 @@
       "op": "<=",
       "value": 10,
       "after": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "③ Shopper 1's driver gets out by his door and walks to the shop's front (≤ 3 m)",
+      "on": "near",
+      "who": "1046",
+      "point": [
+        220,
+        154.5
+      ],
+      "within": 3,
+      "after": "② Shopper 1 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "④ Shopper 1 stays in its bay while he shops (≥ 15 s)",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        201.3,
+        135.5
+      ],
+      "within": 0.8,
+      "for": 15,
+      "after": "③ Shopper 1's driver gets out by his door and walks to the shop's front (≤ 3 m)"
+    },
+    {
+      "name": "⑤ Shopper 1's driver walks back and gets in",
+      "on": "near",
+      "who": "1046",
+      "point": [
+        201.3,
+        135.5
+      ],
+      "within": 2,
+      "after": "④ Shopper 1 stays in its bay while he shops (≥ 15 s)"
+    },
+    {
+      "name": "⑤ Shopper 1 backs out and leaves (home by the end)",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        190,
+        120
+      ],
+      "within": 5,
+      "atEnd": true
+    },
+    {
+      "name": "⑤ … and Shopper 1's bay is freed",
+      "on": "field",
+      "who": "Shopper 1",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Released",
+      "atEnd": true
+    },
+    {
+      "name": "③ Shopper 2's driver gets out by his door and walks to the shop's front (≤ 3 m)",
+      "on": "near",
+      "who": "1047",
+      "point": [
+        220,
+        154.5
+      ],
+      "within": 3,
+      "after": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "④ Shopper 2 stays in its bay while he shops (≥ 15 s)",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        203.8,
+        135.5
+      ],
+      "within": 0.8,
+      "for": 15,
+      "after": "③ Shopper 2's driver gets out by his door and walks to the shop's front (≤ 3 m)"
+    },
+    {
+      "name": "⑤ Shopper 2's driver walks back and gets in",
+      "on": "near",
+      "who": "1047",
+      "point": [
+        203.8,
+        135.5
+      ],
+      "within": 2,
+      "after": "④ Shopper 2 stays in its bay while he shops (≥ 15 s)"
+    },
+    {
+      "name": "⑤ Shopper 2 backs out and leaves (home by the end)",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        196,
+        105
+      ],
+      "within": 5,
+      "atEnd": true
+    },
+    {
+      "name": "⑤ … and Shopper 2's bay is freed",
+      "on": "field",
+      "who": "Shopper 2",
+      "path": "BayGrant.Result",
+      "op": "==",
+      "value": "Released",
+      "atEnd": true
     }
   ]
 }
