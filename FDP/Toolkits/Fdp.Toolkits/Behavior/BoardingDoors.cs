@@ -51,7 +51,7 @@ namespace Fdp.Toolkit.Behavior
         {
             door = null!; seatLocal = default;
             if (!Carrier(repo, vehicle, seat, out var openings, out var carrier)) return false;
-            bool placed = carrier.Seats[seat].HasPlace;
+            bool placed = carrier.Seats[seat].HasPlace && carrier.Seats[seat].Pose != SeatPose.Stand;   // ⭐ CE-13470 — who stands in a pickup's bed has no door unless one NAMES his seat: he climbs over the side, as before
             float best = float.MaxValue;
             for (int i = 0; i < openings.Length; i++)
             {
@@ -62,7 +62,7 @@ namespace Fdp.Toolkit.Behavior
                 if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; door = openings[i]; }
             }
             if (door is null) return false;
-            int to = placed && carrier.Seats[seat].Pose != SeatPose.Stand && door.Seats.Contains(seat) ? seat : door.Seats[0];
+            int to = placed && door.Seats.Contains(seat) ? seat : door.Seats[0];
             if (to >= carrier.Seats.Count || !carrier.Seats[to].HasPlace) return false;
             seatLocal = new Vector3(carrier.Seats[to].X, carrier.Seats[to].Y, carrier.Seats[to].Z);
             return true;

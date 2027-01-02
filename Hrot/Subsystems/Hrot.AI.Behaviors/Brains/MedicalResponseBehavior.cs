@@ -100,6 +100,8 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-15056</c> — when he last said he is on his way to the ambulance; and 1 once nobody is left and he goes back to it himself.</summary>
             public SimInstant BoardingSaidAt;
             public byte GoesBack;
+            /// <summary>⭐ <c>CE-13462</c> ② — 1 while he rides with his LOADED ambulance: it may come back for the dead (EmergencyRun), and then he gets out again.</summary>
+            public byte RidesBack;
             public PickUpNodeParams Take;
             public LoadCasualtyNodeParams Load;
             public EmbarkNodeParams Board;
@@ -165,6 +167,14 @@ namespace Hrot.AI.Behaviors.Brains
                 ws.HasScene = 1;
             }
             if (ws.Done != 0) return NodeStatus.Success;
+            // ⭐⭐ CE-13462 ② (R-4482) — he rode away with his loaded ambulance; it came BACK for the dead (EmergencyRun's Home leg): standing empty near the scene
+            //   again, he gets out and carries on — ⛔ no new order (the HQ orders a crew once per incident, IncidentScene.OrderMedics). 📐 §20.1f
+            if (ws.RidesBack != 0)
+            {
+                if (!BackAtTheScene(in p, in ws, world, self)) return NodeStatus.Running;
+                ws.RidesBack = 0; ws.GoesBack = 0; ws.IsOut = 0; ws.Asking = 0; ws.EmptyAsks = 0; ws.HasStarted = 0; ws.Board = default;
+                return NodeStatus.Running;
+            }
 
             // ⭐ CE-13355 — a crew man ordered from his seat gets out first (⛔ a man CARRIED is a casualty, never a medic: only a seated rider)
             if (ws.IsOut == 0)
@@ -214,6 +224,7 @@ namespace Hrot.AI.Behaviors.Brains
                     if (ws.CasualtyPacked != 0) TreatCasualtyNodes.Leave(world, self, ref ws.Treating);
                     ws.CasualtyPacked = 0; ws.FromCcs = 0; ws.Treating = default;
                     Unclaim(world, self);
+                    ws.RidesBack = 1;   // ⭐ ② — he rides with it; it may come back for the dead
                     return GoBack(ref ws, in p, world, self, world.SimulationTime);
                 }
                 WaitForMe(world, self, p.Vehicle);
@@ -313,8 +324,23 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13462</c> ① — his own ambulance is here and carries a casualty, and he is not in it.</summary>
         private static bool MyAmbulanceIsLoaded(in MedicalResponseParams p, EntityRepository world, Entity self)
-            => !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && EmergencyRunBehavior.CarriesCasualty(world, p.Vehicle)
+            => !p.Vehicle.IsNull && world.IsAlive(p.Vehicle) && EmergencyRunBehavior.Loaded(world, p.Vehicle)   // ⭐ ② a body too
                && !(world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(self) && world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity == p.Vehicle);
+
+        /// <summary>⭐ <c>CE-13462</c> ② — he sits in his own ambulance, it stands still, carries nobody, within <see cref="BackAtSceneMetres"/> of his scene.</summary>
+        private static bool BackAtTheScene(in MedicalResponseParams p, in MedicalResponseState ws, EntityRepository world, Entity self)
+        {
+            if (p.Vehicle.IsNull || !world.IsAlive(p.Vehicle) || !world.HasComponent<SimTransform>(p.Vehicle)) return false;
+            if (!SeatedInAVehicle(world, self) || world.GetComponentRO<IsEmbarkedTag>(self).VehicleEntity != p.Vehicle) return false;
+            if (EmergencyRunBehavior.Loaded(world, p.Vehicle)) return false;
+            if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(p.Vehicle)
+                && world.GetComponentRO<SimVelocity>(p.Vehicle).Linear.LengthSquared() > StandingMps * StandingMps) return false;
+            var at = world.GetComponentRO<SimTransform>(p.Vehicle).Position;
+            return Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(ws.Scene.X, ws.Scene.Y)) <= BackAtSceneMetres;
+        }
+
+        /// <summary>⭐ <c>CE-13462</c> ② — back at the scene: within this of it (m), and standing below this (m/s).</summary>
+        public const float BackAtSceneMetres = 80f, StandingMps = 0.3f;
 
         /// <summary>⭐ <c>CE-13462</c> ① — "wait for me": his claim on the man he treats also names his ambulance, renewed, ⛔ keeping its <c>Since</c> (the older claim
         /// wins a tie, <see cref="AnotherHasHim"/> — a fresh one would give his man away).</summary>
@@ -386,6 +412,8 @@ namespace Hrot.AI.Behaviors.Brains
             var status = EmbarkNodes.Embark(ref ws.Board, self, world);
             if (status == NodeStatus.Running) return NodeStatus.Running;
             Unclaim(world, self);
+            if (status == NodeStatus.Success && ws.RidesBack != 0) return NodeStatus.Running;   // ⭐ CE-13462 ② — aboard, riding; not done
+            ws.RidesBack = 0;
             ws.Done = 1;
             return NodeStatus.Success;
         }

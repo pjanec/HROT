@@ -39,6 +39,16 @@ namespace Fdp.Toolkit.Terrain.Tests
 
         private static TerrainWorld Parse() => TerrainWorldParser.Parse(World);
 
+        /// <summary>⭐⭐ <c>CE-13469</c> (the user, live: <i>"some crowd members got on top of a tree"</i>) — pressed into a tree's trunk a man stands on the ground there, never on its top. 🔴 Red-proof: the trunk as any solid ⇒ 15.</summary>
+        [Fact]
+        public void CE13469_InsideATreesTrunk_TheGroundIsTheGround()
+        {
+            var w = TerrainWorldParser.Parse("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kind":"tree","height":15},"geometry":{"type":"Point","coordinates":[10,10]}}]}""");
+            Assert.Equal(0f, w.SurfaceZ(10f, 10f, 0f), 3);      // ★
+            Assert.Equal(0f, w.SurfaceZ(10.2f, 10f, 0f), 3);
+            Assert.Equal(0f, w.SurfaceZ(12f, 10f, 0f), 3);
+        }
+
         /// <summary>⭐ <c>CE-5503</c> — a <c>sand</c> surface: parsed, and the surface type at a point on it. 🔴 Red-proof: the parser without its <c>"sand"</c> case refuses the world.</summary>
         [Fact]
         public void CE5503_ASandSurface_IsParsed_AndAnswersAtItsPoints()

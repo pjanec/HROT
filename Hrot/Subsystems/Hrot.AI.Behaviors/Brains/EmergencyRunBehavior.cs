@@ -68,6 +68,9 @@ namespace Hrot.AI.Behaviors.Brains
             /// <summary>⭐ <c>CE-13325</c> — decided ONCE, on leaving the scene: 1 = a P1 / P2 is aboard ⇒ priority home. ⛔ Never re-read per frame: a
             /// casualty who dies on the way must not stand the run down mid-street, and a flapping beacon is a realism defect (<c>R-3130</c>).</summary>
             public byte CarriesCasualty;
+            /// <summary>⭐ <c>CE-13462</c> ② — decided with <see cref="CarriesCasualty"/>, on leaving: 1 = a BODY is aboard (admitted dead on arrival, §10a); and how many times
+            /// it has come back to its stand for the dead (at most <see cref="MaxReturnsForTheDead"/>).</summary>
+            public byte CarriesBody, ReturnsForTheDead;
             /// <summary>⭐ <c>CE-13364</c> — 1 = the issued move ends beside the wrecks, not at the leg's goal.</summary>
             public byte Round;
             /// <summary>Where that move goes.</summary>
@@ -147,6 +150,46 @@ namespace Hrot.AI.Behaviors.Brains
         /// ⭐ <c>CE-13325</c> — is a P1 (<c>Incapacitated</c>) or P2 (<c>Wounded</c>) aboard <paramref name="vehicle"/>? ⭐ An index loop over the fixed
         /// buffer: ⛔ no allocation, no LINQ (<c>R-2084</c>). ⚠ A cross-entity READ of a passenger's injury, declared and served from the tick-start view.
         /// </summary>
+        /// <summary>⭐⭐ <c>CE-13462</c> (R-4482, §20.1f) — LOADED: a living casualty OR a body aboard — the one signal the run leaves on, admits on, and the crew
+        /// goes back on (<c>MedicalResponseBehavior</c>). ⛔ A body is not <see cref="CarriesCasualty"/> (no priority, no beacon): 📐 before, a body-only load held
+        /// the stand for ever and was never admitted.</summary>
+        public static bool Loaded(EntityRepository world, Entity vehicle) => CarriesCasualty(world, vehicle) || CarriesBody(world, vehicle);
+
+        /// <summary>⭐ <c>CE-13462</c> — a dead PERSON rides in <paramref name="vehicle"/>. ⛔ No allocation.</summary>
+        public static bool CarriesBody(EntityRepository world, Entity vehicle)
+        {
+            if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
+            ref readonly var buffer = ref world.GetComponentRO<PassengerBuffer>(vehicle);
+            if (buffer.Count == 0) return false;
+            for (int i = 0; i < PassengerBuffer.Capacity; i++)
+            {
+                var p = buffer.Passengers[i];
+                if (!p.IsNull && world.IsAlive(p) && Fdp.Toolkit.Combat.Injury.StateOf(world, p) == Fdp.Toolkit.Combat.InjuryState.Dead) return true;
+            }
+            return false;
+        }
+
+        /// <summary>⭐ <c>CE-13462</c> ② — how far round its stand a body brings an ambulance back (m), and how often it comes back.</summary>
+        public const float DeadAtStandMetres = 60f;
+        public const byte MaxReturnsForTheDead = 4;
+
+        /// <summary>⭐ <c>CE-13462</c> ② — a dead PERSON lies within <see cref="DeadAtStandMetres"/> of <paramref name="at"/>, in nobody's seat or hands: ⛔ not an animal,
+        /// not a vehicle (a person has <c>InjuryThresholds</c>). Called once, on coming home — never per frame.</summary>
+        public static bool DeadLeftAt(EntityRepository world, Vector3 at)
+        {
+            if (!world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.Components.InjuryThresholds>()) return false;
+            foreach (var e in world.Query().With<Fdp.Toolkit.Combat.Components.InjuryThresholds>().With<SimTransform>().Build())
+            {
+                if (Fdp.Toolkit.Combat.Injury.StateOf(world, e) != Fdp.Toolkit.Combat.InjuryState.Dead) continue;
+                if (world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(e)) continue;
+                if (Fdp.Toolkit.Animals.Animals.IsAnimal(world, e)) continue;
+                var p = world.GetComponentRO<SimTransform>(e).Position;
+                float dx = p.X - at.X, dy = p.Y - at.Y;
+                if (dx * dx + dy * dy <= DeadAtStandMetres * DeadAtStandMetres) return true;
+            }
+            return false;
+        }
+
         public static bool CarriesCasualty(EntityRepository world, Entity vehicle)
         {
             if (!world.IsComponentTypeRegistered<PassengerBuffer>() || !world.HasComponent<PassengerBuffer>(vehicle)) return false;
@@ -247,7 +290,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐⭐ CE-13330 (aero, MD-4, §21.8) — AN AMBULANCE WAITS FOR ITS CASUALTY. The passenger IS the signal (⛔ never a timer, and
                 //   ⛔ never a blackboard the vehicle cannot see): the medics stretcher him aboard, CarriesCasualty turns true, and only then
                 //   does the run leave. ⛔ A fire engine (WaitsForCasualty 0) is untouched — it would otherwise hold its stand for ever.
-                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && (!CarriesCasualty(world, self) || MedicComes(ref s, world, self))) || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
+                if (p.HoldsStand != 0 || (p.WaitsForCasualty != 0 && (!Loaded(world, self) || MedicComes(ref s, world, self)))   /* ⭐ CE-13462 — a body too */ || (p.WaitsForCrew != 0 && !CrewBack(ref s, world, self)))
                 {
                     SetBeacon(world, self, BeaconOn(leg, false));
                     return NodeStatus.Running;
@@ -255,6 +298,7 @@ namespace Hrot.AI.Behaviors.Brains
                 // ⭐ CE-13325 — the home leg is decided ONCE, HERE, on leaving. ⛔ Never re-read per frame (R-3130: a casualty dying mid-street
                 //   must not stand the run down, and a flapping beacon is the realism defect).
                 s.CarriesCasualty = CarriesCasualty(world, self) ? (byte)1 : (byte)0;
+                s.CarriesBody = CarriesBody(world, self) ? (byte)1 : (byte)0;   // ⭐ CE-13462
                 Advance(ref s, Leg.ToExitRoad);
                 return NodeStatus.Running;
             }
@@ -414,7 +458,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   (HospitalAdmission.AdmitFrom): the ambulance here, the air ambulance from its own run — ⛔ never a second unload per vehicle kind.
             //   ⚠ A hospital FULL for his priority leaves him aboard and admits nobody: the run then drives on rather than dropping him in the
             //   car park (the "full hospital" case the handoff asked to be named).
-            if (leg == Leg.Home && carries)
+            if (leg == Leg.Home && (carries || s.CarriesBody != 0))   // ⭐ CE-13462 — a body is admitted too (dead on arrival)
             {
                 var hospital = Fdp.Toolkit.Behavior.HospitalAdmission.HospitalAt(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
                 // ⭐⭐ CE-15057 (and ship's CE-16049, the same fix found from lc-showcase-patrol-notices) — it unloads and deletes OTHER entities and takes the hospital's bed: inside the brains' parallel phase it is a follow-up (as HandOverPrisoners). 📐 ir-traffic-accident threw here
@@ -424,6 +468,17 @@ namespace Hrot.AI.Behaviors.Brains
             }
 
             if (leg == Leg.Home) HandOverPrisoners(world, self);
+            // ⭐⭐ CE-13462 ② (🔒 R-4482: "the ambulance comes back for the dead after admitting") — home from a run that carried someone, with bodies still lying at
+            //   its stand: back to the stand, the beacon off (no emergency), and its crew (riding with it, MedicalResponse) load the next. 📐 lc-showcase-armed-response:
+            //   two guards, two gangsters and a medic lay there for good once both ambulances had gone. ⛔ At most MaxReturnsForTheDead — never an endless shuttle
+            if (leg == Leg.Home && p.WaitsForCasualty != 0 && (carries || s.CarriesBody != 0) && s.ReturnsForTheDead < MaxReturnsForTheDead && DeadLeftAt(world, p.Stand))
+            {
+                s.ReturnsForTheDead++;
+                s.CarriesCasualty = 0; s.CarriesBody = 0;
+                Advance(ref s, Leg.ToStand);
+                SetBeacon(world, self, false);
+                return NodeStatus.Running;
+            }
             Advance(ref s, Next(leg));
             if ((Leg)s.Leg == Leg.Done)
             {

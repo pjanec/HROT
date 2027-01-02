@@ -165,7 +165,7 @@ namespace Hrot.AI.Behaviors.Brains
         private static void Walk(ref BreakUpFightState s, Entity self, EntityRepository world, Vector3 to)
         {
             if (s.Walking != 0 && Flat(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, StandOffM * 0.8f, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, WalkSpeed, StandOffM * 0.8f, MoveGait.Upright /* CE-13472 */, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref BreakUpFightState s, Entity self, EntityRepository world)

@@ -237,7 +237,7 @@ namespace Hrot.AI.Behaviors.Brains
                     var point = BoardingDoors.PointFor(world, man, vehicle);   // ⭐ CE-13409 — the PRISONER's door: the back one
                     // ⭐ CE-13375 — an escort walks at his prisoner's pace and waits when he lags (the second bound: not stop-and-go on the same metre)
                     if (far > (s.Walking != 0 ? WaitForHimM : ResumeHimM)) { Halt(ref s, self, world); return NodeStatus.Running; }
-                    if (Vector3.Distance(at, point) > CarPointM) { Walk(ref s, self, world, point, escorting: true); return NodeStatus.Running; }
+                    if (Vector3.Distance(at, point) > CarPointM) { Walk(ref s, self, world, point); return NodeStatus.Running; }
                     Halt(ref s, self, world);
                     if (far <= ArriveWithHimM) s.Phase = (byte)Phase.Seat;
                     return NodeStatus.Running;
@@ -447,10 +447,11 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ <c>CE-13375</c> — escorting, he walks upright too: a tactical move under alarm is re-paced to a rush (📐 4 m/s asked), which no cuffed man keeps up with.
         /// ⭐ <c>CE-13381</c> — hunting, he runs UPRIGHT: 📐 s6-street-robbery, a policeman who sees a gunman goes crouched by default, at 1.5 m/s, and nobody was ever caught at that.</summary>
-        private static void Walk(ref ArrestState s, Entity self, EntityRepository world, Vector3 to, float speed = WalkSpeed, bool escorting = false)
+        /// <remarks>⭐ <c>CE-13472</c> — and every other step of an arrest too: he walks up to a man who gives himself up on his feet.</remarks>
+        private static void Walk(ref ArrestState s, Entity self, EntityRepository world, Vector3 to, float speed = WalkSpeed)
         {
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) == NodeStatus.Running) return;
-            if (LocomotionMoveTo.Issue(world, self, to, speed, 0.5f, speed > WalkSpeed || escorting ? MoveGait.Upright : MoveGait.Tactical, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
+            if (LocomotionMoveTo.Issue(world, self, to, speed, 0.5f, MoveGait.Upright, source: MoveSource.Order)) { s.Walking = 1; s.WalkTo = to; }
         }
 
         private static void Halt(ref ArrestState s, Entity self, EntityRepository world)
