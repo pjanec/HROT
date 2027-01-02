@@ -291,7 +291,7 @@ namespace Hrot.AI.Behaviors.Brains
             //   enough) is untouched: every post, in plan order. 📐 ir-dispatch: a patrol car's 2 men against an 8-post plan were never "secure".
             // ⭐⭐ CE-13360 — the incident's first aider is off the posts while he treats and carries
             var aider = FirstAid(ref p, ref ws, self, world, in roster);
-            int men = LiveMen(in roster, ref ws, world) - (aider.IsNull ? 0 : 1);
+            int men = LiveMen(in roster, ref ws, world, aider);
             Span<bool> manned = stackalloc bool[MaxPosts];
             int canMan = Math.Min(ws.Count, men);
             NearestPosts(ref ws, canMan, manned);
@@ -371,14 +371,14 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>⭐ CE-3928 ② — the commander's live MEN: the people in its roster and the RIDERS of the vehicles in it (a station's car is the
         /// roster entry and its crew ride in its seats — StationLaunch), counting a man already on a post once (a crewman who got out is no longer a rider).</summary>
-        private static unsafe int LiveMen(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world)
+        private static unsafe int LiveMen(in UnitRoster roster, ref SecureSceneState ws, EntityRepository world, Entity aider)
         {
             int n = 0;
             for (int k = 0; k < ws.Count; k++)
                 if (ws.ManOf[k] != 0 && CombatLife.IsAlive(world, new Entity((ulong)ws.ManOf[k]))) n++;
             int i = 0, seat = 0;
             while (NextCandidate(in roster, world, ref i, ref seat, out var man))
-                if (!Assigned(ref ws, man)) n++;
+                if (man != aider && !Assigned(ref ws, man)) n++;   // ⛔ never "less one for the aider": out of the car and off his post he is in neither list (📐 lc-showcase-square, CE-19059: two officers, one aiding ⇒ nobody to hold a post, the scene never secure)
             return n;
         }
 
