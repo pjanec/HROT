@@ -158,7 +158,7 @@ InfantrySquadAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputBy
 InfantrySquadHold | hostedInput=Hrot.AI.Behaviors.Orders.HoldOrder | inputBytes=1464
 InfantrySquadMove | hostedInput=Hrot.AI.Behaviors.Orders.MoveOrder | inputBytes=1488
 JoinFormation | hostedInput=Hrot.AI.Behaviors.Brains.CgfNodes+JoinFormationParams | inputBytes=44
-LadderRescue | hostedInput=Hrot.Map.Definitions.Behavior.LadderRescueParamsJsonDto | inputBytes=112
+LadderRescue | hostedInput=Hrot.Map.Definitions.Behavior.LadderRescueParamsJsonDto | inputBytes=152
 LandPlatformAttack | hostedInput=Hrot.AI.Behaviors.Orders.AttackOrder | inputBytes=400
 LandingAccuracy | hostedInput=- | inputBytes=272
 LeaveGarage | hostedInput=Hrot.AI.Behaviors.Brains.GarageParams | inputBytes=96
