@@ -5197,6 +5197,45 @@ namespace CarKinem.Tests.Systems
             Assert.True(changes <= 2 && most < 20f && off < 2.5f, what);
         }
 
+        /// <summary>⭐⭐ <c>CE-13461</c> — tut-119 at 69 s: two onlookers stand in the one free lane beside a wreck, a wall on the other side. For an ambulance with its beacon lit they make way as it comes: it never stands longer than a second and gets past, touching nobody.
+        /// 🔴 Red-proof: the beacon not asked ⇒ it stands there for three seconds first.</summary>
+        [Fact]
+        public void CE13461_OnlookersMakeWay_ForABeacon_AsItComes()
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 6f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car); InTheGrid(repo, e);
+            repo.RegisterComponent<EntityInfo>(); repo.AddComponent(e, new EntityInfo { ForceId = ForceId.Neutral });
+            repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(); repo.AddComponent(e, new Fdp.Toolkit.Behavior.Components.VehicleLights { Emergency = Fdp.Toolkit.Behavior.Components.VehicleLights.BeaconBit });
+            repo.RegisterComponent<Fdp.Toolkit.Civilians.CivilianState>();
+            StandingCar(repo, new Vector3(0f, -43.7f, 0f)); StandingCar(repo, new Vector3(0f, -36.3f, 0f));   // no room to go round them
+            var crowd = new Entity[2];
+            for (int k = 0; k < 2; k++)
+            {
+                crowd[k] = StandingCar(repo, new Vector3(-4f - 1.3f * k, -40.3f + 0.7f * k, 0f));
+                repo.SetComponent(crowd[k], VehiclePresets.GetPreset(VehicleClass.Pedestrian)); repo.SetAuthority<SimTransform>(crowd[k], true);
+                repo.AddComponent(crowd[k], new EntityInfo { ForceId = ForceId.Neutral }); repo.AddComponent(crowd[k], new Fdp.Toolkit.Civilians.CivilianState());
+            }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float nearest = float.MaxValue, stood = 0f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = Vector2.Normalize(new Vector2(f3.X, f3.Y));
+                if (MathF.Abs(repo.GetComponent<VehicleState>(e).Speed) < 0.3f && t.Position.X < 30f) stood += 1f / 60f;
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y + 40f:F1} v{repo.GetComponent<VehicleState>(e).Speed:F1} | {repo.GetComponent<SimTransform>(crowd[0]).Position.Y + 40f:F1} {repo.GetComponent<SimTransform>(crowd[1]).Position.Y + 40f:F1})"));
+                foreach (var who in crowd)
+                {
+                    var mp = repo.GetComponent<SimTransform>(who).Position; var d = new Vector2(mp.X - t.Position.X, mp.Y - t.Position.Y);
+                    float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                    nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                }
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there && stood < 1f && nearest > 0.1f, System.FormattableString.Invariant($"there {there}, stood {stood:F1} s, {nearest:F2} m from them:") + log);
+        }
+
         /// <summary>⭐⭐ <c>CE-13461</c> — a car coming the other way in the next lane (3.2 m aside) is passed straight; one that cuts across into its lane is still given way to. 🔴 Red-proofs: oncoming not asked ⇒ row 1 · what it crosses not asked ⇒ row 2.</summary>
         [Theory]
         [InlineData(0f, true)]

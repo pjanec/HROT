@@ -300,6 +300,8 @@ arrives within 2.5 m, the excursion bounded) — red-proofed. Behaviors' CE-2205
 
 ⭐⭐⭐ People standing or walking on its line are passed on ONE side by shifting the line it follows (`AsideOfPeople`), from 18 m off, smoothly, chosen by where the first stands from the PATH; the avoidance decided afresh each tick and threw the wheel from lock to lock. ⛔ Not for one who crosses BEFORE it (> 0.5 m/s across: he is waited for, CE-18127; one crossing beside it is still passed), nor where a wall, water or a standing vehicle leaves no room (the brake, as before), nor more than 3.5 m.
 
+⭐⭐ For a BEACON people make way as it comes: civilians on their feet within 14 m of its nose and in its way step off it at once (CE-13434's 3 s of waiting is for a vehicle with none), and one who walks AWAY from its way needs no room. 📐 `tut-119`: two onlookers stood in the one free lane beside the wrecks; the ambulance braked, stood, and took that for its stand 18 m short — the medic could not get the man aboard.
+
 Rails `CarKinematicsSystemTests.CE13461_*` (4 rows, 430–490° without the rule). Scenario rows: `lc-showcase-armed-response` — no circle in a junction (`flicker what: turn`), no weaving.
 
 ## 5d. The rotorcraft: a flyer that IS its warhead strikes its point — never brakes, never arrives — `CE-2211` (`2026-10-16`, behaviors, cross-lane)

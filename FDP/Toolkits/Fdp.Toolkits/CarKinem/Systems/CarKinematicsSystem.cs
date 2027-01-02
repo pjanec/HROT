@@ -91,13 +91,16 @@ namespace CarKinem.Systems
                     if (repo.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(man) is { Kind: Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle or Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle } door)
                         _boarding.Add(door.Vehicle);
             _waiting.Clear();
+            bool lights = repo.IsComponentTypeRegistered<Fdp.Toolkit.Behavior.Components.VehicleLights>();
             if (repo.IsComponentTypeRegistered<FrustrationTicks>() && repo.IsComponentTypeRegistered<EntityInfo>())   // ⭐ CE-13434 — the civilian vehicles people hold up: built here (serial), only read in the parallel update
                 foreach (var v in repo.Query().With<FrustrationTicks>().With<VehicleParams>().With<SimTransform>().Build())
                 {
                     ref readonly var held = ref repo.GetComponentRO<FrustrationTicks>(v);
-                    if ((float)held.YieldingSeconds < StepAsideAfterSeconds || held.YieldingToAnimal == 0 || !HasHull(repo, v) || !IsCivil(repo, v)) continue;
+                    bool beacon = lights && repo.HasComponent<Fdp.Toolkit.Behavior.Components.VehicleLights>(v) && repo.GetComponentRO<Fdp.Toolkit.Behavior.Components.VehicleLights>(v).Beacon;   // ⭐ CE-13461 — for a beacon people make way as it comes
+                    bool comes = beacon && repo.HasComponent<VehicleState>(v) && MathF.Abs(repo.GetComponentRO<VehicleState>(v).Speed) > 1f;
+                    if ((held.YieldingToAnimal == 0 && !comes) || (!beacon && (float)held.YieldingSeconds < StepAsideAfterSeconds) || !HasHull(repo, v) || !IsCivil(repo, v)) continue;
                     var at = repo.GetComponentRO<SimTransform>(v).Position;
-                    _waiting.Add((HullOf(repo, v, new Vector2(at.X, at.Y)), at.Z));
+                    _waiting.Add((HullOf(repo, v, new Vector2(at.X, at.Y)), at.Z, beacon ? StepAsideForBeaconM : StepAsideAheadM));
                 }
             if (_climbs) _lifts.Refresh(repo, _terrainWorld);   // ⭐ CE-3616 (underground D4) — the lift cars the riders read: built here (serial), never in the parallel step
             if (_climbs && _terrainWorld != null) Fdp.Toolkit.Navigation.ClimbReach.LinksOf(_terrainWorld);   // ⭐ CE-13062 (VT-12) — the player's climb links, built here (serial), never lazily in the parallel move
@@ -1914,7 +1917,7 @@ namespace CarKinem.Systems
 
         [Fdp.Core.FrameScratch("cleared and filled in the serial pre-pass")]
         private readonly System.Collections.Generic.HashSet<Entity> _boarding = new();   // ⭐ CE-13409
-        private readonly System.Collections.Generic.List<(ParkedHull Hull, float Z)> _waiting = new();   // ⭐ CE-13434
+        private readonly System.Collections.Generic.List<(ParkedHull Hull, float Z, float Ahead)> _waiting = new();   // ⭐ CE-13434
 
         [Fdp.Core.WorldDerived("the lift cars as the riders see them: rebuilt in the serial pre-pass when the world or the cars change")]
         private readonly Fdp.Toolkit.Navigation.LiftRide.Table _lifts = new();
@@ -2945,7 +2948,7 @@ namespace CarKinem.Systems
             var dir = Vector2.Normalize(way);
             if (!Stands(repo, other) && !Oncoming(repo, other, dir)) return false;
             var to = at - self;
-            return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + BesideReach(repo, other, at, way);
+            return MathF.Abs(to.X * dir.Y - to.Y * dir.X) >= p.Width * 0.5f + BesideReach(repo, other, at, self, way);
         }
 
         /// <summary>⭐ <c>CE-13461</c> — a vehicle coming the other way: on its own side, with room, it is no reason to swerve (📐 1643 at 317 s: 4 m out and back for a car 1 m clear in the opposite lane). One that cuts across needs more room by what it crosses in a second.</summary>
@@ -2968,7 +2971,7 @@ namespace CarKinem.Systems
         public const float WalkerMps = 3f;
 
         /// <summary>⭐ <c>CE-13461</c> — how far from its centre <paramref name="other"/> and the room kept beside it reach across <paramref name="way"/> (m).</summary>
-        private static float BesideReach(EntityRepository repo, Entity other, Vector2 at, Vector2 way)
+        private static float BesideReach(EntityRepository repo, Entity other, Vector2 at, Vector2 self, Vector2 way)
         {
             var dir = way.LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(way);
             float reach = PersonHalfM + PersonBesideMarginM;
@@ -2977,7 +2980,7 @@ namespace CarKinem.Systems
                 var hull = HullOf(repo, other, at);
                 reach = hull.HalfLength * MathF.Abs(hull.Fwd.X * dir.Y - hull.Fwd.Y * dir.X) + hull.HalfWidth * MathF.Abs(Vector2.Dot(hull.Fwd, dir)) + StandsBesideMarginM;
             }
-            if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; reach += MathF.Abs(v.X * dir.Y - v.Y * dir.X); }   // what it crosses in a second
+            if (repo.HasComponent<SimVelocity>(other)) { var v = repo.GetComponentRO<SimVelocity>(other).Linear; float off = dir.X * (at.Y - self.Y) - dir.Y * (at.X - self.X), across = dir.X * v.Y - dir.Y * v.X; if (off * across < 0f) reach += MathF.Abs(across); }   // what it crosses TOWARD the way in a second; one who steps off it needs none
             return reach;
         }
 
@@ -3015,7 +3018,7 @@ namespace CarKinem.Systems
                 bool crosses = MathF.Abs(v.X * dir.Y - v.Y * dir.X) > CrossingMps;
                 if (crosses && along > 0.5f * p.Length) continue;   // one who CROSSES before it is waited for, never slipped round (CE-18127); one beside it is still passed
                 var off = at - line;
-                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + (crosses ? PersonHalfM + PersonBesideMarginM + 0.5f : BesideReach(repo, e, at, dir));
+                float left = dir.X * off.Y - dir.Y * off.X, clear = p.Width * 0.5f + (crosses ? PersonHalfM + PersonBesideMarginM + 0.5f : BesideReach(repo, e, at, line, dir));
                 if (_health && !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, e) && MathF.Abs(left) > p.Width * 0.5f + ManDownHullMarginM) continue;   // CE-6014 — one who lies clear of its hull needs no more room
                 people[count++] = (left, clear);
                 if (MathF.Abs(left) < clear && along < first) { first = along; firstLeft = left; firstClear = clear; }
@@ -3034,7 +3037,7 @@ namespace CarKinem.Systems
                 float along = Vector2.Dot(at - pos, dir);
                 if (along < 0f || along > AsideFromM) continue;
                 var off = at - line - there;
-                if (MathF.Abs(off.X * dir.Y - off.Y * dir.X) < p.Width * 0.5f + BesideReach(repo, e, at, dir) - StandsBesideMarginM + 0.2f) return 0f;
+                if (MathF.Abs(off.X * dir.Y - off.Y * dir.X) < p.Width * 0.5f + BesideReach(repo, e, at, line, dir) - StandsBesideMarginM + 0.2f) return 0f;
             }
             float share = first >= 0f ? Math.Clamp((AsideFromM - first) / AsideOverM, 0f, 1f) : Math.Clamp((first - back) / 3f, 0f, 1f);
             if (_terrain != null && !HullClearance.LaneClear(_terrain, pos, line + there + dir * (Vector2.Dot(pos - line, dir) + MathF.Max(first, 0f) + 0.5f * p.Length), z, in p)) return 0f;
@@ -3230,6 +3233,9 @@ namespace CarKinem.Systems
 
         /// <summary>⭐ <c>CE-13434</c> — a civilian vehicle has waited this long (s) for those about it before they step aside; how far before its nose and beside it they do (m), and how fast (m/s).</summary>
         public const float StepAsideAfterSeconds = 3f, StepAsideAheadM = 5f, StepAsideBesideM = 1.6f, StepAsideMps = 1.2f;
+        /// <summary>⭐⭐ <c>CE-13461</c> — for a vehicle with its BEACON lit they do at once, as it comes, this far (m) before its nose. 📐 tut-119: two onlookers stood in the one free lane beside the wrecks; the ambulance braked, stood,
+        /// and had taken that for its stand, 18 m short, before they moved: the medic could not get the man aboard.</summary>
+        public const float StepAsideForBeaconM = 14f;
 
         /// <summary>
         /// ⭐⭐ <c>CE-13434</c> — onlookers make way: this civilian stands on his feet, his hands free (he treats nobody, he is not on the phone), within the way of a civilian vehicle that has waited
@@ -3243,11 +3249,11 @@ namespace CarKinem.Systems
                 || Fdp.Toolkit.Combat.Gestures.Of(repo, self) is Fdp.Toolkit.Combat.GestureKind.Treating or Fdp.Toolkit.Combat.GestureKind.PhoneCall or Fdp.Toolkit.Combat.GestureKind.HandsUp) return false;
             for (int i = 0; i < _waiting.Count; i++)
             {
-                var (hull, at) = _waiting[i];
+                var (hull, at, ahead) = _waiting[i];
                 if (MathF.Abs(at - z) > AvoidanceStoreyGapM) continue;
                 var to = pos - hull.At;
                 float along = Vector2.Dot(to, hull.Fwd), side = hull.Fwd.X * to.Y - hull.Fwd.Y * to.X;
-                if (along < -hull.HalfLength - 1f || along > hull.HalfLength + StepAsideAheadM || MathF.Abs(side) > hull.HalfWidth + StepAsideBesideM) continue;
+                if (along < -hull.HalfLength - 1f || along > hull.HalfLength + ahead || MathF.Abs(side) > hull.HalfWidth + StepAsideBesideM) continue;
                 velocity = new Vector2(-hull.Fwd.Y, hull.Fwd.X) * (side >= 0f ? StepAsideMps : -StepAsideMps);
                 return true;
             }
@@ -3668,7 +3674,7 @@ namespace CarKinem.Systems
                 {
                     allStand = !neighborEntity.IsNull && Stands(repo, neighborEntity)
                                && !(repo.HasComponent<VehicleParams>(neighborEntity) && repo.GetComponentRO<VehicleParams>(neighborEntity).Class == VehicleClass.Quadruped);   // an animal: nudged past, as CE-18059 has it
-                    if (allStand) standing[k] = (pos, BesideReach(repo, neighborEntity, pos, preferredVel));
+                    if (allStand) standing[k] = (pos, BesideReach(repo, neighborEntity, pos, selfPos, preferredVel));
                 }
                 // neighborEntity is a full Entity handle (Index + Generation) — no reconstruction needed.
                 // Check if entity is valid and has SimVelocity (universal)
