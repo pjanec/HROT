@@ -743,6 +743,15 @@ namespace CarKinem.Systems
                 targetSpeed = MathF.Min(stampedeSpeed, @params.MaxSpeedFwd);
                 progressTangent = null;
             }
+            // ⭐ CE-13472 — a prisoner LED BY THE ARM goes with the man who leads him, at his side, not along a route of his own (📐 re-planned every 1.5 s to where the other would be, he was 1.3 to 2.9 m off).
+            //   His own route is kept for when he is out of arm's reach of him, and for the last steps when the other stands
+            else if (@params.Class == VehicleClass.Pedestrian && !down && !Fdp.Toolkit.Replay.ReplayState.IsActive(repo) && LedByTheArm(repo, entity, tf.Position, out var led))
+            {
+                targetSpeed = MathF.Min(led.Length(), @params.MaxSpeedFwd);
+                targetHeading = targetSpeed > 1e-3f ? Vector2.Normalize(led) : fwd2D;
+                targetPos = pos2D + targetHeading;
+                progressTangent = null;
+            }
 
             // ⭐⭐ CE-3749 (📄 docs/designs/naval/DESIGN_Vehicles_With_Decks.md H-12, underground §7.4) — OFF THE DECK = A BEHAVIOUR STEP: a man standing in a frame
             //   whose ramp is DOWN, his way leading off its bow, walks to the ramp's FOOT first (through the middle of the bow, never into a gunwale), then on his
@@ -3591,6 +3600,30 @@ namespace CarKinem.Systems
             if (!repo.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>() || !repo.HasComponent<Fdp.Toolkit.Civilians.Custody>(self)) return Entity.Null;
             ref readonly var c = ref repo.GetComponentRO<Fdp.Toolkit.Civilians.Custody>(self);
             return c.Restrained != 0 ? c.HeldBy : Entity.Null;
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> — how far off his escort's shoulder a prisoner walks (m), how near he must be to be led (m), and the fastest he is pulled along (m/s).</summary>
+        public const float LedBesideM = 0.7f, LedReachM = 4f, LedFastestMps = 2.2f;
+
+        /// <summary>⭐ <c>CE-13472</c> — the velocity of a prisoner in cuffs while the man holding him WALKS within <see cref="LedReachM"/>: that man's own, and toward his place beside him, on the side he is on.
+        /// ⚠ <see cref="Fdp.Toolkit.Civilians.Custody.HeldBy"/> is not on the wire: on a node that does not apply custody he walks his own route beside him (<c>HeldBehavior</c>).</summary>
+        private static bool LedByTheArm(EntityRepository repo, Entity self, in WorldPoint me, out Vector2 velocity)
+        {
+            velocity = default;
+            var holder = HolderOf(repo, self);
+            if (holder.IsNull || !repo.IsAlive(holder) || !repo.HasComponent<SimTransform>(holder) || !repo.HasComponent<SimVelocity>(holder)
+                || repo.HasComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>(holder)) return false;
+            var at = repo.GetComponentRO<SimTransform>(holder).Position;
+            var linear = repo.GetComponentRO<SimVelocity>(holder).Linear;
+            var his = new Vector2(linear.X, linear.Y);
+            var off = new Vector2((float)(me.X - at.X), (float)(me.Y - at.Y));
+            float speed = his.Length();
+            if (speed < 0.25f || off.Length() > LedReachM || MathF.Abs((float)(me.Z - at.Z)) > AvoidanceStoreyGapM) return false;
+            var right = new Vector2(his.Y, -his.X) / speed;
+            velocity = his + (right * (Vector2.Dot(off, right) >= 0f ? LedBesideM : -LedBesideM) - off);   // his place, reached in about a second
+            float v = velocity.Length();
+            if (v > LedFastestMps) velocity *= LedFastestMps / v;
+            return true;
         }
 
         private Vector2 ApplyCollisionAvoidance(Vector2 preferredVel, Vector2 selfPos, float selfZ,
