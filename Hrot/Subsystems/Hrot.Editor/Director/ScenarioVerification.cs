@@ -1229,6 +1229,7 @@ namespace Hrot.Editor.Director
             public string? Stance;
             public float Yaw; public bool HasYaw; public int Dir; public float Swing;
             public readonly Queue<double> Changes = new();
+            public System.Numerics.Vector2 Last; public double LastAt;   // CE-13461 — the sample before
             public System.Numerics.Vector2 Was; public double WasAt = double.NaN; public bool Slow;
             public readonly Queue<(double At, float Yaw)> Yaws = new();   // ⭐ CE-13468 — the gait rows' recent headings
         }
@@ -1276,7 +1277,9 @@ namespace Hrot.Editor.Director
                     var at = new System.Numerics.Vector2(p.X, p.Y);
                     float d = t.HasYaw ? yaw - t.Yaw : 0f; d -= 360f * MathF.Round(d / 360f);
                     int dir = d > 0.5f ? 1 : d < -0.5f ? -1 : 0;
-                    if (!t.HasYaw || (dir != 0 && dir != t.Dir) || System.Numerics.Vector2.Distance(t.Was, at) > c.M) { t.Was = at; t.Swing = 0f; t.Dir = dir; }
+                    bool stood = t.HasYaw && _rel > t.LastAt && System.Numerics.Vector2.Distance(t.Last, at) < 0.05f && dir == 0;   // it stood: what it turns next is another manoeuvre (📐 into the hospital's yard, its patient handed over, and out again: 263 degrees)
+                    t.Last = at; t.LastAt = _rel;   // ⚠ a cue is judged more than once a sample: the second time nothing has moved
+                    if (!t.HasYaw || stood || (dir != 0 && dir != t.Dir) || System.Numerics.Vector2.Distance(t.Was, at) > c.M) { t.Was = at; t.Swing = 0f; t.Dir = dir; }
                     if (dir != 0) t.Swing += MathF.Abs(d);
                     t.Yaw = yaw; t.HasYaw = true;
                     units++;

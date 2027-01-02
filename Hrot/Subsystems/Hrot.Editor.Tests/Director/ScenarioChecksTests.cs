@@ -4178,13 +4178,13 @@ public sealed class ScenarioChecksTests
         Assert.Equal((false, true), (v["Driver"].Ok, v["Drunk"].Ok));
     }
 
-    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block and one weaving ±60° do not.
+    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block, one weaving ±60° and one that stands between two turns do not.
     /// 🔴 Red-proofs: the place not asked ⇒ the block · the way it turns not asked ⇒ the weaver.</summary>
     [Fact]
     public void CE13461_Flicker_Turn_ACircleInAJunction_NotACornerNorABlock()
     {
         string Row(string who) => "{\"name\": \"" + who + "\", \"on\": \"flicker\", \"what\": \"turn\", \"who\": \"" + who + "\", \"deg\": 200, \"m\": 15}";
-        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver" }.Select(Row)) + "] }", out var problems);
+        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver", "Parker" }.Select(Row)) + "] }", out var problems);
         Assert.Empty(problems);
         var world = new EntityRepository();
         world.RegisterComponent<NetworkIdentity>();
@@ -4206,11 +4206,13 @@ public sealed class ScenarioChecksTests
             Car("Corner", 2, t * 3f, t > 6 ? (t - 6) * 3f : 0f, Math.Clamp((t - 4) * 30f, 0f, 90f));
             Car("Block", 3, 40f * MathF.Sin(a), 40f - 40f * MathF.Cos(a), t * 22f);
             Car("Weaver", 4, t, 0f, t % 2 == 0 ? 0f : 60f);
+            int q = t < 6 ? t : t < 8 ? 6 : t - 2;   // turns into a yard, stands two samples, turns on out of it
+            Car("Parker", 5, 3f * MathF.Sin(q * 0.44f), 3f - 3f * MathF.Cos(q * 0.44f), q * 25f);
             book.Observe(t);
         }
         book.Finish(13);
         var v = book.Verdicts().ToDictionary(x => x.Name);
-        Assert.Equal((true, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok));
+        Assert.Equal((true, false, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok, v["Parker"].Ok));
         Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "flicker", "who": "A", "what": "turn", "deg": 200}] }""", out var bad);
         Assert.Contains(bad, p => p.Contains("needs m", StringComparison.Ordinal));
     }
