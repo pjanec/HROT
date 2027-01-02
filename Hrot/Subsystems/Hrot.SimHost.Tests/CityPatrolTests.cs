@@ -352,6 +352,21 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(new Vector3(0, 0, 0), ws.Reported);
         }
 
+        /// <summary>⭐ <c>CE-13487</c> — a patrol with a prisoner seated in it drives him away, parked post or not; its own driver is nobody's prisoner. 🔴 Red-proof: custody not read ⇒ it stays at the stop for good.</summary>
+        [Fact]
+        public void CE13487_APatrolWithAPrisonerAboard_HasHimToTakeAway()
+        {
+            if (!_w.IsComponentTypeRegistered<Fdp.Toolkit.Civilians.Custody>()) _w.RegisterComponent<Fdp.Toolkit.Civilians.Custody>();
+            var car = Patrol();
+            Assert.False(CityPatrolBehavior.HoldsSomebody(_w, car));
+            var prisoner = _w.CreateEntity();
+            _w.AddComponent(prisoner, new Fdp.Toolkit.Civilians.Custody { Detained = 1, Restrained = 1 });
+            ref var seats = ref _w.GetComponentRW<Fdp.Toolkit.Behavior.Components.PassengerBuffer>(car);
+            seats.Passengers[2] = prisoner; seats.Count = 2;
+            _w.AddComponent(prisoner, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car, Seat = 2 });
+            Assert.True(CityPatrolBehavior.HoldsSomebody(_w, car));
+        }
+
         /// <summary>⭐ <c>CE-13373</c> — a dispatch HQ the rails can reach. ⚠ MEASURED (`EmergencyDispatch.HqFor`): an HQ is simply an entity
         /// whose <c>BehaviorState.ActiveBehaviorHash</c> is <c>SupportCommand</c>'s — nothing more is needed for a call to land.</summary>
         private Entity Hq()
