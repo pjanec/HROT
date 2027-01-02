@@ -1337,14 +1337,14 @@ namespace Hrot.AI.Behaviors.Brains
         }
 
         /// <summary>⭐ <c>CE-2236</c> — Shelter: he runs upright to the point inside; the mover opens a closed door on the way
-        /// (<c>DoorPassageSystem</c>). Arrived — or simply inside the footprint — he is in; the way failing sends him to cower. Running.</summary>
+        /// (<c>DoorPassageSystem</c>). Arrived — or inside the footprint and clear of the doorway — he is in; the way failing sends him to cower. Running.</summary>
         [SharedAiAction]
         public static NodeStatus Shelter(ref CivilianParams p, ref PanicState ws, Entity self, EntityRepository world)
         {
             CivilianMind.SetMode(world, self, CivilianMode.Shelter);
             if (SeesAnAnimalWorthCalling(world, self, out _, out _)) RememberBlast(in p, self, world);   // ⭐ CE-13379 — running from it, he takes note of it
             if (ws.Arrived != 0 || ws.Failed != 0) return NodeStatus.Running;
-            if (IsIndoors(world, self)) { ws.Arrived = 1; LocomotionMoveTo.Stop(world, self); return NodeStatus.Running; }
+            if (ClearOfTheDoorway(world, self, ws.Shelter)) { ws.Arrived = 1; LocomotionMoveTo.Stop(world, self); return NodeStatus.Running; }
             if (ws.Moving == 0)
             {
                 if (LocomotionMoveTo.Issue(world, self, ws.Shelter, p.PanicSpeed, 1f, MoveGait.Upright, onSurface: true, source: MoveSource.Flee)) ws.Moving = 1;
@@ -1356,6 +1356,18 @@ namespace Hrot.AI.Behaviors.Brains
             else if (status == NodeStatus.Failure) ws.Failed = 1;
             return NodeStatus.Running;
         }
+
+        /// <summary>⭐ <c>CE-13469</c> — he is inside, and so is the spot this far behind him on his way to the shelter: out of the doorway. ⛔ Inside by a hair was enough: 📐 lc-showcase-crowd-panic and lc-showcase-dog-attack, people
+        /// "hid" standing IN the doorway, in the way of the next one, the door shut on them, and walked off through it.</summary>
+        private static bool ClearOfTheDoorway(EntityRepository world, Entity self, Vector3 shelter)
+        {
+            if (!IsIndoors(world, self)) return false;
+            var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+            var way = new Vector2(shelter.X - me.X, shelter.Y - me.Y);
+            return way.LengthSquared() < 1e-4f || IsIndoors(world, me - new Vector3(Vector2.Normalize(way) * InFromTheDoorM, 0f));
+        }
+
+        private const float InFromTheDoorM = 1.2f;
 
         /// <summary>Leaving the run (in, or failed): he stops.</summary>
         [BTreeDeactivator("Hrot.AI.Behaviors.Brains.CivilianBehavior.Shelter")]
@@ -1849,9 +1861,11 @@ namespace Hrot.AI.Behaviors.Brains
 
         /// <summary>He stands inside a building he could hide in (the shelter query's <see cref="InsideTest"/> question).</summary>
         public static bool IsIndoors(EntityRepository world, Entity self)
+            => world.HasComponent<SimTransform>(self) && IsIndoors(world, world.GetComponentRO<SimTransform>(self).Position.AsVector3);
+
+        private static bool IsIndoors(EntityRepository world, Vector3 at)
         {
-            if (!world.HasComponent<SimTransform>(self) || !world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return false;
-            var at = world.GetComponentRO<SimTransform>(self).Position;
+            if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) return false;
             return InsideTest.IsInside(world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()!, new Vector2(at.X, at.Y), out _);
         }
 
