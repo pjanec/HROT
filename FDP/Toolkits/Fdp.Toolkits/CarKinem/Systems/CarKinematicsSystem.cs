@@ -3173,7 +3173,7 @@ namespace CarKinem.Systems
             return aside * share;
         }
 
-        /// <summary>⭐ <c>CE-13461</c> — from this speed (m/s) a swing is kept within need; creeping among people it gives them all the room it can (📐 CE-13434's boxed-in ambulance: at 1 m/s its flank brushed an onlooker).</summary>
+        /// <summary>⭐ <c>CE-13461</c> — from this speed (m/s) a swing is kept within need; creeping among PEOPLE it gives them all the room it can, beside parked vehicles never (📐 CE-13485: a car turning into its bay was pushed off it by the one in the next) (📐 CE-13434's boxed-in ambulance: at 1 m/s its flank brushed an onlooker).</summary>
         public const float SteadyFromMps = 2.5f;
 
         /// <summary>
@@ -3828,7 +3828,7 @@ namespace CarKinem.Systems
             //   can be seen and hit): avoiding the hull covers it, and avoiding it too would make a vehicle swerve around its own riders.
             int k = 0;
             Span<(Vector2 at, float reach)> standing = stackalloc (Vector2, float)[count];   // ⭐ CE-13461
-            bool allStand = true;
+            bool allStand = true, people = false;   // ⭐ CE-13485 (ship's) — somebody on foot is among what stands there
             for (int i = 0; i < count; i++)
             {
                 var (neighborEntity, pos) = neighbors[i];
@@ -3881,6 +3881,7 @@ namespace CarKinem.Systems
                 {
                     allStand = !neighborEntity.IsNull && Stands(repo, neighborEntity)
                                && !(repo.HasComponent<VehicleParams>(neighborEntity) && repo.GetComponentRO<VehicleParams>(neighborEntity).Class == VehicleClass.Quadruped);   // an animal: nudged past, as CE-18059 has it
+                    if (allStand) people |= !HasHull(repo, neighborEntity);
                     if (allStand) standing[k] = (pos, BesideReach(repo, neighborEntity, pos, selfPos, preferredVel));
                 }
                 // neighborEntity is a full Entity handle (Index + Generation) — no reconstruction needed.
@@ -3910,7 +3911,7 @@ namespace CarKinem.Systems
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
                 space, @params.MaxSpeedFwd,
                 byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
-            return allStand && @params.Class != VehicleClass.Pedestrian && selfVel.LengthSquared() > SteadyFromMps * SteadyFromMps ? NoWiderThanNeeded(answer, preferredVel, selfPos, in @params, standing.Slice(0, k)) : answer;
+            return allStand && @params.Class != VehicleClass.Pedestrian && (!people || selfVel.LengthSquared() > SteadyFromMps * SteadyFromMps) ? NoWiderThanNeeded(answer, preferredVel, selfPos, in @params, standing.Slice(0, k)) : answer;
         }
     }
 }

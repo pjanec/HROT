@@ -5526,6 +5526,31 @@ namespace CarKinem.Tests.Systems
             Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
         }
 
+        /// <summary>⭐⭐ <c>CE-13485</c> (ship found it, <c>pl-open-lot</c>) — a car creeping into its bay past the one parked in the next moves over by what it needs (📐 1.4 m, 2.3 m without the fix): it is not pushed off its bay. 🔴 Red-proof: the wide swing at a crawl also beside a
+        /// parked car ⇒ every row.</summary>
+        [Theory]
+        [InlineData(2.2f)]
+        [InlineData(2.3f)]
+        [InlineData(-2.3f)]
+        public void CE13485_CreepingPastAParkedCar_ItMovesOverByWhatItNeeds(float aside)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-12f, -40f), Quaternion.Identity, new[] { new Vector3(-12f, -40f, 0f), new Vector3(12f, -40f, 0f) }, startSpeed: 1.5f);
+            InTheGrid(repo, e);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 1.5f; repo.SetComponent(e, nav);
+            StandingCar(repo, new Vector3(0f, -40f + aside, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float off = 0f, swing = 0f;
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation);
+                off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f)); swing = MathF.Max(swing, MathF.Abs(MathF.Atan2(f.Y, f.X)) * 57.3f);
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there && off < 1.7f, System.FormattableString.Invariant($"there {there}, it swung {off:F2} m out, {swing:F1} degrees"));
+        }
+
         /// <summary>⭐⭐⭐ <c>CE-13461</c> — the scene at 68 s of lc-showcase-armed-response: a patrol car parked in the next lane, one officer stepped out 0.8 m into this one, he sets off along the street as the car comes, the other officer on the far side. The car moves
         /// over ONCE and comes back once: its heading changes side no more than that, by less than 20°. 🔴 Red-proof: the line not shifted (<c>AsideOfPeople</c> = 0) ⇒ the avoidance swings it.</summary>
         [Theory]
