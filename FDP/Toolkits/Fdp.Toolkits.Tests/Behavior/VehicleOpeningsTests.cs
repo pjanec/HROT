@@ -301,7 +301,7 @@ namespace Fdp.Toolkit.Behavior.Tests
             _w.GetComponentRW<SimVelocity>(ifv).Linear = new System.Numerics.Vector3(5, 0, 0);
             _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = b, Vehicle = ifv });
             run(0.3);
-            Assert.True(_w.HasComponent<IsEmbarkedTag>(b));
+            Assert.False(_w.HasComponent<IsEmbarkedTag>(b));                              // ★ CE-13470 — it drives: he is not put in it
         }
 
         private readonly struct Open : global::CarKinem.Controllers.HullRound.IGround { public bool Walkable(System.Numerics.Vector2 at) => true; }
@@ -572,6 +572,112 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.True(Fdp.Toolkit.Navigation.VesselBoxes.InStanding(_w, new System.Numerics.Vector3(100, 50, 0), 0.6f, 0.1f));
         }
 
+        /// <summary>
+        /// ⭐⭐ <c>CE-16050</c> — a land vehicle whose ramp nobody measured: its shape comes from its own body, men cross it out and in, its gunner (no door names his seat) too, and nobody pops; a type's own shape is kept.
+        /// 🔴 Red-proof: <c>Shaped</c> giving the entry back ⇒ they are set down beside the hull.
+        /// </summary>
+        [Fact]
+        public void CE16050_ARampWithNoShape_GetsOneFromTheHull_AndMenCrossIt()
+        {
+            var (_, man, run) = Car();
+            const long Apc = 39450;
+            var type = new TkbTemplate("PlainApc", Apc) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7f, Width = 3.5f });
+            var seats = CarrierDefDto.PassengerSeats(2); seats.Seats.Add(new SeatDto { Role = SeatRole.Gunner });
+            type.AddDescriptor(seats);
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            var ramp = VehicleOpeningsCatalog.Of(type).First(o => o.Kind == OpeningKind.Ramp && o.Id == 0);
+            Assert.Equal((-3.5f, 180f), (ramp.HingeX, ramp.FacingDegrees));
+            Assert.InRange(VehicleOpeningsCatalog.RampFootLocal(ramp, 0, 3).Z, -0.01f, 0.01f);             // ★ its lip lies on the ground
+            Assert.True(VehicleOpeningsCatalog.RampLipLocal(ramp, 0f).X < -4.5f);                         // ★ behind the hull
+            var apc = Vehicle(Apc, SeatRole.Passenger, SeatRole.Passenger, SeatRole.Gunner);
+            _w.AddComponent(apc, new SimTransform { Position = new System.Numerics.Vector3(100, 50, 0), Rotation = System.Numerics.Quaternion.Identity });
+            _w.AddComponent(apc, new SimVelocity());
+            var men = new[] { man(default), man(default), man(default) };
+            for (int i = 0; i < 3; i++) { Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, men[i], apc, i)); Embarkation.PlaceInSeat(_w, men[i]); }
+            var watch = new SeatPops(); var now = new List<(Entity Man, Entity Vehicle, bool Out)>();
+            run(0.1); watch.Note(_w, now);
+            foreach (var m in men) _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = m, Vehicle = apc });
+            var crossed = new HashSet<Entity>();
+            for (int k = 0; k < 120; k++)
+            {
+                run(0.1); watch.Note(_w, now);
+                Assert.Empty(now);                                                                        // ★ nobody appears beside it
+                foreach (var m in men) if (Crossing(m, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) crossed.Add(m);
+            }
+            Assert.Equal(3, crossed.Count);                                                               // ★ the gunner too
+            Assert.All(men, m => { Assert.False(_w.HasComponent<IsEmbarkedTag>(m)); Assert.True(_w.GetComponentRO<SimTransform>(m).Position.X < 95.5f); });   // ★ behind it
+        }
+
+        /// <summary>⭐ <c>CE-16050</c> — a swimming vehicle's ramp is no way out while its foot is in deep water; ashore it is. 🔴 Red-proof: <c>FootInReach</c> true.</summary>
+        [Fact]
+        public void CE16050_AfloatInDeepWater_TheRampIsNoWayOut()
+        {
+            var (_, _, _) = Car();
+            const long Amph = 39451;
+            var type = new TkbTemplate("PlainAmtrac", Amph) { DisType = new DISEntityType { Kind = 1, Domain = 1, Category = 81 } };
+            type.AddDescriptor(new VehicleOpeningsDto { Openings = new List<OpeningDto> { new() { Id = 0, Kind = OpeningKind.Ramp, Roles = { SeatRole.Passenger }, OpenSeconds = 3f } } });
+            type.AddDescriptor(new VehicleParametersDto { Length = 7.9f, Width = 3.3f });
+            type.AddDescriptor(CarrierDefDto.PassengerSeats(2));
+            _w.GetSingletonManaged<ITkbDatabase>().Register(type);
+            _w.RegisterManagedComponent<Fdp.Toolkit.Terrain.TerrainWorld>();
+            _w.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","features":[
+                 {"type":"Feature","properties":{"kind":"surface","surface":"water","water":"sea","level":3,"label":"sea 0"},
+                  "geometry":{"type":"Polygon","coordinates":[[[0,0],[200,0],[200,200],[0,200],[0,0]]]}}]}
+                """));
+            var v = Vehicle(Amph, SeatRole.Passenger, SeatRole.Passenger);
+            _w.AddComponent(v, new SimTransform { Position = new System.Numerics.Vector3(100, 100, 2), Rotation = System.Numerics.Quaternion.Identity });
+            Assert.False(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                    // ★ 3 m of water behind it
+            _w.GetComponentRW<SimTransform>(v).Position = new System.Numerics.Vector3(300, 100, 0);
+            Assert.True(BoardingDoors.RampOf(_w, v, 0, out _, out _));                                     // ★ on the beach
+        }
+
+        /// <summary>⭐⭐ <c>CE-13470</c> — a car that still rolls, however slowly: nobody begins to get in or out; once it stands, they do. 🔴 Red-proof: <c>StandsMps</c> 0.5 ⇒ he opens the door of a rolling car; the arbiter not asking ⇒ he is in his seat at once.</summary>
+        [Theory]
+        [InlineData(0.35f)]
+        [InlineData(3f)]
+        public void CE13470_NobodyGetsInOrOut_WhileTheCarRolls(float mps)
+        {
+            var (car, man, run) = Car();
+            Entity a = man(default), b = man(new System.Numerics.Vector3(-0.5f, -1.8f, 0));
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, a, car, 0));
+            Embarkation.PlaceInSeat(_w, a);
+            run(0.2);
+            _w.GetComponentRW<SimVelocity>(car).Linear = new System.Numerics.Vector3(mps, 0f, 0f);
+            void Ask()
+            {
+                _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.DisembarkEntityCommand { Passenger = a, Vehicle = car });
+                _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = b, Vehicle = car });
+            }
+            Ask();
+            run(1);
+            Assert.True(_w.HasComponent<IsEmbarkedTag>(a) && !_w.HasComponent<IsEmbarkedTag>(b));          // ★
+            Assert.False(_w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(a) || _w.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(b));
+            _w.GetComponentRW<SimVelocity>(car).Linear = default;
+            Ask();
+            run(0.5);
+            Assert.True(Crossing(a, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle) && Crossing(b, Fdp.Toolkit.Navigation.TraversalKind.EnterVehicle));
+        }
+
+        /// <summary>⭐ <c>CE-13470</c> — the watcher behind <c>pops: moving</c> goes by the ground the vehicle covers, not by the speed it has on record.</summary>
+        [Fact]
+        public void CE13470_TheWatcher_SeesAVehicleThatMovesUnderAManInItsDoor()
+        {
+            var (car, man, run) = Car();
+            var a = man(new System.Numerics.Vector3(0.5f, 1.8f, 0));
+            var watch = new SeatPops(); var moving = new List<(Entity Man, Entity Vehicle)>();
+            double t = 0;
+            void Look() { t += 0.1; watch.NoteMoving(_w, t, moving); }
+            run(0.2); Look();
+            _w.Bus.Publish(new Fdp.Toolkit.Behavior.Events.EmbarkEntityCommand { Passenger = a, Vehicle = car, Role = SeatRole.Driver });
+            for (int i = 0; i < 10; i++) { run(0.1); Look(); Assert.Empty(moving); }
+            _w.GetComponentRW<SimTransform>(car).Position += new System.Numerics.Vector3(0.1f, 0, 0);       // 1 m/s, and no speed on record
+            Look();
+            Assert.Equal((a, car), Assert.Single(moving));                                                 // ★
+        }
+
         /// <summary>⭐ <c>CE-13447</c> — the watcher behind the scenarios' <c>pops</c> cue: in and out through the door, silent; put in a seat or set down at once, it names him. 🔴 Red-proof: the crossing not asked ⇒ the door is a pop.</summary>
         [Fact]
         public void CE13447_TheWatcher_NamesWhoPops_AndNobodyWhoUsesTheDoor()
@@ -592,6 +698,15 @@ namespace Fdp.Toolkit.Behavior.Tests
             Embarkation.PlaceInSeat(_w, b);
             Watched(0.2);
             Assert.Equal((b, false), Assert.Single(seen));                                                 // ★ in at once
+            var crew = man(default);
+            watch.Note(_w, now);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbarkAt(_w, crew, car, 2));
+            Embarkation.PlaceInSeat(_w, crew);
+            watch.Note(_w, now);
+            Assert.Empty(now);                                                                             // ★ a crew created into its seats pops nowhere
+            Assert.True(Embarkation.Disembark(_w, crew, car, Fdp.Toolkit.Motion.ExitKind.StepOut));
+            _w.DestroyEntity(crew);
+            watch.Note(_w, now);
             seen.Clear();
             Assert.Equal(1, Embarkation.EjectAll(_w, car));
             Watched(0.2);

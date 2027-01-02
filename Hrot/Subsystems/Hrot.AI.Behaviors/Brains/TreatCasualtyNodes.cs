@@ -125,8 +125,16 @@ namespace Hrot.AI.Behaviors.Brains
             if (now - ws.Since < wanted) return NodeStatus.Running;
 
             if (ws.Asked == 0) { ws.Asked = 1; Stabilise(world, self, casualty); }
-            Gestures.Set(world, self, GestureKind.None);
+            GetUp(world, self);
             return NodeStatus.Success;
+        }
+
+        /// <summary>⭐⭐ <c>CE-13472</c> — done with him: the gesture off, and he STANDS UP (he stays down only while he is threatened, as he would move). ⛔ The kneel was never taken back: an officer
+        /// whose work was over stayed crouched beside the man until the ambulance came (the user, live: "then crouched there with pistol aimed until doctor came").</summary>
+        private static void GetUp(EntityRepository world, Entity self)
+        {
+            Gestures.Set(world, self, GestureKind.None);
+            if (TacticalGait.StanceFor(world, self, MoveGait.Tactical) is { } stance) StanceRequest.Set(world, self, stance, TacticalGait.BlendSeconds);
         }
 
         /// <summary>How far from the hull's side the medic works on a seated man (m).</summary>
@@ -152,7 +160,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>Leaving the treatment (a new order, the casualty gone): the gesture and the walk stop.</summary>
         public static void Leave(EntityRepository world, Entity self, ref TreatState ws)
         {
-            if (ws.Kneeling != 0) Gestures.Set(world, self, GestureKind.None);
+            if (ws.Kneeling != 0) GetUp(world, self);
             LocomotionMoveTo.Stop(world, self);
             ws = default;
         }

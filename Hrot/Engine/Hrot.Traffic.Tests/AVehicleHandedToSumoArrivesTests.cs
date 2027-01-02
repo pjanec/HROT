@@ -360,4 +360,109 @@ public sealed class AVehicleHandedToSumoArrivesTests
         residency.Commit(world, residency.Prepare("demo-city"));
         return TrafficNetCache.Of(world)!;
     }
+
+    /// <summary>
+    /// ⭐ <c>CE-13459</c> (📄 docs/blueprints/batches/NOTE_Drone_To_Coordinator_Cars_Lose_Their_Turning_Lane.md) — ONE car, no traffic, on demo-city-green: its way turns left at five junctions in a row, all lit. It keeps the
+    /// lane it turns from while it stands at the red light, and is there in under two minutes. 🔴 Red without SumoSharp's fix: 📐 it left the lane at every light, missed every turn and came back by the ring road after 292 s.
+    /// </summary>
+    [Fact]
+    public void CE13459_ACarAtTheRedLight_KeepsItsTurningLane()
+    {
+        using var world = new EntityRepository();
+        using var session = AloneInTheGreenCity(world, out var cache);
+        session.SetHandovers(new[] { new TrafficHandover(Body, 1, 2696.6, 2604.8, Math.PI, 8.0, 2760.0, 2595.2, VType: null) });
+        double arrived = 0;
+        bool seen = false;
+        for (double t = 10.5; t < 400 && arrived == 0; t += 0.5)
+        {
+            session.StepTo(t);
+            bool there = Shadow(session, cache) is not null;
+            if (seen && !there) arrived = t - 10.0;
+            seen |= there;
+        }
+        Assert.True(arrived is > 60 and < 180, $"it was there after {arrived:0} s");
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-15058</c> — a vehicle given a new order while SUMO drives it stays the SAME car in the traffic at every step: it drives on to the new place. With its priority changed it is another kind of car: taken out and spawned.
+    /// 🔴 Red-proof: taken out and spawned for every order (as before) ⇒ another car ⇒ 📐 gone for a step at a junction, the taxi waiting for it pulled out and they touched (<c>tx-cruise</c>).
+    /// </summary>
+    [Fact]
+    public void CE15058_ANewOrderOnTheRoad_ItStaysTheSameCar()
+    {
+        using var world = new EntityRepository();
+        using var session = AloneInTheGreenCity(world, out var cache);
+        TrafficHandover Order(uint intent, double destX, double destY, bool priority = false)
+        {
+            var at = Shadow(session, cache) is { } s ? cache.Placement.ToNet(s.X, s.Y) : (2696.6, 2604.8);
+            return new TrafficHandover(Body, intent, at.Item1, at.Item2, Shadow(session, cache)?.YawRad ?? MathF.PI, 8.0, destX, destY, VType: null, Priority: priority);
+        }
+
+        session.SetHandovers(new[] { Order(1, 2760.0, 2595.2) });
+        for (int i = 0; i < 4; i++) session.StepTo(session.Time + 0.5);
+        var first = Shadow(session, cache);
+        Assert.NotNull(first);
+
+        session.SetHandovers(new[] { Order(2, 2615.0, 2604.8) });
+        var last = first!.Value;
+        for (int i = 0; i < 4; i++)
+        {
+            session.StepTo(session.Time + 0.5);
+            var now = Shadow(session, cache);
+            Assert.True(now is not null, $"step {i}: it is gone from the traffic");
+            Assert.Equal(first.Value.Handle, now!.Value.Handle);
+            Assert.InRange(Vector2.Distance(new(last.X, last.Y), new(now.Value.X, now.Value.Y)), 0f, 8f);
+            last = now.Value;
+        }
+
+        session.SetHandovers(new[] { Order(3, 2600.0, 2604.8, priority: true) });
+        session.StepTo(session.Time + 0.5); session.StepTo(session.Time + 0.5); session.StepTo(session.Time + 0.5);
+        Assert.NotEqual(first.Value.Handle, Shadow(session, cache)!.Value.Handle);
+    }
+
+    private static TrafficSession AloneInTheGreenCity(EntityRepository world, out TrafficNetCache cache)
+    {
+        var residency = new TerrainResidency(new TerrainCatalog(new[] { TrafficRoadSceneTests.TerrainRoot() }), new CarKinem.Road.RoadNetworkHolder());
+        residency.AttachContent(new SumoNetTerrainLoader());
+        residency.Commit(world, residency.Prepare("demo-city-green"));
+        cache = TrafficNetCache.Of(world)!;
+        int n = 0;
+        var session = new TrafficSession(new TrafficSessionKey(cache.Path, Path.GetDirectoryName(cache.Path)!, cache.NetHash, TrafficDemand.Default with { TargetCars = 0 }, 0),
+            new TrafficServeOptions(() => Interlocked.Increment(ref n), Participant: null, Source: 1), Array.Empty<TrafficVehicleType>(), 0.0);
+        session.StepTo(10.0);
+        return session;
+    }
+
+    /// <summary>
+    /// ⭐ <c>CE-13444</c> — a vehicle whose drive SUMO has ended stands in its lane until its next order: the cars behind stop for it. While SUMO drives it, it is no body (its shadow would brake behind itself).
+    /// 🔴 Red-proof: the ended one never told (as before) ⇒ no lane obstacle ⇒ 📐 another taxi drove into it (<c>lc-showcase-taxi</c>).
+    /// </summary>
+    [Fact]
+    public void CE13444_ItsDriveEnded_ItIsABodyInTheLaneAgain()
+    {
+        var cache = Load(out var world);
+        using var _ = world;
+        using var session = Session(cache);
+        var (start, heading, dest) = ARouteACarDrove(session, cache);
+        var (sx, sy) = cache.Placement.ToNet(start.X, start.Y);
+        var (dx, dy) = cache.Placement.ToNet(dest.X, dest.Y);
+        TrafficBody At(double x, double y) => new(Body, TrafficBodyKind.Vehicle, x, y, 0, 0, 5f, 2f);
+
+        session.SetHandovers(new[] { Handover(cache, start, heading, dest, intent: 1) });
+        session.SetBodies(Array.Empty<TrafficBody>(), new[] { At(sx, sy) });
+        session.StepTo(session.Time + 3.0);
+        Assert.NotNull(Shadow(session, cache));
+        Assert.Equal(0, session.Feed?.ObstacleCount ?? 0);           // SUMO drives it: no body
+        for (double t = session.Time + 0.5, end = t + 200; t < end && Shadow(session, cache) is not null; t += 0.5) session.StepTo(t);
+        Assert.Null(Shadow(session, cache));
+        session.SetBodies(Array.Empty<TrafficBody>(), new[] { At(dx, dy) });
+        session.StepTo(session.Time + 1.0);
+        Assert.True(session.Feed is { ObstacleCount: > 0 }, "it stands in the lane and SUMO does not know");
+
+        session.SetHandovers(new[] { Handover(cache, dest, heading, start, intent: 2) });   // a new order: SUMO's again, or refused; never both a car and a body
+        session.StepTo(session.Time + 0.5);
+        session.StepTo(session.Time + 0.5);   // what became of the order is known a step later
+        bool driven = Shadow(session, cache) is not null;
+        Assert.Equal(!driven, session.Feed is { ObstacleCount: > 0 });
+    }
 }

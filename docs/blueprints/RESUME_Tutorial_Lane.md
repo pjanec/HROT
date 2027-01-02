@@ -18,7 +18,7 @@ related-designs:
 
 ## 0 · NOW *(`2027-01-01` 19:05)*
 
-⭐⭐⭐ **Idle.** CE-13436 and T89–T97, T103–T105 done ([note](batches/NOTE_Tutorial_To_Coordinator_CE13436_And_Tutorials_T89_T105_Done.md)); next work comes from the coordinator. Run the long showcase directly (`--verify lc-showcase-square --verify-report f.json`): `scenario-regression.sh` stops it after an hour.
+⭐⭐⭐ **Idle** (`2027-01-02` 00:00). CE-13440 / 13443 ([note](batches/NOTE_Tutorial_To_Coordinator_Debug_Api_Fixed.md)) and CE-13466 / 13467 ([note](batches/NOTE_Tutorial_To_Coordinator_Stolen_Car_And_Open_By_Path_Done.md)) done. Before them: CE-13436 and T89–T97, T103–T105 done ([note](batches/NOTE_Tutorial_To_Coordinator_CE13436_And_Tutorials_T89_T105_Done.md)); next work comes from the coordinator. Run the long showcase directly (`--verify lc-showcase-square --verify-report f.json`): `scenario-regression.sh` stops it after an hour.
 
 ### ⛔ HISTORY — `2026-12-31`
 

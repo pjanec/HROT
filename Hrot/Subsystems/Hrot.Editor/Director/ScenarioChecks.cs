@@ -140,6 +140,7 @@ namespace Hrot.Editor.Director
         public string How { get; init; } = "any";
         /// <summary><c>bearing</c>: the absolute angle (0..180°) between the unit's heading and the direction to the nearest <see cref="Of"/> unit.</summary>
         public float Min { get; init; }
+        /// <summary>⭐ <c>CE-13461</c> — also <c>flicker what: heading</c>: a swing larger than this is a turn (a street corner), not a swing; 180 = every one counts.</summary>
         public float Max { get; init; } = 180f;
         /// <summary><c>bearing</c>: the distance to that unit is at most this (m); null = any.</summary>
         public float? WithinM { get; init; }
@@ -314,6 +315,10 @@ namespace Hrot.Editor.Director
         public bool? Run { get; init; }
         /// <summary>⭐ SD-S5e <c>body</c>: presses the body's USE (F / E) once on this unit (its name) — the primary verb the one rule offers (Take, Board, Open …).</summary>
         public string? UseOn { get; init; }
+        /// <summary>⭐ <c>CE-13466</c> <c>body</c>: once he sits at the wheel (a <c>use</c> on a vehicle boarded him as its driver) the STATION drives the vehicle to this unit …</summary>
+        public string? DriveTo { get; init; }
+        /// <summary>… or to this world point (it stops within <c>ScriptedStation.DriveArriveM</c>).</summary>
+        public System.Numerics.Vector3? DrivePoint { get; init; }
         /// <summary>⭐ CE-13062 (V-trench VT-12) <c>body</c>: <c>climb: true</c> — the body's UP key (Space; the frame's <c>Vertical</c> 1) is HELD from now on, <c>false</c> lets it go: at the foot of a climb link,
         /// facing it, he climbs out (the walker's rule, <c>ClimbReach</c>).</summary>
         public bool? Climb { get; init; }
@@ -1352,29 +1357,33 @@ namespace Hrot.Editor.Director
             {
                 // ⭐ SD-S5e (DESIGN_Simulated_Devices §3.10b D-180) — the possessed BODY, through the body's control frames (the station's own): walk to a unit or a
                 //   point, and / or press USE once on a unit — the one use rule (OperatorUseActions) decides what it does (Take a lying device, Board a vehicle …)
-                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use}} (walk: a unit's name or [x, y]; use: a unit's name)"); return null; }
-                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait" or "climb")) problems.Add($"{where}: body: unknown key '{k}'");
-                string? walkTo = null; System.Numerics.Vector3? walkPoint = null;
-                switch (bo["walk"])
+                if (bn is not JsonObject bo) { problems.Add($"{where}: body is {{station, walk, use, drive}} (walk, drive: a unit's name or [x, y]; use: a unit's name)"); return null; }
+                foreach (var (k, _) in bo) if (k is not ("walk" or "use" or "station" or "gait" or "climb" or "drive")) problems.Add($"{where}: body: unknown key '{k}'");
+                (string? Unit, System.Numerics.Vector3? Point) Target(string key)
                 {
-                    case null: break;
-                    case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: walkTo = unit; break;
-                    case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
-                        walkPoint = new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f); break;
-                    default: problems.Add($"{where}: body.walk is a unit's name or a point [x, y]"); break;
+                    switch (bo[key])
+                    {
+                        case null: return default;
+                        case JsonValue wv when wv.TryGetValue<string>(out var unit) && unit.Length > 0: return (unit, null);
+                        case JsonArray p when p.Count is 2 or 3 && p.All(x => x is JsonValue xv && xv.TryGetValue<double>(out _)):
+                            return (null, new System.Numerics.Vector3((float)p[0]!.GetValue<double>(), (float)p[1]!.GetValue<double>(), p.Count > 2 ? (float)p[2]!.GetValue<double>() : 0f));
+                        default: problems.Add($"{where}: body.{key} is a unit's name or a point [x, y]"); return default;
+                    }
                 }
+                var (walkTo, walkPoint) = Target("walk");
+                var (driveTo, drivePoint) = Target("drive");   // ⭐ CE-13466
                 string? useOn = bo["use"] is JsonValue uv && uv.TryGetValue<string>(out var u) && u.Length > 0 ? u : null;
                 if (bo["use"] is not null && useOn is null) problems.Add($"{where}: body.use is a unit's name");
                 bool? climb = null;   // ⭐ CE-13062 — hold / let go of the UP key (Space)
                 if (bo["climb"] is { } cv) { if (cv is JsonValue cj && cj.TryGetValue<bool>(out var cb)) climb = cb; else problems.Add($"{where}: body.climb is true or false"); }
-                if (walkTo is null && walkPoint is null && useOn is null && climb is null) problems.Add($"{where}: body needs walk, use or climb");
+                if (walkTo is null && walkPoint is null && useOn is null && climb is null && driveTo is null && drivePoint is null) problems.Add($"{where}: body needs walk, use, drive or climb");
                 bool? run = null;
                 if (bo["gait"] is { } gv)
                 {
                     string? g = gv is JsonValue gj && gj.TryGetValue<string>(out var gs) ? gs : null;
                     if (g is "run") run = true; else if (g is "walk") run = false; else problems.Add($"{where}: body.gait is \"run\" or \"walk\"");
                 }
-                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run, Climb = climb };
+                return new StationAction { Kind = "body", Station = StationOf(bo, where, problems), WalkTo = walkTo, WalkPoint = walkPoint, UseOn = useOn, Run = run, Climb = climb, DriveTo = driveTo, DrivePoint = drivePoint };
             }
             if (a["view"] is { } vn)
             {
@@ -1810,7 +1819,7 @@ namespace Hrot.Editor.Director
             if (on == "pops")
             {
                 if (parsed.Who == null) problems.Add($"{where}: a pops cue needs who (the units judged)");
-                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out")) problems.Add($"{where}: a pops cue's is is in or out (absent: either)");
+                if (parsed.Is != null && parsed.Is.ToString() is not ("in" or "out" or "moving")) problems.Add($"{where}: a pops cue's is is in, out (absent: either) or moving");
             }
             // ⭐⭐ CE-13146 — fighting aboard
             if (on is "aboard" or "throughwall" or "bearing")
@@ -1830,6 +1839,7 @@ namespace Hrot.Editor.Director
             {
                 if (!minGiven || !maxGiven || min > max) problems.Add($"{where}: a bearing cue needs min and max (degrees, 0..180, min <= max)");
             }
+            else if (on == "flicker" && what == "heading" && maxGiven && !minGiven) { if (!(max > deg)) problems.Add($"{where}: max (degrees) is more than deg"); }   // ⭐ CE-13461 — a larger swing is a corner
             else if (minGiven || maxGiven) problems.Add($"{where}: min and max belong to a bearing cue");
             if (on != "bearing" && o.ContainsKey("beyond")) problems.Add($"{where}: beyond belongs to a bearing cue");
             if (on == "share")
@@ -1887,11 +1897,15 @@ namespace Hrot.Editor.Director
             if (on == "flicker")   // ⭐ CE-2539 (DESIGN_Combat_Realism_Pack §4)
             {
                 if (parsed.Who == null) problems.Add($"{where}: a flicker cue needs who");
-                if (what is not ("stance" or "heading" or "field")) problems.Add($"{where}: a flicker cue's what is stance or heading or field");
+                bool gait = what is "backward" or "creep" or "snap" or "spin";   // ⭐ CE-13468 — the walking rows (DESIGN_Combat_Realism_Pack §4a)
+                if (what is not ("stance" or "heading" or "field" or "turn") && !gait) problems.Add($"{where}: a flicker cue's what is stance or heading or field or turn (or a gait: backward, creep, snap, spin)");
+                if (what == "turn" && !(m > 0f)) problems.Add($"{where}: a flicker cue with what turn needs m (the place it turns round in, metres > 0)");   // ⭐ CE-13461
                 if ((what == "field") != (path != null)) problems.Add($"{where}: a flicker cue needs path with what field, and only then");
-                if (changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
-                if (!(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
-                if (!(deg > 0d && deg <= 180d)) problems.Add($"{where}: deg is degrees, 0..180");
+                if (what != "turn" && !gait && changes < 2) problems.Add($"{where}: a flicker cue needs changes (a whole count >= 2)");
+                if (gait && changes != 0) problems.Add($"{where}: a gait flicker cue ({what}) counts no changes");
+                if (what != "turn" && what != "backward" && what != "creep" && what != "spin" && !(over > 0d)) problems.Add($"{where}: a flicker cue needs over (seconds > 0)");
+                if (what == "creep" ? deg != 45d : !(deg > 0d && deg <= (what == "turn" ? 720d : what == "spin" ? 3600d : 180d))) problems.Add(what == "creep" ? $"{where}: a creep cue takes no deg" : $"{where}: deg is degrees, 0..180 (spin: degrees per second)");
+                if (gait && !(speed > 0d)) problems.Add($"{where}: a gait flicker cue needs speed (m/s > 0: walking from it; creep: below it)");
             }
             else if (what != null || changes != 0 || over != 0d) problems.Add($"{where}: what, changes and over belong to a flicker cue");
             if (on == "slow")   // ⭐ CE-2539 — moving slower than speed while an enemy sees him upright
@@ -1907,7 +1921,7 @@ namespace Hrot.Editor.Director
                 if (value is not JsonValue gv || !gv.TryGetValue<double>(out _)) problems.Add($"{where}: a grade cue's value is degrees");
                 if (speed < 0d) problems.Add($"{where}: a grade cue's speed is m/s (>= 0): only units moving faster count");
             }
-            else if (speed != 0d) problems.Add($"{where}: speed belongs to a slow or grade cue");
+            else if (speed != 0d && !(on == "flicker" && what is "backward" or "creep" or "snap" or "spin")) problems.Add($"{where}: speed belongs to a slow, grade or gait flicker cue");
             if (on == "perceives")   // ⭐ CE-2476 (Sensing §8.6e) — a unit's beliefs against the real enemies
             {
                 if (parsed.Who == null) problems.Add($"{where}: a perceives cue needs who (the men, or with squad: true the commanders, whose beliefs are judged)");

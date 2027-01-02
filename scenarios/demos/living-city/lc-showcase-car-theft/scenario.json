@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "demo-city-green",
-  "description": "What: THE CAR THEFT IN THE NICE CITY (CE-13402; the feature test is s6-player-car-theft, docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14) - on demo-city-green, a car parked at the kerb of the street along y 650. The player (a possessed civilian) walks up to it and gets in - nobody's car but not his: a theft. A passer-by on the pavement 7 m away sees it as a close act and phones it in, naming the man; the city's dispatch takes it as a theft. A passer-by 40 m down the street sees nothing and never calls. Judge: the thief is in the car; the near passer-by notices it as a close act and phones; nobody calls before; the far one never. Check: scripts/scenario-regression.sh lc-showcase-car-theft"
+  "description": "What: THE CAR THEFT IN THE NICE CITY (CE-13402, CE-13466; the feature test is s6-player-car-theft, docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 14) - on demo-city-green, a car parked at the kerb of the street along y 650. The thief is PLAYABLE: a player takes him, walks round the car to the driver's door, gets in and DRIVES AWAY east down the street - nobody's car but not his: a theft. A passer-by on the pavement sees it as a close act and phones it in, naming the man; the city's dispatch takes it as a theft and a police car comes. A passer-by 40 m down the street sees nothing and never calls. Judge: he sits at the wheel and the car drives on the player's input; the near passer-by phones, nobody before the theft, the far one never; a police car leaves its station; nobody is run over. Check: scripts/scenario-regression.sh lc-showcase-car-theft"
  },
  "entities": {
   "13402100-0000-4000-8000-000000000001": {
@@ -124,6 +124,10 @@
    "Health": {
     "Current": 100,
     "Max": 100
+   },
+   "Playable": {
+    "Side": "Neutral",
+    "SlotName": "Car thief"
    }
   },
   "13402100-0000-4000-8000-000000000011": {

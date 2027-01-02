@@ -796,6 +796,87 @@ public sealed class TheClusterControlRoutesTests
         finally { try { System.IO.Directory.Delete(root, true); } catch { } }
     }
 
+    /// <summary>⭐⭐ <c>CE-13467</c> — a recording outside this store is opened by its FOLDER, where it lies: the master gets its exercise, this node reads that very file, and after a full
+    /// analysis (search · next change · seek · the timeline's index) the folder holds the same files, byte for byte. 🔴 The index was written beside the recording.</summary>
+    [Fact]
+    public void CE13467_A_recording_is_opened_by_its_folder_and_nothing_is_written_there()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ce13467_" + Guid.NewGuid().ToString("N"));
+        Guid id = Guid.Empty;
+        try
+        {
+            string file = RecordUnit(dir);
+            id = (Guid)Fdp.Core.FlightRecorder.Metadata.RecordingSidecar.Read(file)!.ExerciseId;
+            (string, string)[] Folder() => System.IO.Directory.GetFiles(dir, "*", System.IO.SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal)
+                .Select(f => (f, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(f))) + System.IO.File.GetLastWriteTimeUtc(f).Ticks)).ToArray();
+            var before = Folder();
+            _state = ClusterState.Idle;
+            var host = Host(); host.RecordingsRoot = () => "/nowhere";
+
+            var (opened, error, _) = host.EnterReplay(new JsonObject { ["path"] = dir });
+            Assert.Null(error);
+            Assert.Equal((id.ToString(), true, dir), (opened!["exerciseId"]!.GetValue<string>(), opened["finished"]!.GetValue<bool>(), opened["folder"]!.GetValue<string>()));
+            Assert.Equal(id, (Guid)Assert.IsType<TransitionStateIntent>(_master.Sent[^1]).ExerciseId);
+            Assert.Equal(file, RecordingMounts.FileFor(id, 1));
+            Assert.Null(RecordingMounts.FileFor(id, 2));       // another node's: it listens
+
+            var svc = ReplayingHost(RecordingMounts.FileFor(id, 1)!, () => 1);
+            var (hits, why) = svc.SearchReplay(new JsonObject { ["lifecycle"] = new JsonObject { ["IdentifierType"] = "NetworkId", ["TargetValue"] = "1042" } });
+            Assert.Null(why);
+            Assert.Equal(1, hits!["count"]!.GetValue<int>());
+            var next = svc.ResolveReplaySeek(new JsonObject { ["next"] = new JsonObject { ["entity"] = 1042, ["component"] = "Health" }, ["direction"] = 1 });
+            Assert.Equal(3, DebugApiService.RunChangeScan(next.Scan!));
+            using (var timeline = Fdp.Toolkit.ReplayBrowser.Timeline.RecordingTimelineSource.Open(file, Array.Empty<Fdp.Toolkit.ReplayBrowser.Timeline.IndexedLaneDefinition>(), TimelineCompiler(), background: false))
+                Assert.Null(timeline.Error);
+            Assert.StartsWith(Fdp.Toolkit.Orchestration.OrchestrationConstants.ResolveStagingRoot(), Fdp.Toolkit.ReplayBrowser.Timeline.TimelineSidecar.PathFor(file));
+            Assert.Equal(before, Folder());
+
+            // a place with nothing to open says so, and nothing goes to the master
+            int sent = _master.Sent.Count;
+            Assert.Contains("no file or folder", host.EnterReplay(new JsonObject { ["path"] = dir + "x" }).Error);
+            Assert.Contains("name one", host.EnterReplay(new JsonObject { ["path"] = dir, ["exerciseId"] = id.ToString() }).Error);
+            Assert.Equal(sent, _master.Sent.Count);
+        }
+        finally { RecordingMounts.Release(id); try { System.IO.Directory.Delete(dir, true); } catch { } }
+    }
+
+    private static Fdp.Toolkit.ReplayBrowser.Timeline.TimelineLaneCompiler TimelineCompiler()
+    {
+        var edit = new StructEdit.Reflection.ComponentEditServiceBuilder().Build();
+        return new Fdp.Toolkit.ReplayBrowser.Timeline.TimelineLaneCompiler(new Fdp.Toolkit.ReplayBrowser.Search.EventScannerCompiler(edit), new Fdp.Toolkit.ReplayBrowser.Search.PredicateCompiler(edit));
+    }
+
+    /// <summary>⭐⭐ <c>CE-13467</c> — a recording still being written (its last frame half there, its sidecar with no length yet) opens up to its last COMPLETE frame, while its recorder holds it open.
+    /// 🔴 The half frame was listed as a frame.</summary>
+    [Fact]
+    public void CE13467_A_recording_in_progress_opens_up_to_its_last_complete_frame()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ce13467_" + Guid.NewGuid().ToString("N"));
+        Guid id = Guid.Empty;
+        try
+        {
+            string file = RecordUnit(dir);
+            int whole;
+            using (var p = new Fdp.Core.FlightRecorder.PlaybackController(file)) whole = p.TotalFrames;
+            byte[] bytes = System.IO.File.ReadAllBytes(file);
+            var meta = Fdp.Core.FlightRecorder.Metadata.RecordingSidecar.Read(file)!;
+            id = (Guid)meta.ExerciseId;
+            meta.Duration = TimeSpan.Zero;
+            System.IO.File.WriteAllText(file + ".meta.json", Fdp.Core.FlightRecorder.Metadata.MetadataSerializer.Serialize(meta));
+            using var recorder = new System.IO.FileStream(file, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.Read);   // as the recorder holds it
+            recorder.Write(bytes, 0, bytes.Length - 3); recorder.Flush();
+
+            _state = ClusterState.Idle;
+            var host = Host(); host.RecordingsRoot = () => "/nowhere";
+            var (opened, error, _) = host.EnterReplay(new JsonObject { ["path"] = file });
+            Assert.Null(error);
+            Assert.False(opened!["finished"]!.GetValue<bool>());
+            using var playing = new Fdp.Core.FlightRecorder.PlaybackController(RecordingMounts.FileFor(id, 1)!);
+            Assert.Equal(whole - 1, playing.TotalFrames);
+        }
+        finally { RecordingMounts.Release(id); try { System.IO.Directory.Delete(dir, true); } catch { } }
+    }
+
     [Fact]
     public void RB2_A_lookup_outside_a_replay_is_refused_before_anything_is_read()
     {

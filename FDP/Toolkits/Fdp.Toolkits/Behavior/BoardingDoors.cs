@@ -36,8 +36,11 @@ namespace Fdp.Toolkit.Behavior
         /// <summary>He is in his seat within this of it (m).</summary>
         public const float SeatedM = 0.5f;
 
-        /// <summary>A vehicle at this speed or faster is driving (m/s): nobody crosses to it.</summary>
+        /// <summary>A vehicle pushed or driven off at this speed (m/s) with a man half in: he is in his seat at once.</summary>
         public const float DrivingMps = 0.5f;
+
+        /// <summary>⭐ <c>CE-13470</c> — a vehicle slower than this STANDS (m/s), and only then does anybody begin to get in or out. 📐 At 0.5 an officer opened his door while his car still rolled (the user, live).</summary>
+        public const float StandsMps = 0.15f;
 
         /// <summary>
         /// The door serving <paramref name="seat"/> of <paramref name="vehicle"/> that a man crosses through, and the place inside he crosses to; false when the type declares none.
@@ -48,7 +51,7 @@ namespace Fdp.Toolkit.Behavior
         {
             door = null!; seatLocal = default;
             if (!Carrier(repo, vehicle, seat, out var openings, out var carrier)) return false;
-            bool placed = carrier.Seats[seat].HasPlace;
+            bool placed = carrier.Seats[seat].HasPlace && carrier.Seats[seat].Pose != SeatPose.Stand;   // ⭐ CE-13470 — who stands in a pickup's bed has no door unless one NAMES his seat: he climbs over the side, as before
             float best = float.MaxValue;
             for (int i = 0; i < openings.Length; i++)
             {
@@ -59,7 +62,7 @@ namespace Fdp.Toolkit.Behavior
                 if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; door = openings[i]; }
             }
             if (door is null) return false;
-            int to = placed && carrier.Seats[seat].Pose != SeatPose.Stand && door.Seats.Contains(seat) ? seat : door.Seats[0];
+            int to = placed && door.Seats.Contains(seat) ? seat : door.Seats[0];
             if (to >= carrier.Seats.Count || !carrier.Seats[to].HasPlace) return false;
             seatLocal = new Vector3(carrier.Seats[to].X, carrier.Seats[to].Y, carrier.Seats[to].Z);
             return true;
@@ -102,7 +105,7 @@ namespace Fdp.Toolkit.Behavior
         }
 
         private static bool UnderHull(EntityRepository repo, Entity vehicle, OpeningDto door)
-            => Fdp.Toolkit.Navigation.VesselBoxes.InStanding(repo, ExitPointOf(repo, vehicle, door), DrivingMps, 0.1f, vehicle);
+            => Fdp.Toolkit.Navigation.VesselBoxes.InStanding(repo, ExitPointOf(repo, vehicle, door), global::CarKinem.Systems.CarKinematicsSystem.VehicleStandingMps, 0.1f, vehicle);
 
         // ⛔ the walking mesh as such, never the man's own layers: a bearer asks for the casualty he loads, and another man's components are not his to read in the parallel phase (R-4214)
         private static bool Ground(EntityRepository repo, Entity vehicle, OpeningDto door)
@@ -222,11 +225,11 @@ namespace Fdp.Toolkit.Behavior
         internal static bool Walks(EntityRepository repo, Entity man)
             => !Fdp.Toolkit.Combat.Items.IsMountable(repo, man) && Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, man);
 
-        /// <summary>It moves, or it is in the air (a hovering helicopter): nobody steps in or out through its door.</summary>
+        /// <summary>It moves (<see cref="StandsMps"/>), or it is in the air (a hovering helicopter): nobody steps in or out through its door.</summary>
         private static bool Drives(EntityRepository repo, Entity vehicle)
             => (repo.IsComponentTypeRegistered<Fdp.Toolkit.Motion.FlightState>() && repo.HasComponent<Fdp.Toolkit.Motion.FlightState>(vehicle) && repo.GetComponentRO<Fdp.Toolkit.Motion.FlightState>(vehicle).Airborne != 0)
                || repo.IsComponentTypeRegistered<SimVelocity>() && repo.HasComponent<SimVelocity>(vehicle)
-               && repo.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() >= DrivingMps * DrivingMps;
+               && repo.GetComponentRO<SimVelocity>(vehicle).Linear.LengthSquared() >= StandsMps * StandsMps;
 
         /// <summary>
         /// <paramref name="man"/> has just been given <paramref name="seat"/> and stands at its door: the crossing in, begun where his position is owned (the carry). False: he is put in the seat, as before.

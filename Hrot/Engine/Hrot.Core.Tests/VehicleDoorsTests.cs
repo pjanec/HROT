@@ -27,6 +27,27 @@ namespace Hrot.Core.Tests
             Assert.Equal(DoorName.RearRight, Assert.Single(VehicleOpeningsCatalog.Of(t!), d => d.Seats.Contains(3)).Name);
         }
 
+        /// <summary>⭐⭐ <c>CE-13466</c> — over EVERY built-in type: a door with a place to stand that serves the Driver leads to a Driver SEAT (its first) — what the door says and what he becomes in
+        /// the seat are one thing. 🔴 Before: the civilian car's front left door served the Driver and its seat was a Passenger's.</summary>
+        [Fact]
+        public void CE13466_TheDriversDoor_LeadsToADriversSeat_OnEveryType()
+        {
+            var wrong = new List<string>();
+            int doors = 0;
+            foreach (var t in HrotEnvironment.CreateTkb().GetAll())
+            {
+                if (t.GetDescriptor<CarrierDefDto>() is not { } carrier) continue;
+                foreach (var d in VehicleOpeningsCatalog.Of(t))
+                {
+                    if (d.Kind != OpeningKind.Door || !d.HasPoint || d.Seats.Count == 0 || !d.Roles.Contains(SeatRole.Driver)) continue;
+                    doors++;
+                    if (carrier.Seats[d.Seats[0]].Role != SeatRole.Driver) wrong.Add($"{t.Name} ({t.TkbType}) door {d.Id} seat {d.Seats[0]}: {carrier.Seats[d.Seats[0]].Role}");
+                }
+            }
+            Assert.True(doors > 5);
+            Assert.Empty(wrong);
+        }
+
         /// <summary>🔴 Red-proofs (compiling): a seat left without a place · the seats not asked in <c>ServingMask</c> ⇒ both back doors serve every passenger.</summary>
         [Theory]
         [InlineData(TkbEntityTypes.Car_PoliceCruiser, BoardingStyle.Sit)]
@@ -38,6 +59,7 @@ namespace Hrot.Core.Tests
         [InlineData(TkbEntityTypes.Heli_AirAmbulance, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Heli_Police, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Heli_News, BoardingStyle.StepUp)]
+        [InlineData(TkbEntityTypes.Heli_BellH13, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV_Observer, BoardingStyle.StepUp)]
         [InlineData(TkbEntityTypes.Truck_HMMWV_CabinRws, BoardingStyle.StepUp)]

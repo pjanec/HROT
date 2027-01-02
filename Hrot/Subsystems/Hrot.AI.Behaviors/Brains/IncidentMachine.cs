@@ -1,5 +1,8 @@
 using System.Numerics;
 using Fdp.Core;
+using Hrot.Map.Definitions.Behavior;
+using Fdp.Toolkit.Behavior.Components;
+using Fdp.Toolkit.Behavior;
 using Fdp.Core.CommandHierarchy;
 using Fdp.Toolkit.Combat;
 using Fdp.Toolkit.Squad.Command;
@@ -56,6 +59,107 @@ namespace Hrot.AI.Behaviors.Brains
                     if (picture.Secure == 0 && PoliceReportedSecure(in picture, self, world)) picture.Secure = 1;
                     break;
             }
+        }
+
+        // ── ⭐⭐ CE-13432 S3 (Urban Incident Response §21.5a D-5) — closing ─────────────────────────────────────────
+
+        private static readonly int FireResponseHash = BehaviorHash.FromName(BehaviorNames.FireResponse), ArmedResponseHash = BehaviorHash.FromName(BehaviorNames.ArmedResponse),
+            ArrestHash = BehaviorHash.FromName(BehaviorNames.Arrest), MedicalHash = BehaviorHash.FromName(BehaviorNames.MedicalResponse),
+            BreakUpHash = BehaviorHash.FromName(BehaviorNames.BreakUpFight), AnimalHash = BehaviorHash.FromName(BehaviorNames.AnimalControl),
+            RunHash = BehaviorHash.FromName(BehaviorNames.EmergencyRun), MoveHash = BehaviorHash.FromName(BehaviorNames.MoveToLocation),
+            FirefightHash = BehaviorHash.FromName(BehaviorNames.Firefight);
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13432</c> S3 — the incident's tail, after its orders of the tick: Working ⇒ Closing once no job of it is left (<see cref="StillWorking"/>; ⛔ never a
+        /// timer); Closing ⇒ Closed once what only held a place has been sent home (<see cref="IncidentScene.StandDown"/>).
+        /// </summary>
+        public static void Close(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
+        {
+            ref var picture = ref book.Slots[slot];
+            if (picture.State == IncidentState.Working)
+            {
+                if (StillWorking(ref book, slot, self, world, now)) return;
+                Enter(ref picture, IncidentState.Closing, now);
+            }
+            if (picture.State != IncidentState.Closing || IncidentScene.StandDown(ref book, slot, self, world, now)) return;
+            Enter(ref picture, IncidentState.Closed, now);
+            picture.ClosedAt = now;
+        }
+
+        /// <summary>
+        /// A job of the incident is left: an order still landing, a call not yet answered, a group at its fire or armed job, a man of it at his (officer, medic), or a
+        /// vehicle still driving. ⭐ What only HOLDS a place (a parked car with nothing more to do, a cordon, a lane closure, a watching helicopter) is no job.
+        /// Allocation-free.
+        /// </summary>
+        private static bool StillWorking(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
+        {
+            ref var picture = ref book.Slots[slot];
+            if (Landing(in picture, now) || SupportCommandBehavior.RequestPending(world, self, slot)) return true;
+            for (int i = 0; i < picture.CrewCount; i++)
+            {
+                var man = picture.Crew[i];
+                if (!world.IsAlive(man) || !CombatLife.IsAlive(world, man)) continue;
+                if (Runs(world, self, man, BehaviorNames.Arrest, ArrestHash) || Runs(world, self, man, BehaviorNames.MedicalResponse, MedicalHash) || Runs(world, self, man, BehaviorNames.BreakUpFight, BreakUpHash) || Runs(world, self, man, BehaviorNames.AnimalControl, AnimalHash)) return true;
+            }
+            if (!world.HasComponent<UnitRoster>(self)) return false;
+            ref readonly var roster = ref world.GetComponentRO<UnitRoster>(self);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var g = roster.SubordinateEntities[i];
+                if (g.IsNull || !world.IsAlive(g)) continue;
+                var v = SupportCommandBehavior.CarOf(world, g);
+                if (v.IsNull || !CombatLife.IsAlive(world, v)) continue;
+                int unit = CommandPictureOps.NetIdOf(world, v);
+                if (!picture.Holds(unit)) continue;
+                if (Runs(world, self, g, BehaviorNames.FireResponse, FireResponseHash) || Runs(world, self, g, BehaviorNames.ArmedResponse, ArmedResponseHash)) return true;
+                if (Runs(world, self, v, BehaviorNames.MoveToLocation, MoveHash) || Runs(world, self, v, BehaviorNames.Firefight, FirefightHash)) return true;
+                if (Runs(world, self, v, BehaviorNames.EmergencyRun, RunHash) && !Holding(ref picture, world, v, unit, SupportCommandBehavior.KindOf(world, g))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>An order went out for this incident too short a while ago to have reached the one it is for.</summary>
+        internal static bool Landing(in IncidentPicture picture, SimInstant now)
+            => picture.LastOrderAt > 0d && now - picture.LastOrderAt < SupportCommandBehavior.OrderGraceSeconds;
+
+        /// <summary><paramref name="member"/> still runs <paramref name="behaviour"/> as this HQ's order.</summary>
+        internal static bool Runs(EntityRepository world, Entity self, Entity member, string behaviour, int hash)
+            => CommandOrders.Running(world, self, member, behaviour, hash);
+
+        /// <summary>
+        /// A vehicle whose run only holds its place: standing on scene, no casualty aboard, and what it came to do has been ordered (an ambulance's medics, an officer's
+        /// job, the armed team).
+        /// </summary>
+        internal static bool Holding(ref IncidentPicture picture, EntityRepository world, Entity v, int unit, SupportAsset kind)
+        {
+            if (!OnScene(in picture, world, v, kind) || Transports(world, v)) return false;
+            if (kind == SupportAsset.Ambulance) return picture.Ordered(unit, IncidentOrders.GaveMedics);
+            if (kind == SupportAsset.ArmedResponse) return picture.Ordered(unit, IncidentOrders.GaveArmedResponse);
+            if (kind == SupportAsset.Police && (picture.Kind == IncidentKind.ManDown || IncidentPictureOps.OfficersJob(picture.Kind)))
+                return picture.Ordered(unit, IncidentOrders.GaveArrest);
+            return true;
+        }
+
+        /// <summary>Somebody aboard is still to be delivered: a casualty, or a man in custody (📐 the officer had seated his prisoner, the car had not yet pulled away, and
+        /// the incident closed under it).</summary>
+        internal static bool Transports(EntityRepository world, Entity v)
+            => EmergencyRunBehavior.CarriesCasualty(world, v) || Fdp.Toolkit.Civilians.CustodyHandover.CarriesPrisoner(world, v);
+
+        /// <summary>The vehicle stands still within the HQ's "on scene" of its place at the incident.</summary>
+        internal static bool OnScene(in IncidentPicture picture, EntityRepository world, Entity v, SupportAsset kind)
+        {
+            if (!world.HasComponent<SimTransform>(v) || !IncidentScene.Standing(world, v)) return false;
+            var service = kind == SupportAsset.Ambulance ? EmergencyService.Ambulance : EmergencyService.Police;
+            var at = (Vector3)world.GetComponentRO<SimTransform>(v).Position;
+            return Vector2.Distance(Flat(at), Flat(IncidentScene.StandOf(world, v, service, in picture))) <= EmergencyRunBehavior.HeldOnSceneM;
+        }
+
+        /// <summary>⭐ <c>CE-13432</c> S3 — a closed incident's slot is freed <see cref="IncidentPicture.HoldSeconds"/> after it closed, its scene sensors with it.</summary>
+        public static void Reuse(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
+        {
+            if (now - book.Slots[slot].ClosedAt < IncidentPicture.HoldSeconds) return;
+            IncidentScene.DropSensors(slot, self, world);
+            book.Slots[slot] = default;
         }
 
         /// <summary>How long work waits for police that are not there (never less than the standoff).</summary>

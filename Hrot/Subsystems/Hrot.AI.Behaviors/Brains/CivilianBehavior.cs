@@ -1281,7 +1281,7 @@ namespace Hrot.AI.Behaviors.Brains
             var tag = world.GetComponentRO<IsEmbarkedTag>(self);
             var car = tag.VehicleEntity;
             if (!world.IsAlive(car) || !Fdp.Toolkit.Motion.Locomotions.IsVehicle(world, car) || Fdp.Toolkit.Motion.Locomotions.Of(world, car) != Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled
-                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.DrivingMps || CustodyRules.IsRestrained(world, self)
+                || Fdp.Toolkit.Motion.Locomotions.SpeedOf(world, car) >= BoardingDoors.StandsMps || CustodyRules.IsRestrained(world, self)
                 || !world.HasComponent<EntityInfo>(car) || world.GetComponentRO<EntityInfo>(car).ForceId != ForceId.Neutral
                 || tag.Seat != 0 && !BoardingDoors.Of(world, car, tag.Seat, out _, out _)) return false;
             EmbarkNodes.Disembark(ref ws.Out, self, world);   // refused: asked again
@@ -1718,6 +1718,7 @@ namespace Hrot.AI.Behaviors.Brains
             double now = world.SimulationTime;
             if (ws.CoveredAt <= 0 || Threatened(ref p, self, world) || !Covering.By(world, self).IsNull) ws.CoveredAt = (SimInstant)now;
             LocomotionMoveTo.Stop(world, self);
+            OnHisFeet.Stand(world, self);   // ⭐ CE-13472
             if (Gestures.Of(world, self) != GestureKind.HandsUp) Gestures.Set(world, self, GestureKind.HandsUp);
             if (Threatened(ref p, self, world)) RememberBlast(in p, self, world);   // ⭐ CE-13381 — the victim will phone
             return NodeStatus.Running;

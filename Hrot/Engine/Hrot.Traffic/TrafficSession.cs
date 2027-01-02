@@ -171,7 +171,10 @@ public sealed class TrafficSession : IDisposable
     public double StepSeconds => _sim.Dt;
 
     /// <summary>⭐ AQ93 §13 — our bodies for SUMO's next step (stepping thread, between steps).</summary>
-    public void SetBodies(TrafficBody[] bodies) => _bodies = bodies ?? Array.Empty<TrafficBody>();
+    /// <param name="handed">⭐ <c>CE-13444</c> — our vehicles handed to SUMO, where they stand. One whose drive SUMO has ENDED (its shadow arrived or was taken out) or REFUSED is a body like any other until it is handed over
+    /// again. 📐 <c>lc-showcase-taxi</c>: a taxi stood at the lights a minute after its drive ended, nobody told SUMO, and another taxi drove into it.</param>
+    public void SetBodies(TrafficBody[] bodies, TrafficBody[]? handed = null) { _bodies = bodies ?? Array.Empty<TrafficBody>(); _handed = handed ?? Array.Empty<TrafficBody>(); }
+    private TrafficBody[] _handed = Array.Empty<TrafficBody>();
     private TrafficBody[] _bodies = Array.Empty<TrafficBody>();
 
     /// <summary>The bodies SUMO was last told about.</summary>
@@ -230,6 +233,10 @@ public sealed class TrafficSession : IDisposable
 
     /// <summary>⭐ CE-13445 Q1 — the next id SUMO took as a plain vehicle since the last call (any thread).</summary>
     public bool TryTakeSwitched(out int networkId) => _switched.TryDequeue(out networkId);
+    /// <summary>⭐ CE-13446 B-1 — SUMO's background car target (−1 = the demand's own); applied between steps, only when it changes.</summary>
+    public void SetCarTarget(int target) => Volatile.Write(ref _wantTarget, target);
+    private int _wantTarget = -1, _appliedTarget = -1;
+
     /// <summary>⭐ CE-13445 Q3 — car <paramref name="networkId"/> left SUMO and is ours again: a later switch of it spawns afresh (any thread; applied between steps).</summary>
     public void ForgetSwitched(int networkId) => _forget.Enqueue(networkId);
     private readonly System.Collections.Concurrent.ConcurrentQueue<int> _forget = new();
@@ -238,6 +245,8 @@ public sealed class TrafficSession : IDisposable
     private void ApplyHandovers()
     {
         while (_forget.TryDequeue(out int gone)) _plain.Remove(gone);   // ⭐ CE-13445 Q3
+        int target = Volatile.Read(ref _wantTarget);
+        if (target >= 0 && target != _appliedTarget) { _sim.SetCarDensity(target); _appliedTarget = target; }   // ⭐ CE-13446 B-1 — the hour's background target
         var want = _handovers;
         if (ReferenceEquals(want, _appliedHandovers) && _refused.Count == 0) return;
         _appliedHandovers = want;
@@ -260,22 +269,35 @@ public sealed class TrafficSession : IDisposable
             if (_shadows.TryGetValue(h.NetworkId, out var intent) && intent == h.IntentId) continue;   // driving, or arrived for this intent
             if (_shadows.ContainsKey(h.NetworkId))
             {
-                _sim.DespawnExternalVehicle(TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId));   // a NEW Traffic intent: a new route
+                // ⭐ CE-15058 — a NEW Traffic intent: the SAME SUMO car gets the new destination. 📐 tx-cruise: taken out and spawned anew it was gone for a step, the taxi waiting for it at the
+                //   junction pulled out, and they touched; our body stood for half a second and hopped 5 m. Taken out only where SUMO cannot re-aim it (inside a junction, arrived) or its priority or type changed.
+                if (_kinds.TryGetValue(h.NetworkId, out var kind) && kind == (h.Priority, h.VType))
+                {
+                    var (toX, toY) = WhereTo(h);
+                    if (_sim.RetargetExternalVehicle(TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId), h.X, h.Y, SameCarMetres, toX, toY))
+                    {
+                        _shadows[h.NetworkId] = h.IntentId;
+                        _refused.Remove(h.NetworkId);
+                        Fdp.Core.Logging.FdpLog<TrafficSession>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                            $"[Traffic] SUMO re-aims vehicle {h.NetworkId} at ({h.X:0.0}, {h.Y:0.0}) to ({h.DestX:0.0}, {h.DestY:0.0})"));
+                        continue;
+                    }
+                }
+                _sim.DespawnExternalVehicle(TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId));
                 _shadows.Remove(h.NetworkId);
             }
             if (_refused.TryGetValue(h.NetworkId, out var at) && _sim.Time - at < RetrySeconds) continue;
             string id = TrafficShadowFollowSystem.ShadowIdOf(h.NetworkId);
             // ⭐ CE-9000 (C-2) — a PRIORITY handover (a convoy's escort, beacon and siren on) spawns the type's priority twin (SumoSharp H17,
             //   `eb88338`): a blue light, red ignored at the front, approaching junction foes ignored; a queue at a red still holds it until green
-            var (destX, destY) = h.Priority ? (h.DestX, h.DestY)   // ⭐ CE-13444 — a place in the middle of the street is reached on the quicker side
-                               : StreetSide.Quicker(_sim.Network, _router ??= new Sim.Ingest.NetworkRouter(_sim.Network), h.X, h.Y, h.Heading, h.DestX, h.DestY);
+            var (destX, destY) = WhereTo(h);
             bool ok = h.VType is { } t && _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, t, h.Priority)
                       || _sim.SpawnExternalVehicle(id, h.X, h.Y, h.Heading, h.Speed, destX, destY, null, h.Priority);   // an unmapped type: SUMO's default car
             if (ok)
             {
                 Fdp.Core.Logging.FdpLog<TrafficSession>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,   // ⭐ CE-11072 — every hand-over SUMO takes (cold: once per spawn)
                     $"[Traffic] SUMO took vehicle {h.NetworkId} at ({h.X:0.0}, {h.Y:0.0}) to ({h.DestX:0.0}, {h.DestY:0.0}){(_refused.ContainsKey(h.NetworkId) ? " after refusing it" : "")}"));
-                _shadows[h.NetworkId] = h.IntentId; _refused.Remove(h.NetworkId); _capped.Remove(h.NetworkId);
+                _shadows[h.NetworkId] = h.IntentId; _kinds[h.NetworkId] = (h.Priority, h.VType); _refused.Remove(h.NetworkId); _capped.Remove(h.NetworkId);
             }
             else
             {
@@ -305,8 +327,39 @@ public sealed class TrafficSession : IDisposable
             if (_shadows.Remove(id)) _sim.DespawnExternalVehicle(TrafficShadowFollowSystem.ShadowIdOf(id));   // the intent changed: take it back
             _refused.Remove(id);
             _capped.Remove(id);
+            _kinds.Remove(id);
         }
     }
+
+    /// <summary>⭐ CE-15058 — our body follows its SUMO car up to two steps behind (≤ 14 m): farther apart, it was moved and starts from where it is.</summary>
+    public const double SameCarMetres = 20.0;
+
+    private readonly Dictionary<int, (bool Priority, string? VType)> _kinds = new();   // what each shadow was spawned as
+
+    /// <summary>⭐ CE-13444 — a place in the middle of the street is reached on the quicker side; a priority vehicle goes to the very place.</summary>
+    private (double X, double Y) WhereTo(TrafficHandover h)
+        => h.Priority ? (h.DestX, h.DestY)
+         : StreetSide.Quicker(_sim.Network, _router ??= new Sim.Ingest.NetworkRouter(_sim.Network), h.X, h.Y, h.Heading, h.DestX, h.DestY);
+
+    /// <summary>The bodies, and the handed-over vehicles SUMO does not drive now and will not take over in this step.</summary>
+    private TrafficBody[] WithTheStanding(TrafficBody[] bodies)
+    {
+        _standing.Clear();
+        foreach (var b in _handed)
+        {
+            uint? intent = null;
+            foreach (var h in _handovers) if (h.NetworkId == b.NetworkId) { intent = h.IntentId; break; }
+            bool ended = intent is { } i && _shadows.TryGetValue(b.NetworkId, out var had) && had == i && !_sim.IsExternalVehicleLive(TrafficShadowFollowSystem.ShadowIdOf(b.NetworkId));
+            bool refused = _refused.TryGetValue(b.NetworkId, out var at) && _sim.Time - at < RetrySeconds;
+            if (ended || refused) _standing.Add(b);
+        }
+        if (_standing.Count == 0) return bodies;
+        var all = new TrafficBody[bodies.Length + _standing.Count];
+        bodies.CopyTo(all, 0);
+        _standing.CopyTo(all, bodies.Length);
+        return all;
+    }
+    private readonly List<TrafficBody> _standing = new();
 
     private TrafficBody[]? _applied;
     private Sim.Core.Bridge.ExternalBody[] _external = Array.Empty<Sim.Core.Bridge.ExternalBody>();
@@ -316,8 +369,9 @@ public sealed class TrafficSession : IDisposable
     private void ApplyBodies()
     {
         var bodies = _bodies;
-        if (ReferenceEquals(bodies, _applied)) return;
+        if (_handed.Length == 0 && ReferenceEquals(bodies, _applied)) return;
         _applied = bodies;
+        if (_handed.Length > 0) bodies = WithTheStanding(bodies);
         if (_external.Length != bodies.Length) _external = new Sim.Core.Bridge.ExternalBody[bodies.Length];
         for (int i = 0; i < bodies.Length; i++)
         {

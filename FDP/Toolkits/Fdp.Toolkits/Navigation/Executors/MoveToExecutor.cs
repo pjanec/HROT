@@ -91,6 +91,8 @@ namespace Fdp.Toolkit.Navigation.Executors
                 intent.Mode             = NavigationMode.PathToPoint;
                 intent.FinalDestination = new System.Numerics.Vector3(road, 0f);
                 intent.ArrivalRadius    = p.ArrivalRadius > 0f ? MathF.Min(p.ArrivalRadius, snap * 0.5f) : snap * 0.5f;   // near enough a lane to be taken
+                Fdp.Core.Logging.FdpLog<MoveToExecutor>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,   // ⭐ CE-13445 — cold: once per move
+                    $"[Nav] {entity.Index}: off the road net — our own path to the road point ({road.X:0.0}, {road.Y:0.0}) first, then the traffic"));
             }
             world.SetComponent(entity, intent);
             return intent.IntentId;
@@ -103,7 +105,15 @@ namespace Fdp.Toolkit.Navigation.Executors
             if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()?.RoadNet is not { } net) return false;
             if (!world.IsComponentTypeRegistered<SimTransform>() || !world.HasComponent<SimTransform>(entity)) return false;
             var at = world.GetComponentRO<SimTransform>(entity).Position;
-            return net.TryRoadStart(new System.Numerics.Vector2(at.X, at.Y), new System.Numerics.Vector2(destination.X, destination.Y), out road, out snap);
+            // ⭐ CE-13445 G2 at the START — a car on a DECK or BELOW the ground gets onto the road from its ramp's ground foot (the far end's rule, VehicleEntrances):
+            //   📐 pl-underground: from the underground deck the road nearest the car (246.8, 80 — straight through the ground) was chosen, the path to it blocked mid-ramp, the car handed over there.
+            //   ⛔ NOT a garage at ground level: its apron lies inside the snap radius, so the car would read as on the net and skip its drive out (📐 pl-house-garage, ir-station-run red).
+            var terrain = world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>();
+            var from = new System.Numerics.Vector2(at.X, at.Y);
+            if (terrain != null && MathF.Abs(at.Z - terrain.GroundHeightAt(at.X, at.Y)) >= Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.OffGroundM
+                && Fdp.Toolkit.Spatial.Eqs.VehicleEntrances.TryRampFoot(terrain, at, out var foot))
+                from = new System.Numerics.Vector2(foot.X, foot.Y);
+            return net.TryRoadStart(from, new System.Numerics.Vector2(destination.X, destination.Y), out road, out snap);
         }
 
         /// <summary>⭐ <c>CE-13309</c> — the access leg (an in-traffic move whose intent does not aim at its destination) is over: hand the body to the traffic where it now stands.</summary>
@@ -114,6 +124,13 @@ namespace Fdp.Toolkit.Navigation.Executors
             fixed (byte* src = channel.Params)
                 p = *(MoveToParams*)src;
             if (NavigationConstants.RoadUseOf(p.Flags) is not (RoadUse.InTraffic or RoadUse.InTrafficPriority) || p.Destination == intent.FinalDestination) return false;
+            if (world.HasComponent<SimTransform>(entity))   // ⭐ CE-13445 — cold: once per move
+            {
+                var at = world.GetComponentRO<SimTransform>(entity).Position;
+                var st = world.HasComponent<NavigationStatus>(entity) ? world.GetComponentRO<NavigationStatus>(entity).Result : default;
+                Fdp.Core.Logging.FdpLog<MoveToExecutor>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Nav] {entity.Index}: the road leg starts at ({at.X:0.0}, {at.Y:0.0}, {at.Z:0.0}) — the access leg ended {st}"));
+            }
             WriteIntent(world, entity, in p, driveOn: false);
             return true;
         }

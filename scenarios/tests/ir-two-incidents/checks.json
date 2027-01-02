@@ -153,6 +153,26 @@
     "op": "==",
     "value": "Hostile"
    }
+  },
+  {
+   "name": "the first incident closes",
+   "on": "field",
+   "who": "Dispatch",
+   "path": "IncidentBook.Slots.0.State",
+   "op": "==",
+   "value": "Closed",
+   "after": "a police car comes to the fight"
+  },
+  {
+   "name": "the first incident's police car goes home, free",
+   "on": "near",
+   "who": "Police station strike 1 #1",
+   "point": [
+    188,
+    157
+   ],
+   "within": 30,
+   "after": "the first incident closes"
   }
  ]
 }

@@ -194,6 +194,8 @@ namespace Hrot.AI.Behaviors.Brains
         {
             if (ws.Sensor.IsValid && world.IsAlive(ws.Sensor.ChildId)) EqsChildSensor.Destroy(world, ws.Sensor.ChildId);
             if (ws.AidSensor.IsValid && world.IsAlive(ws.AidSensor.ChildId)) EqsChildSensor.Destroy(world, ws.AidSensor.ChildId);   // ⭐ CE-13360
+            // ⭐ CE-13432 S3 — a cordon that is lifted closes no road any more (CordonClosureSource reads this)
+            if (world.IsComponentTypeRegistered<CordonState>() && world.HasComponent<CordonState>(self)) world.SetComponent(self, default(CordonState));
             ws = default;
         }
 

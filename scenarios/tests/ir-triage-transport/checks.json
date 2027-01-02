@@ -94,6 +94,16 @@
     "how": "seated"
    },
    "after": "heReachesHospital+14"
+  },
+  {
+   "name": "REALISM: he is carried at a walk, 0.9 m/s or more, not crouched along (CE-13472)",
+   "on": "field",
+   "who": "Casualty",
+   "path": "SimVelocity.Linear",
+   "op": ">=",
+   "value": 0.9,
+   "for": 3,
+   "before": "inAmbulance"
   }
  ]
 }

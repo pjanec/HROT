@@ -1,0 +1,102 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "living-town",
+    "description": "What: CE-13445 Q4 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot rows 1 and 6, §8.4 Q4) - two shoppers' cars south of living-town's Shop lot (200-212 x 133-144, 4 bays) each RESERVE a bay there first and only then drive to the lot's aisle (the ParkInLot behaviour, a stub planner). Judge: each car is granted its bay while it is still where it started (the bay reserved before it sets off); the two get different bays (never one bay to two cars); each then reaches the lot. Row 6 (a full lot sends the next car to the next lot) is pl-lot-full's: 4 bays, 6 cars, the two refused granted by the Corner lot."
+  },
+  "entities": {
+    "13445500-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          190.0,
+          120.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Shopper 1",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445501-0000-4000-8000-000000000001",
+              "executingEngine": "",
+              "behaviorName": "ParkInLot",
+              "behaviorParams": {
+                "lot": 0,
+                "to": [
+                  206.0,
+                  141.0,
+                  0
+                ],
+                "speed": 3
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    },
+    "13445500-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          196.0,
+          120.0,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 1002
+      },
+      "EntityInfo": {
+        "Name": "Shopper 2",
+        "ForceId": "Neutral"
+      },
+      "MissionPlan": {
+        "PlanData": {
+          "activeTaskId": "00000000-0000-0000-0000-000000000000",
+          "tasks": [
+            {
+              "taskId": "13445501-0000-4000-8000-000000000002",
+              "executingEngine": "",
+              "behaviorName": "ParkInLot",
+              "behaviorParams": {
+                "lot": 0,
+                "to": [
+                  209.0,
+                  141.0,
+                  0
+                ],
+                "speed": 3
+              },
+              "triggers": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}

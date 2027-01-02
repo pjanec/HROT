@@ -46,6 +46,8 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
     private readonly TrafficRuntime _runtime;
     [Fdp.Core.WorldDerived("scratch cleared in Gather each frame")]
     private readonly List<TrafficBody> _scratch = new();
+    [Fdp.Core.WorldDerived("scratch cleared in Execute each frame")]
+    private readonly List<TrafficBody> _handed = new();
 
     public TrafficBodyFeedSystem(TrafficRuntime runtime) => _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
 
@@ -53,8 +55,9 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
     {
         if (view is not EntityRepository world) return;
         var net = TrafficNetCache.Of(world);
-        var bodies = net is null ? Array.Empty<TrafficBody>() : Gather(world, net.Placement, _scratch);
-        _runtime.SetBodies(bodies);
+        _handed.Clear();
+        var bodies = net is null ? Array.Empty<TrafficBody>() : Gather(world, net.Placement, _scratch, _handed);
+        _runtime.SetBodies(bodies, _handed.Count == 0 ? Array.Empty<TrafficBody>() : _handed.ToArray());
         // ⭐ CE-4025 — what SUMO is told, logged when its make-up changes (never per frame): the one way to see it on a remote node
         int vehicles = 0, persons = 0;
         foreach (var b in bodies) { if (b.Kind == TrafficBodyKind.Vehicle) vehicles++; else persons++; }
@@ -68,8 +71,9 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
         }
     }
 
-    /// <summary>The bodies of <paramref name="world"/> in net coordinates, a new array (the stepping thread keeps it).</summary>
-    public static TrafficBody[] Gather(EntityRepository world, SumoNetPlacement placement, List<TrafficBody>? scratch = null)
+    /// <summary>The bodies of <paramref name="world"/> in net coordinates, a new array (the stepping thread keeps it). ⭐ CE-13444 — our vehicles handed to SUMO go into <paramref name="handed"/>
+    /// (when given) instead: whether SUMO still drives one only its session knows.</summary>
+    public static TrafficBody[] Gather(EntityRepository world, SumoNetPlacement placement, List<TrafficBody>? scratch = null, List<TrafficBody>? handed = null)
     {
         var into = scratch ?? new List<TrafficBody>();
         into.Clear();
@@ -88,7 +92,8 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
         {
             if (routed && world.HasComponent<ReplicationRoute>(e)) continue;   // a SUMO car's replica: SUMO already has it
             if (KindOf(Locomotions.Of(world, e)) is not { } kind) continue;
-            if (HandedToSumo(world, e)) continue;   // ⭐ §14 G6 — SUMO drives it already: its shadow would brake behind itself
+            bool sumos = HandedToSumo(world, e);   // ⭐ §14 G6 — SUMO drives it already: its shadow would brake behind itself
+            if (sumos && (handed is null || kind != TrafficBodyKind.Vehicle)) continue;
             // ⭐⭐ CE-11072 — a RIDER (aboard any vehicle, enclosed or exposed) is inside its vehicle's footprint: the vehicle is the body. 📌 Measured on
             //   va-dozer-breach-wall: an APC's gunner (seat 8) was told to SUMO as a pedestrian at the APC's own place, so the APC's shadow braked for its
             //   own crew and stood still 17 m after the hand-over, for good.
@@ -110,7 +115,7 @@ public sealed class TrafficBodyFeedSystem : IEcsModuleSystem
             // A velocity is a direction, not a point: rotate it by the placement's local frame (sample one metre along it).
             var (ax, ay) = placement.ToNet(p.X + v.X, p.Y + v.Y);
             int id = identity && world.HasComponent<NetworkIdentity>(e) ? world.GetComponentRO<NetworkIdentity>(e).Value : e.Index;
-            into.Add(new TrafficBody(id, kind, nx, ny, ax - nx, ay - ny, length, width));
+            (sumos ? handed! : into).Add(new TrafficBody(id, kind, nx, ny, ax - nx, ay - ny, length, width));
         }
         AddObstacles(world, placement, into);
         LaneDetour.AddGates(closures, blocked, placement, into);   // ⭐ CE-13364

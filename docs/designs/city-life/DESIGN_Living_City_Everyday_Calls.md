@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - ../motion-models/DESIGN_Motion_Domains.md — §5o OWNS the civilian gait (turn rate, standing, eased avoidance; CE-13468); §5.3 here keeps bodies apart
   - DESIGN_City_Director.md — OWNS the city director: BackgroundCrimes (§18 here) grown into a menu of incidents with pacing (CE-13429)
   - PLAN_Living_City.md — the programme; this is its S6 (everyday calls and situations)
   - ../urban-incident/DESIGN_Urban_Incident_Response.md — OWNS the incident machine, the dispatch HQ, the cordon, medics, fire service, helicopters — S6 reuses it at a smaller scale
@@ -1777,6 +1778,106 @@ graph TD
 
 *Proven solution: a police marksman (or a wildlife officer) shooting a dangerous loose animal — from a vehicle or a helicopter — is what is done when it cannot be contained; a tranquilliser dart is the gentler real option, set aside here by the user for simplicity (same picture, no new sedation mechanism).*
 
+### 17.3c How it is built (CE-13465) *(drone, `2027-01-01`; build-state: DESIGN)*
+
+**INVENTORY** *(graph: `search_graph(name_pattern=".*(AirAttack|AirAmbulance|Helicopter|DoorGun|AnimalControl|…).*", label="Class")`; grep: `SearchCircle`, `FireFromSeat`, `EmergencyService.`, `DangerousAnimal`, `IsAircraft(`; ⚠ coverage cannot be checked through the CLI)*
+
+| needed | exists? | used |
+|---|---|---|
+| a helicopter circling counter-clockwise | ✅ `AirAttackNodes.SearchCircle`: always +30° ahead, counter-clockwise; flown by `WatchOrbitBehavior` (police, news) and the drones | ⭐ the same circle, its centre on the animal |
+| `AirAttackBehaviors` door-gun orbit (+1 = left) | ✅, but it fires WEAPON SYSTEMS mounted in the doors (`32 + k`), from 400 m | ⛔ not used: the sniper has his own rifle, no mount |
+| a man firing his own rifle from an open seat | ✅ firing seats (the motorcycle's pillion: `Exposed` + traverse arc), `PostureNodes.Fire`, the arc kept by `AimAndFireExecutor` | ⭐ seat 1 is such a seat |
+| firing at an animal | ✅ `PostureNodes.Fire(…, animal)` as `AnimalControl` does · ⛔ `FireFromSeat` takes enemies only, within 60 m | ⭐ an ordered target |
+| the HQ sending a special unit kept at the police station | ✅ `EmergencyService.ArmedResponse` (held by a Police station), `NearestStation(air: true)`, `Launch`, `FreeHelicopter` | ⭐ one more service |
+| the officer's job at an animal | ✅ `AnimalControlBehavior`, given by `IncidentScene.OrderArrest` | ⭐ he looks from the car first |
+| home after the incident | ✅ `WatchOrbitOrder.GoHome` (CE-13432 S3) | ⭐ as it is |
+| a car following an animal | ⛔ none (`ConvoyLead` follows vehicles; `TrafficStops` stops them) | ⭐ BUILT here |
+| a Bell H-13 type | ⛔ none | ⭐ type 430, DIS 1.2.0.21.213 |
+
+```mermaid
+classDiagram
+  class NedTkbCatalog { <<existing>> +Heli_BellH13 430 NEW }
+  class EmergencyService { <<existing enum>> +Marksman NEW }
+  class RequestKind { <<existing enum>> +LargeAnimal NEW }
+  class IncidentPicture { <<existing>> +MarksmanWanted +MarksmanSent +MarksmanLaunchedAt NEW }
+  class SupportCommandBehavior { <<existing>> Watch gives an order to a helicopter }
+  class IncidentScene { <<existing>> OrderArrest }
+  class AnimalControlBehavior { <<existing>> +Look: from the car first NEW }
+  class FollowAnimalBehavior { <<NEW, on the police car>> Tick }
+  class AnimalShootFromAirBehavior { <<NEW, on the helicopter>> Tick }
+  class ShootFromSeatBehavior { <<NEW, on the sniper>> Tick }
+  class AirAttackNodes { <<existing>> SearchCircle }
+  class WatchOrbitBehavior { <<existing>> GoHome }
+  class AnimalInView { <<existing>> NoticedBy SeenBy }
+  class PostureNodes { <<existing>> Fire }
+  AnimalControlBehavior ..> RequestKind : reports a large animal
+  RequestKind ..> IncidentPicture : MarksmanWanted
+  SupportCommandBehavior --> IncidentPicture
+  SupportCommandBehavior ..> AnimalShootFromAirBehavior : order
+  SupportCommandBehavior ..> WatchOrbitBehavior : released, home
+  IncidentScene ..> FollowAnimalBehavior : order to the car
+  AnimalShootFromAirBehavior ..> AirAttackNodes
+  AnimalShootFromAirBehavior ..> ShootFromSeatBehavior : order to the sniper
+  AnimalShootFromAirBehavior ..> AnimalInView
+  ShootFromSeatBehavior ..> PostureNodes
+  FollowAnimalBehavior ..> AnimalInView
+```
+*What the prose cannot show: three new behaviours and no new dispatch: every arrow from the HQ goes through an order that exists for the ambulance and police helicopters.*
+
+```mermaid
+sequenceDiagram
+  participant O as Officer in the car
+  participant HQ as Dispatch HQ
+  participant C as Police car
+  participant H as Bell H-13
+  participant M as Sniper, left seat
+  participant B as Buffalo
+  HQ->>O: AnimalControl (as today)
+  O->>O: looks from the car
+  alt a dog
+    O->>O: gets out, as today
+  else one that gores
+    O-->>HQ: report: a large animal, where it is
+    HQ->>C: FollowAnimal
+    HQ->>H: launch from the station, then ShootFromAir
+  end
+  loop while it lives
+    C->>C: 30 to 60 m from it, nobody gets out
+    C-->>HQ: where it is now
+    H->>H: finds it itself, circles it counter-clockwise
+    H->>M: shoot it
+    M->>B: one aimed shot when it is in his arc and nobody is in the line
+  end
+  B->>B: down
+  HQ->>C: the incident closes, home
+  HQ->>H: GoHome, lands on its pad
+```
+*What the prose cannot show: the helicopter never gets the animal from the HQ, only the place it was last reported at; its crew find it with their own eyes.*
+
+```mermaid
+graph TD
+  BRAIN["brain phase, each tick"] --> SC["SupportCommandBehavior on the HQ"]
+  SC --> IS["IncidentScene.OrderArrest"]
+  BRAIN --> AC["AnimalControl on the officer"]
+  BRAIN --> FA["FollowAnimal on the police car"]
+  BRAIN --> SA["ShootFromAir on the H-13"]
+  BRAIN --> SS["ShootFromSeat on the sniper"]
+  SS --> WB["weapon phase: AimAndFireExecutor keeps the arc and the line of fire"]
+  DG["AirAttack DoorGunOrbit"]
+  classDef dead fill:#fff0f0,stroke:#c00
+  class DG dead
+```
+*Red: the door-gun orbit the coordinator's §17.3b names is not reached; it fires mounted guns only.*
+
+| # | decision | why |
+|---|---|---|
+| H1 | ⭐ a new service, `Marksman`, kept at a POLICE station; the scenarios give the station one H-13 | the armed-response car's pattern: the police helicopter goes on watching, and is never mistaken for it. ⛔ The H-13 in every police station's default stock |
+| H2 | ⭐ the HQ learns it is a large animal from its OFFICER's report (`Gores`), not from the caller | DONE WHEN ③; a caller's words do not say how dangerous it is |
+| H3 | ⭐ the police car follows it with the place its crew SEE it at; out of sight: where it was last seen | nobody reads another's position |
+| H4 | ⭐ orbit 60 m round it, 35 m up, about 15 m/s (starters, to be measured) | inside the M24's sure range from a moving seat; clear of roofs. ⚠ Over houses the height is over the highest roof inside the circle |
+| H5 | ⭐ single aimed shots; ⛔ never with a person near the line of fire or within 5 m behind the animal | DONE WHEN ⑤; the weapon brain keeps the line, the 5 m is new |
+| H6 | ⭐ the fear goes by itself: a dead animal is not `Dangerous` | DONE WHEN ⑦ is measured, not built |
+
 ### 17.4 Rails and scenarios
 
 | | |
@@ -1952,6 +2053,7 @@ graph TD
 | CJ-2 | ⭐ the blow comes AT the pull, long enough to last the crossing out | a blow after it: for 4.5 s his own brain would answer, and the IG could not tell a pull from a man getting out |
 | CJ-3 | ⭐ everybody aboard is put out, the driver first through his door | leaving passengers in: they ride off with the thief |
 | CJ-4 | ⭐ the car 1002 gets four doors; seat 0 is the driver's (front left) | a separate driver seat appended: every saved scenario has its driver in seat 0 |
+| CJ-4a *(as built `2027-01-01`, CE-13466)* | ⭐ seat 0's ROLE is Driver, as on every other traffic car | ⛔ it stayed a Passenger seat behind a door that serves the Driver. Since the use key boards by the door (CE-13420) a player there got "Get in", not "Drive": no wheel, and no crime (only *Drive* is a car theft), so no witness and no police. Rail over every type: `VehicleDoorsTests.CE13466_*` |
 | CJ-5 | ⭐ the player: a verb at the driver's door of a standing civilian car with somebody in it; first when he has a weapon in his hands, else after *Board* | always first: a man who wants a lift would throw the driver out |
 | CJ-6 | ⛔ no new `TraversalKind`, no new `ActionKind`: a forced exit is `ExitVehicle` of a man who is knocked down | a kind of its own: every party rebuilt for a fact the wire has already |
 

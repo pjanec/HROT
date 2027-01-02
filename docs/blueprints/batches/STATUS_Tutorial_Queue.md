@@ -5,7 +5,11 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — [HANDOFF_Coordinator_To_Tutorial_Debug_Api_Fixes](HANDOFF_Coordinator_To_Tutorial_Debug_Api_Fixes.md): CE-13440, CE-13443 *(`2027-01-01` 19:30)*
+## ⭐⭐⭐ NOW — [CE-13472](HANDOFF_Coordinator_To_Tutorial_Officer_At_A_Casualty.md) the officer at a casualty, the carry's pace *(`2027-01-02` 00:25)*
+
+✅ CE-13466, CE-13467: [note](NOTE_Tutorial_To_Coordinator_Stolen_Car_And_Open_By_Path_Done.md), smoke 78 / 78.
+
+✅ CE-13440, CE-13443: [note](NOTE_Tutorial_To_Coordinator_Debug_Api_Fixed.md), smoke 78 / 78.
 
 Before it:
 

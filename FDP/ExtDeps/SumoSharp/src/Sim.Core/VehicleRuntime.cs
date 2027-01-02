@@ -195,6 +195,12 @@ internal sealed class VehicleRuntime
     public float JunctionYieldFoeSpeed = -1f;
     public bool KeepRightStaySuppress;
 
+    // HROT CE-15058: where it ends on its final edge after Engine.Retarget; null = Def.ArrivalPos.
+    public double? RetargetArrivalPos;
+
+    // HROT CE-13459: stays in the only lane its route turns from (Engine.SetKeepsTurnLane).
+    public bool KeepsTurnLane;
+
     // Turn-lane segregation fix (docs/GETBESTLANES-RESUME.md follow-up): the position-INDEPENDENT
     // components of SUMO's stayOnBest rule 2 (MSLCM_LC2013.cpp:1410-1418: `bestLaneOffset == 0 &&
     // neighLeftPlace * 2 < laDist`), cached alongside the VARIANT_21 memo above (same LaneHandle key,

@@ -38,6 +38,8 @@ class HROTTERRAIN_API UHrotSoundscape : public UTickableWorldSubsystem
 
 public:
 	static UHrotSoundscape* Get(const UObject* WorldContext);
+	/** U-103: the sea tiles' level (cm) - false when the level has no sea */
+	bool SeaLevel(double& OutZ) const { OutZ = SeaZ; return bHasSea; }
 	UFUNCTION(BlueprintCallable, Category = "HROT|Sound", meta = (WorldContext = "WorldContext"))
 	static UHrotSoundscape* ForWorld(UObject* WorldContext) { return Get(WorldContext); }
 

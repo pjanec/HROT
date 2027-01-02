@@ -2629,6 +2629,18 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 });
             }
+            // ⭐⭐ CE-13470 (unreal-ig, lc-showcase-traffic-accident: the wrecked pickup's driver "materialized next to car") — the pickups' cab: the driver's door at the front left (0), the front right one (1) nobody's seat.
+            //   The class Car's rear doors go: a pickup has none. Who stands in the bed climbs over its side
+            foreach (long pickup in new[] { TkbEntityTypes.Pickup_Toyota, TkbEntityTypes.Technical_Hmg, TkbEntityTypes.Technical_Atgm, TkbEntityTypes.Technical_Dshk, TkbEntityTypes.Technical_Minigun, TkbEntityTypes.Technical_Zu23 })
+                tkbDb.GetByType(pickup)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+                {
+                    Openings =
+                    {
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontLeft, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 1.9f, 0.25f, 0.42f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0),
+                        Hrot.Core.Tkb.VehicleDoors.Side(Hrot.Core.Tkb.VehicleDoors.FrontRight, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 0.95f, 1.9f, 0.25f, -0.42f, null),
+                        new() { Id = Hrot.Core.Tkb.VehicleDoors.RearLeft, Remove = true }, new() { Id = Hrot.Core.Tkb.VehicleDoors.RearRight, Remove = true },
+                    },
+                });
             // ⭐ CE-3924 (NOTE_UnrealIg_To_Backend_City_Models ②A) — its two REAR LEAVES: opening 0 the LEFT (+y), 1 the RIGHT, the IG's part ids. The class Car's openings are
             //   1 (driver's door), 2 (front right), 3 (one rear door): the leaves take 0 and 1, ⭐ CE-13418 the cab's two doors 2 (left) and 3 (right), the IG kit's
             tkbDb.GetByType(TkbEntityTypes.Truck_Ambulance)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
@@ -2738,7 +2750,8 @@ namespace Hrot.Map.Definitions.Tkb
                 builder.WithTraffic(type, new Fdp.Toolkit.Traffic.TrafficVehicleDto { VClass = "emergency", Weight = 0f });
 
             // ── the civil helicopters: a light utility airframe on skids; pilot and crewman preset, two seats behind ──
-            void Helicopter(long type, string name, string color, Fdp.Toolkit.Tkb.Domain.EmergencyService service, float length, float rotor, float height, float maxSpeed)
+            void Helicopter(long type, string name, string color, Fdp.Toolkit.Tkb.Domain.EmergencyService service, float length, float rotor, float height, float maxSpeed,
+                            Fdp.Toolkit.Tkb.Domain.CarrierDefDto? carrier = null, float skidFront = 1.4f, float skidRear = -1.0f, float skidSide = 1.0f, float turnRadius = 40f)
             {
                 var body = new Fdp.Toolkit.Tkb.Domain.BodyGeometryDto
                 {
@@ -2746,18 +2759,22 @@ namespace Hrot.Map.Definitions.Tkb
                     Length = length, Width = rotor, Height = height, BodyCentreZ = height * 0.5f,
                     GroundContacts =
                     {
-                        new() { Name = "skid left front",  X = 1.4f,  Y = 1.0f,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
-                        new() { Name = "skid left rear",   X = -1.0f, Y = 1.0f,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
-                        new() { Name = "skid right front", X = 1.4f,  Y = -1.0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
-                        new() { Name = "skid right rear",  X = -1.0f, Y = -1.0f, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid left front",  X = skidFront, Y = skidSide,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid left rear",   X = skidRear,  Y = skidSide,  Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid right front", X = skidFront, Y = -skidSide, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
+                        new() { Name = "skid right rear",  X = skidRear,  Y = -skidSide, Kind = Fdp.Toolkit.Tkb.Domain.GroundContactKind.Skid },
                     },
                 };
                 DefineAircraft(builder, type, name, "SNAPCH---------", color, Hrot.Core.Tkb.BuiltInDisTypes.Of(type), body);
                 var seats = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+                if (carrier != null) seats = carrier;
+                else
+                {
                 seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 1.6f, -0.45f, 1.2f, Crew));       // the pilot
                 seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Commander, 1.6f, 0.45f, 1.2f, Crew));     // the crewman / medic / cameraman
                 seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0.4f, 0.5f, 1.1f));
                 seats.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 0.4f, -0.5f, 1.1f));
+                }
                 builder
                     .WithCarrier(type, seats)
                     .WithFaction(type, Civil)
@@ -2770,7 +2787,7 @@ namespace Hrot.Map.Definitions.Tkb
                     .WithFlight(type, Fdp.Toolkit.Tkb.Domain.LocomotionClass.Rotorcraft, new FlightParamsDto
                     {
                         MaxSpeedMps = maxSpeed, ClimbMps = 8f, TurnRateDeg = 40f, EnduranceSeconds = 7200f,
-                        ContactRadiusM = 0.5f, BodyRadiusM = 1f, BodyHeightM = 3.3f, HoverHeightM = 30f, TurnRadiusM = 40f, AccelMps2 = 3.5f,
+                        ContactRadiusM = 0.5f, BodyRadiusM = 1f, BodyHeightM = 3.3f, HoverHeightM = 30f, TurnRadiusM = turnRadius, AccelMps2 = 3.5f,
                     })
                     .WithSignatures(type, Heard(RotorRange, SoundSourceClass.Rotor))
                     .WithRadarCrossSection(type, 2f);
@@ -2795,6 +2812,25 @@ namespace Hrot.Map.Definitions.Tkb
                     },
                 });
             }
+
+            // ⭐ CE-13465 (Everyday Calls §17.3c) — the Bell H-13, unreal-ig's measured frame (NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter): the pilot on the right behind the glass; on the left, in the open
+            //   door, a SNIPER in a FIRING seat (the motorcycle pillion's kind: his own rifle, inside the arc — abeam to the left, never across the nose or the tail)
+            const float H13SeatX = 3.00f, H13SeatY = 0.28f, H13SeatZ = 0.95f, H13DoorX = 3.10f, H13DoorY = 1.15f;
+            var h13 = new Fdp.Toolkit.Tkb.Domain.CarrierDefDto { Exposure = Fdp.Toolkit.Behavior.Components.PassengerExposure.Enclosed };
+            h13.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Driver, H13SeatX, -H13SeatY, H13SeatZ, Crew));
+            h13.Seats.Add(Sit(Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, H13SeatX, H13SeatY, H13SeatZ, TkbEntityTypes.Infantry_Sniper) with { Exposed = true, TraverseMinDeg = 25f, TraverseMaxDeg = 155f });
+            Helicopter(TkbEntityTypes.Heli_BellH13, "Marksman helicopter (Bell H-13)", "#8FA39B", Fdp.Toolkit.Tkb.Domain.EmergencyService.Marksman, 9.98f, 9.16f, 2.84f, 38f,
+                       h13, skidFront: 4.40f, skidRear: 1.63f, skidSide: 1.12f, turnRadius: 15f);
+            OpeningDto H13Door(byte id, Fdp.Toolkit.Tkb.Domain.DoorName name, float side, Fdp.Toolkit.Behavior.Components.SeatRole role, int seat)
+                => Hrot.Core.Tkb.VehicleDoors.Side(id, name, Fdp.Toolkit.Tkb.Domain.BoardingStyle.StepUp, 3.6f, 1.36f, H13SeatX, side * H13SeatY, role, seat) with { PointX = H13DoorX, PointY = side * H13DoorY };
+            tkbDb.GetByType(TkbEntityTypes.Heli_BellH13)!.AddDescriptor(new Fdp.Toolkit.Tkb.Domain.VehicleOpeningsDto
+            {
+                Openings =
+                {
+                    H13Door(1, Fdp.Toolkit.Tkb.Domain.DoorName.FrontRight, -1f, Fdp.Toolkit.Behavior.Components.SeatRole.Driver, 0),
+                    H13Door(2, Fdp.Toolkit.Tkb.Domain.DoorName.FrontLeft, 1f, Fdp.Toolkit.Behavior.Components.SeatRole.Passenger, 1),
+                },
+            });
 
             // ── the STATION posts (D-2): a post at the bay; its bay point 3.5 m ahead of it (the post stands at the bay's back wall) ──
             void Station(long type, string name, Fdp.Toolkit.Tkb.Domain.EmergencyService service, bool pad, params (long Type, int Count)[] stock)

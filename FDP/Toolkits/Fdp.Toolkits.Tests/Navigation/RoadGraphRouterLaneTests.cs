@@ -55,6 +55,65 @@ namespace Fdp.Toolkit.Navigation.Tests
             finally { one.Dispose(); }
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — at the crossing of a four-lane street and a two-lane one the route goes from the lane it comes in by to the lane it leaves by where they CROSS, turning once, the short way, by 90° (0° straight on):
+        /// never up to the middle of the junction and back. 📐 <c>lc-showcase-armed-response</c>, east → south (row 1): a hairpin there; the ambulance drove 270° to the left. 🔴 Red-proof: the lanes not joined ⇒ every right and left turn.</summary>
+        [Theory]
+        [InlineData(1, 0, 0, -1, -1.75f, -5.25f)]
+        [InlineData(1, 0, 0, 1, 1.75f, -5.25f)]
+        [InlineData(-1, 0, 0, 1, 1.75f, 5.25f)]
+        [InlineData(-1, 0, 0, -1, -1.75f, 5.25f)]
+        [InlineData(0, 1, 1, 0, 1.75f, -5.25f)]
+        [InlineData(0, 1, -1, 0, 1.75f, 5.25f)]
+        [InlineData(0, -1, -1, 0, -1.75f, 5.25f)]
+        [InlineData(0, -1, 1, 0, -1.75f, -5.25f)]
+        [InlineData(1, 0, 1, 0, float.NaN, -5.25f)]
+        public void CE13461_AtACrossing_TheLanesAreJoinedWhereTheyCross(int inX, int inY, int outX, int outY, float cornerX, float cornerY)
+        {
+            var b = new RoadNetworkBuilder();
+            var ends = new[] { new Vector2(0, 0), new Vector2(-200, 0), new Vector2(200, 0), new Vector2(0, -200), new Vector2(0, 200) };
+            foreach (var n in ends) b.AddNode(n);
+            for (int i = 1; i < 5; i++) b.AddSegment(ends[i], -ends[i], Vector2.Zero, -ends[i], 13.9f, 3.5f, i < 3 ? 4 : 2, i, 0);
+            var road = b.Build(50f, 16, 16);
+            road.LinesAreCentres = true;
+            try
+            {
+                Vector2 din = new(inX, inY), dout = new(outX, outY);
+                var pts = Leg(road, -150f * din, 150f * dout);
+                float turned = 0f;
+                for (int i = 1; i < pts.Count - 1; i++)
+                {
+                    Vector3 p = Vector3.Normalize(pts[i] - pts[i - 1]), q = Vector3.Normalize(pts[i + 1] - pts[i]);
+                    turned += MathF.Abs(MathF.Atan2(p.X * q.Y - p.Y * q.X, Vector3.Dot(p, q))) * 57.29578f;
+                }
+                Assert.InRange(turned, 0f, din == dout ? 1f : 91f);
+                if (!float.IsNaN(cornerX)) Assert.Contains(pts, p => Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(cornerX, cornerY)) < 0.05f);
+            }
+            finally { road.Dispose(); }
+        }
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — a VEHICLE beside its lane joins it ahead, on a slant: no corner sharper than 40° there, and nothing of its path lies behind where it stands. A short road leg is joined
+        /// within a third of it; before a bend it joins before the bend. 🔴 Red-proof: joined at the point beside it ⇒ a right angle.</summary>
+        [Theory]
+        [InlineData(20f, 180f)]
+        [InlineData(180f, 20f)]
+        [InlineData(60f, 90f)]
+        public void CE13461_AVehicleJoinsItsLaneAhead_OnASlant(float from, float to)
+        {
+            var road = Road(4);
+            try
+            {
+                float way = MathF.Sign(to - from);
+                var planner = new RoutePlanner();
+                Assert.NotNull(planner.Plan(new RouteQuery(new Vector3(from, -way * 1f, 0f), new Vector3(to, -way * 1f, 0f), RoadUse.StronglyPrefer, layerMask: (uint)NavLayerMask.Vehicle), road, null, null, out _));
+                var pts = planner.Points;
+                for (int i = 0; i < pts.Count; i++) Assert.True((pts[i].X - from) * way > -0.01f, $"{pts[i]} lies behind it");
+                for (int i = 1; i < pts.Count - 2; i++)   // its last corner is where it leaves the road, beside its goal
+                    Assert.True(Vector3.Dot(Vector3.Normalize(pts[i] - pts[i - 1]), Vector3.Normalize(pts[i + 1] - pts[i])) > 0.766f, $"a sharp corner at {pts[i]}");
+                Assert.Contains(pts, p => MathF.Abs(p.Y + way * 5.25f) < 0.01f);   // and it does drive its lane
+            }
+            finally { road.Dispose(); }
+        }
+
         /// <summary>⭐⭐ <c>CE-18136</c> — 📌 lc-showcase-square: a vehicle beside the middle of a four-lane street, its lane 4.8 m the other side of it. Its route joins the road in its lane and leaves it from
         /// there: nowhere does it turn back on itself. 🔴 Red-proof: joined at the centre line ⇒ red.</summary>
         [Fact]

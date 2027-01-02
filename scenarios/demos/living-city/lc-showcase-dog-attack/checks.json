@@ -118,6 +118,31 @@
     "on": "exists",
     "who": "Hospital strike 1"
    }
+  },
+  {
+   "name": "REALISM (CE-13464): no officer goes PRONE — the under-fire bound (crouched → prone → run) is for fire, and a dog cannot shoot; he keeps his distance upright",
+   "never": {
+    "on": "field",
+    "who": "SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "==",
+    "value": "Prone"
+   }
+  },
+  {
+   "name": "(R) nobody gets in or out while the vehicle moves (CE-13470)",
+   "never": {
+    "on": "pops",
+    "who": "SecurityPatrol",
+    "is": "moving"
+   }
+  },
+  {
+   "name": "(R) no policeman appears in a seat or beside the car without using its door (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "SecurityPatrol"
+   }
   }
  ]
 }

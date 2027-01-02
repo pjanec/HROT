@@ -1442,12 +1442,121 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-103 Ambient sea and beach life around the view — IG-only *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅, live ⏳)*
+
+> 🔒 **User:** *"the fish130 - please break into individual animated models, please create randomly around the camera in the sea/beach - one hrot type for
+> small fish, octopus, crab, tortoise etc, once placed and until camera flies it moves like a fish (unreal visual only, no hrot involved)"*.
+> ⇒ decoration, like the soundscape's birds: **never on the wire, never recorded, no HROT type**. HROT still owns the animals that ACT (the shark, the
+> dolphin — `NOTE_UnrealIg_To_Coordinator_Sea_Animals_Shark_Dolphin`).
+
+| piece | how (measured `2027-01-02`) |
+|---|---|
+| the pack | "Fish (130)" (MATICS 0456, CC-BY 4.0): 130 species in one scene, rigid parts moved by node animation, one 4 s take, colour in VERTEX colours (no textures, "unlit" materials) |
+| split | `scripts/unreal/gltf_split_species.py`: per species a SKINNED glTF — every node a joint, each part bound 100 % to its node, rest bounds centred. ⚠ imported unsplit / unskinned, Interchange made a skeletal mesh PER PART and every part a static mesh |
+| import | `scripts/unreal/hrot_sea_species_import.py` → `/Game/Hrot/Animals/Sea/<S>/<S>/SkeletalMeshes/<S>` + `<S>_Anim` (130 / 130, 0 errors) |
+| material | `scripts/unreal/hrot_sea_material.py`: `M_HrotSeaLife` (lit, base = vertex colour) / `…Glow` (+ emission, the pack's `Mat_Emissive` slots) — Interchange's material rendered every species white |
+| kinds | `HrotSea::KindOf(species number)`: Reef · School · Big · Shark · Ray · Eel · Deep · Crawler · Cephalopod; fresh-water species and snails = None (not placed) — 90 species in 9 kinds |
+| habitat | `KindsAt(depth)`: the beach (−1.5 … 0.3 m) crabs only; reef < 15 m; school > 2 m; big game and sharks > 6 m; deep > 40 m; crawlers / octopus on the bottom |
+| water | the soundscape's sea level (`UHrotSoundscape::SeaLevel`) + the `_Water_` tiles' XY boxes (a seabed below the sea with no tile over it is dry lowland) + a trace to the ground |
+| life | ≤ 40 within 45 m (kept to 65 m, then recycled); real length per kind (the pack is all ~1 m); wander: a new heading every 3–8 s, turning ≤ 35°/s, turning back at its habitat's edge; schools of ~9 |
+| lab | `HROT_SEA_NEAR=<m>` spawns within that range (a picture judges only what is near); `beach_yard_look`: the species coloured, a ray / eel / damsels / tang seen swimming |
+
+```mermaid
+classDiagram
+  class UHrotSeaLife {
+    <<NEW HrotDps tickable world subsystem>>
+    +Tick(dt)
+    -Catalogue()
+    -ScanTiles()
+    -Spawn(at, kind)
+    -Move(creature, dt)
+  }
+  class UHrotSoundscape {
+    <<existing HrotTerrain HrotSoundscape.h>>
+    +SeaLevel(outZ) bool
+  }
+  class UHrotShotRenderer {
+    <<existing HrotTerrain>>
+    +ViewLocation() FVector
+  }
+  class HrotSea {
+    <<namespace HrotSeaLife.h>>
+    +KindOf(number) EKind
+    +KindsAt(depthM, kinds, weights)
+  }
+  UHrotSeaLife ..> UHrotSoundscape : the sea level
+  UHrotSeaLife ..> UHrotShotRenderer : the view
+  UHrotSeaLife ..> HrotSea : kind / habitat
+```
+*Caption: the only new box is the subsystem; it reads two existing ones and nothing reads it — HROT's entities never see it.*
+
+```mermaid
+sequenceDiagram
+  participant W as World tick (game / PIE)
+  participant L as UHrotSeaLife
+  W->>L: Tick(dt)
+  L->>L: no sea level or no water tile ⇒ return
+  L->>L: each creature: beyond 65 m ⇒ destroy, else Move (heading, habitat edge, depth)
+  L->>L: every 0.2 s, < 40 alive: 4 random points 16–45 m ⇒ trace ground ⇒ KindsAt ⇒ Spawn (a species of the kind at random)
+```
+*Caption: the whole per-frame life cycle — the tick is the engine's, no HROT call or sample is involved.*
+
+## ⭐ U-102 From the showcase round: seats by the type, weapon items, seated crowd bodies, boarding tolerance *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅ except ⏳ rows)*
+
+| the user saw (live) | cause (measured) | built |
+|---|---|---|
+| shoplifter: the officer on the prisoner's seat; in the review *"sometimes there was prisoner, sometimes the policeman driver sitting on the rear seat - seems like client has its own memory"* | U-99 chose the drawn seat from a REMEMBERED entry crossing — not rebuilt on a seek | the type's own seat points (`CarrierDefDto.Seats`, `TypeSeats`): HROT's seat N is drawn on the kit seat nearest its point — from the type alone, the same after any seek; the remembered point only when a type has none |
+| street-robbery: *"a machine gun floating above his head while he was holding a pistol"* | the pistol is an ITEM entity (TKB 617 "Pistol (pick-up)", DIS fixed gun, a gunner seat, mount `Appearance.Look "Pistol"`) — drawn as the standing roof MG | a weapon item whose mount's Look is a hand weapon is drawn as its gun (by its WeaponType, else the 9 mm) lying on its side; hidden while its seat is taken (held). Lab ✅ |
+| noticing / the H-13 lab: a seated crowd civilian lying across the seat (*"strongly oriented"*; the lab: tilted 79°) | ⭐ measured: she played the SOLDIER's clip (`skel clip SK_US_Soldier_Base_Skeleton mesh SK_Base`, the root rolled 180°) — `OwnClip` refused the crowd's own copy (on `metahuman_base_skel`, COMPATIBLE with `SK_Base`, not the same) | `OwnClip` accepts a compatible skeleton's copy. Lab ✅ (no tilt) |
+| noticing: the prisoner drawn into the cruiser with no clip | HROT's seat point 0.70 m off the car's own row (allowed 0.5) | an own row accepted to 1.2 m, moved to HROT's seat point (as a borrowed row) |
+| street-fight: *"i think i could not see any fight"* | no punch was drawn; nothing said whether a Strike came | every Strike received is logged (HROT sent none that run: the fighters only argued — to the coordinator) |
+| ⏳ patrol-notices: the paramedic *"appeared"* inside the ambulance | its REAR doors (openings 0 / 1) have no boarding row | open — the fire truck's climb row turned to face the rear door; needs its own lab |
+| ⏳ the EC 135: the paramedic's legs through the hull | the cabin seat's height for the Mixamo bodies | open |
+
+## ⭐ U-101 The civilians' look — the crowd's own clips, props, standing turns, small talk *(unreal-ig, `2027-01-01`; build-state: A B C D BUILT (lab / rails ✅); E BUILT, live ⏳)*
+
+> 🔒 **User (live `lc-showcase-city-life`):** *"overall the civilian movement is looking quite bad and unbelievable"* — the idle *"still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why cant we play them as they were meant to be?"* · *"the turning animations are not using any of provided standing-turning clips"* · *"some civilians having 2 bags (or 2 different items) in the same hand"* · *"no voice (can you prepare some small talk sentences, man/woman voice …)"*
+
+| the IG's part (measured) | the plan |
+|---|---|
+| the crowd bodies play our MIXAMO clips retargeted onto the City Sample skeleton (claws, tilt, bent feet) — while the pack ships its OWN: `CitySampleCrowd/Character/Anims/Loco/{FTN,FTU,FTO,MTN,MTU,MTO}_Set` (per body build) with idles (5 variants), walks (variants, quickly), **backward and diagonal walks** (`Walk_B`, `45FL/FR/BL/BR`), phone talk / look-at, cup / briefcase / backpack holds | ⭐ **A** — a crowd body plays its build's own set for idle / walk / quick walk / phone; the walk by the angle between HROT's velocity and heading (a backward step drawn as the backward walk — the wire as sent, not masked); the Mixamo clips stay for the acts the set has not (gestures, boarding, carry) |
+| the outfits carry their own props (cup, phone, thermos) — with HROT's bag the hand holds two | **B** — an outfit prop hidden while HROT's HeldItem puts something in that hand; kept otherwise, with its own hold clip (the cup idle) |
+| the standing turn loops (U-76) are the ARMED man's only | **C** — an unarmed man turning on the spot plays the user's `Left / Right Turn 90 / 180` |
+| creeping (0.02 – 0.3 m/s, HROT's) drawn as the idle | **D** — a slow walk at its rate |
+| no voice | **E** — small-talk lines (a man's, a woman's voice; generated once, offline, with the Windows speech voices) played now and then near a phone call; near talkers once HROT sends a conversation signal ([NOTE_UnrealIg_To_Coordinator_City_Life_Movement](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_City_Life_Movement.md) row 5) |
+
+⭐ **As built (A, B — `2027-01-02`):** `CrowdClip` — a body whose leader mesh is `[m|f]_tal_[nrw|unw|ovw]_…` plays its build's own set (`MTN…FTO`) for `Unarmed.Stand.Idle` (5 variants by id), `Unarmed.Stand.Walk` (3 variants by id, its rate from its own root speed) and `Phone` / `Phone.1` (`Phone_Talk_A` / `CellPhoneIdle_1`); every other role keeps its clip (the gestures, the hands-up, boarding, carrying — ⛔ nothing lost). Lab: 8 crowd kits, no tilt / T-pose warning, upright idles and walks. **B:** the outfit props on `weapon_l` / `weapon_r` (measured: phoneA, cupB, purseB) hidden while HROT fills the hands (a phone call keeps the outfit's phone). Lab: HROT's bag alone in the hand; the phone call with the outfit's phone at the ear; the free hand keeps its cup.
+
+⭐ **As built (C, D):** an unarmed man standing and turned by HROT (the U-76 rule, now for the unarmed too; not with a bag) plays `Unarmed.Stand.TurnL / R` — the user's Left / Right Turn 90, given to all 24 kits from each body's own folder (`scripts/unreal/hrot_unarmed_turns.py`); the idle threshold is a hysteresis — a walk starts above 0.12 m/s and stops below 0.06 m/s (was 0.2: creeping drawn as a sliding idle, and the walk / idle flicker). Rails: `Hrot.Dps.People.Look` (unarmed turn right / left, creeping walks, starting needs 0.12 m/s).
+
+⭐ **As built (E):** `scripts/unreal/hrot_small_talk.ps1` writes 40 lines (10 phone, 10 small talk × David / Zira, the Windows voices, offline) → `hrot_sound_import.py` → `/Game/Hrot/Audio/talk/{phone,chat}_{m,f}_NN` (the audio folder is not versioned — the script regenerates it). `VoiceTalk`: a phone call (HeldItem Phone / Gesture PhoneCall) or a talking group (CivilianMode Gather) says a line every few seconds, attached to him, heard within 18 m (played only within 25 m of the view); the voice by the body's sex (`f_` crowd mesh / a `…Female…` kit). ⏳ heard live — the lab runs silent; the log says `voice: <who> says <line>`.
+
+⭐ HROT's part (measured live, the note above): walking backwards 4 %, creeping 13 %, heading jitter 15 %, heading snaps > 90° in 0.5 s 7 % of the steps; no conversation signal.
+
+## 📋 U-100 PLANNED — one person actor layout for every body, and a body conformance lab *(unreal-ig, planned `2027-01-01` by the user: "we can plan it but not do now"; build-state: DESIGN)*
+
+> 🔒 **User:** *"is it feasible to unify the skeletons & models instead of adding exceptions to many character types to handle all of them in the same way?"*
+
+| the cause of the special cases so far | the special cases it produced |
+|---|---|
+| ① the ACTOR layout differs per body — the US soldier is a Character (origin at the hips, mesh −90° yaw, `MeshZ` 90 cm); the other kits put the origin at the feet | the `MeshYaw` / `MeshZ` corrections, the seated rider's −90° / −90 cm correction and `SeatsFittedOn` (U-98), the 1 m-low boarding (U-98 actor-relative fix), the floating dropped gun (U-98) |
+| ② each skeleton's copy of a clip is retargeted DIFFERENTLY | the crowd bodies dropping the boarding clip's root travel (U-99), the police bodies' open pistol hands, the `Anims_<folder>` / `People/Anims` clip lookups (U-96) |
+
+| ⭐ the plan (lean) | |
+|---|---|
+| **A — one person actor layout**: every body in the same actor, its mesh attached at a fixed transform (feet on the origin, facing +X); the US soldier by its bare mesh, not its Character blueprint | removes ① by construction: seats, boarding rows, carry and gun offsets fit every body with one set of numbers; ⚠ then the U-98/U-99 corrections are re-measured and the ones that no longer fire removed (the labs re-run as the proof) |
+| **B — a body conformance lab** every kit passes at import: feet on the ground, facing, the boarding root travel drawn, the grip in the right hand (and the left hand on the handguard once U-98's hand IK exists), the seated hip height | catches ② when a body is ADDED, not in a showcase |
+| ⛔ rejected: one skeleton for all bodies | 24 kits from three sources (Mixamo rigs, the City Sample crowd, the US soldier pack): re-skinning is heavy and fragile; runtime retargeting costs every frame per crowd member; the offline per-body retarget we have gives the same once B holds it consistent |
+
+⭐ When: after the live showcase round, one batch, with the left-hand IK (U-98 ⏳) — ⛔ not before the user says so.
+
 ## ⭐ U-99 The Bell H-13; the seated-after-boarding man; inside-out meshes *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*
 
 | the user (live `lc-showcase-buffalo` and asked) | cause (measured) | built |
 |---|---|---|
 | *"policeman stays in this pose out of a car stuck to the car when car drives away"* | ① the seat came on the wire BEFORE the crossing: he was seated (attached) at once, and after the clip `UpdateRiding` never re-seated him (already riding) — he stayed at the clip's last placement; ② HROT's seat 0 was the FRONT PASSENGER (the right door, the seat point 0.00 m off the passenger row), the cruiser kit's seat 0 the driver | no seating while a door crossing (9 / 10) runs; the drawn seat is the kit's NEAREST to HROT's own seat point for him (kept in the vehicle frame at the entry, `FEnt.SeatLocal`). Lab: in by the right front door → on the kit's passenger seat, inside |
 | the paramedic *"cap is turning depending on what side i am looking from, his hands … behind his back"* · the buffalo *"legs on the other side of the body are seen"* | both meshes' materials are OPAQUE and one-sided (measured) — their faces are wound inside out, so the FAR side was drawn | `scripts/unreal/hrot_two_sided.py`: their material instances overridden Two Sided (depth-sorted, each side shaded by its facing) |
+| the possessed thief: the get-in clip *"played in place before the car"*, the get-out *"fully INSIDE THE CAR"* | the boarding clips carry the walk into / out of the seat on the ROOT bone (178 cm across the door); the crowd bodies (SK_Base, playing the crowd copy) render the root's HEIGHT but DROP its travel — measured in the lab: clip root (−24.6, 52.3, 96.1) cm at 1 s, rendered (0, 0, 95.5) | `PlaceBoarding` adds the travel the body does not render (the clip root's horizontal place minus the rendered root's, > 2 cm), through the actor's scale — a mirrored row walks to its own side. Lab: DA_Person_Civ_12 into the City car's rear right door, seated inside |
 | *"Bell H-13 … i will need the side door removed so the guy will be visible"* · *"please make the heli glass transparent"* · *"tell hrot the parameters of the bell heli and seats"* | the glTF is split by material (no parts) | `hrot_gltf_kit.py` by material: body, glass (see-through), main / tail rotor (pivots (232, 0, 282) / (−410, 22, 181) cm, radius 458); the LEFT half of the bubble dropped (the gunner's door); seats pilot right / gunner left at hips 95 cm (lab ✅); `NC/DA_Air_BellH13`. HROT told: [NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Bell_H13_Helicopter.md) — a TKB type asked; the gunner aims by the seated rider's way (Upper.Aimed + the spine's yaw to HROT's aim) |
 
 ## ⭐ U-98 Live fixes from `lc-showcase-armed-response` *(unreal-ig, `2027-01-01`; build-state: BUILT — lab ✅, live ⏳)*

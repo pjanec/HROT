@@ -2433,7 +2433,7 @@ namespace Hrot.Editor.DebugApi
             Group:   "I — Replay",
             Summary: "Replay an exercise on the whole cluster, from ANY state, in ONE request — the cluster master plans the way (unload, load, seek) (R-3055).",
             Returns: "{ published, transactionId, target, exerciseId, atSeconds } (+ awaited, reached with waitForReady).",
-            Hint:    "Optional: exerciseId (string; the newest when omitted), atSeconds (number, from the exercise's start), waitForReady (bool); on the Replay Browser also path or paths (recording files). Example: enter_replay({atSeconds:30, waitForReady:true})",
+            Hint:    "Optional: exerciseId (string; the newest when omitted), atSeconds (number, from the exercise's start), waitForReady (bool); or path: an exercise's folder anywhere on this machine, read-only, no copy. Example: enter_replay({atSeconds:30, waitForReady:true})",
             Params: new RouteParam[]
             {
                 new("exerciseId", "string", false, "The exercise (list_exercises); when omitted the master picks: the live run in progress, else the newest finished one"),
@@ -2441,7 +2441,7 @@ namespace Hrot.Editor.DebugApi
                 new("atSimSeconds", "number", false, "⭐ CE-3329 — or where to enter in the RECORDED sim time (the run's own clock; a pause lands at its end); needs a v7 recording — lands ON OR BEFORE: the master maps it to a wall moment (interpolated between frames) and every node lands on its last frame at or before that moment, so the landed simSeconds can be up to one frame early (measured: 10 → 9.895); compare at the landed simSeconds the status reports"),
                 new("waitForReady", "boolean", false, "Wait until the cluster reports OperatingReplay"),
                 new("discardUnsaved", "boolean", false, "⭐ CE-4101 — open the recording even though the scenario open for editing has unsaved changes (they are lost). Without it such an open answers 409."),
-                new("path", "string", false, "Replay Browser only (RB-2): one recording file (.fdp) to open, need not be in list_exercises"),
+                new("path", "string", false, "⭐ CE-13467 — instead of exerciseId: an exercise's FOLDER (…/exercises/<id>) or one .fdp file, anywhere on the machine the host runs on. Read where it lies: nothing is copied or written there, and the HROT that owns it may still be recording (opened up to its last complete frame; the answer says finished:false)"),
                 new("paths", "array", false, "Replay Browser only (RB-2): a node group — one .fdp per node of one exercise"),
             },
             Notes: new[]
@@ -2449,7 +2449,8 @@ namespace Hrot.Editor.DebugApi
                 "With no exerciseId the cluster master picks: the live run in progress, else the newest finished one — the same on every host.",
                 "Every node replays its OWN recording; the ordinary readers (list_entities, get_entity, get_entity_brain, get_entity_journal, get_selection) then read the replayed world.",
                 "play / pause / step drive the replay clock; seek_replay jumps.",
-                "The Replay Browser (-m replaybrowser, standalone) answers the same: its exercises are the recordings under the staging root; path / paths open any file or node group. A cluster host refuses a path.",
+                "The Replay Browser (-m replaybrowser, standalone) answers the same: its exercises are the recordings under the staging root; path / paths open any file or node group."
+                ,"With path the nodes of THIS process read the recording; a node running in another process listens.",
             },
             ExampleArgsJson: "{\"atSeconds\":30,\"waitForReady\":true}",
             ExampleGist: "replay the last exercise from 30 s in"),

@@ -22,7 +22,11 @@ namespace Fdp.Toolkit.ReplayBrowser.Timeline
         public const int SchemaVersion = 4;   // ⭐ CE-4059 — 3 adds the position track after the lanes · ⭐ CE-4119 — 4 adds each frame's SIM time after it
                                               //   (a v3 sidecar dropped FrameSim, so a reopened recording's director found no moment and no anchor)
 
-        public static string PathFor(string fdpPath) => fdpPath + ".timeline";
+        /// <summary>Beside the recording — ⭐ CE-13467: for one read where it lies, outside this store, in this store's own cache (nothing is written into another HROT's folder).</summary>
+        public static string PathFor(string fdpPath)
+            => Fdp.Toolkit.Orchestration.RecordingMounts.IsMounted(fdpPath) ? Fdp.Toolkit.Orchestration.RecordingMounts.CacheFileFor(fdpPath, ".timeline") : Beside(fdpPath);
+
+        private static string Beside(string fdpPath) => fdpPath + ".timeline";
 
         /// <summary>A lane's identity in the cache: its id, its predicate and its projection (polymorphic JSON, hashed). A definition that
         /// cannot be serialised hashes to a fresh value — it is rebuilt every open rather than reused wrongly.</summary>
@@ -50,6 +54,7 @@ namespace Fdp.Toolkit.ReplayBrowser.Timeline
             try
             {
                 var rec = new FileInfo(fdpPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(tmp))!);
                 using (var w = new BinaryWriter(File.Create(tmp)))
                 {
                     w.Write(Magic);
@@ -104,11 +109,12 @@ namespace Fdp.Toolkit.ReplayBrowser.Timeline
         public static (TimelineIndex Index, IReadOnlyDictionary<string, string> Hashes)? TryRead(string fdpPath)
         {
             string path = PathFor(fdpPath);
+            if (!File.Exists(path)) path = Beside(fdpPath);   // ⭐ CE-13467 — a mounted recording's owner may have indexed it already
             try
             {
                 if (!File.Exists(path) || !File.Exists(fdpPath)) return null;
                 var rec = new FileInfo(fdpPath);
-                using var r = new BinaryReader(File.OpenRead(path));
+                using var r = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
                 if (r.ReadUInt32() != Magic || r.ReadInt32() != SchemaVersion) return null;
                 if (r.ReadInt64() != rec.Length || r.ReadInt64() != rec.LastWriteTimeUtc.Ticks) return null;
                 int total = r.ReadInt32();
