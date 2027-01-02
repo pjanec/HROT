@@ -302,6 +302,27 @@
     "who": "*Park crowd ",
     "is": "Talking"
    }
+  },
+  {
+   "name": "CE-13471: a talker who talks has named whom (dtPartner)",
+   "never": {
+    "on": "field",
+    "who": "*Talker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Talking",
+     "Pointing",
+     "Yelling"
+    ],
+    "also": [
+     {
+      "path": "Partner.Other",
+      "op": "==",
+      "value": "null"
+     }
+    ]
+   }
   }
  ]
 }

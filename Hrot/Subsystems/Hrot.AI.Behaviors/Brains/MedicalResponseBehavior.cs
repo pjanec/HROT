@@ -563,7 +563,10 @@ namespace Hrot.AI.Behaviors.Brains
             s_reactHash = BehaviorHash.FromName(BehaviorNames.CivilianReact);
 
         /// <summary>A man who is down is carried; a hurt man who can walk walks (<c>Embarkation.TryEmbark</c>: only a man DOWN is ever carried).</summary>
-        private static byte FirstStep(EntityRepository world, Entity man) => Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man) ? (byte)1 : WalkStep;
+        /// <summary>⭐ <c>CE-15056</c> — who is carried (step 1) and who is told to walk (<see cref="WalkStep"/>). ⭐⭐ <c>CE-13462</c> — the DEAD are carried: 📐 a body was told to
+        /// walk to the ambulance (it is not "incapacitated") and its medic waited for it for good (lc-showcase-armed-response, a probe: step 10 from 209 s to the end).</summary>
+        private static byte FirstStep(EntityRepository world, Entity man)
+            => Fdp.Toolkit.Combat.Injury.IsIncapacitated(world, man) || Fdp.Toolkit.Combat.Injury.StateOf(world, man) == Fdp.Toolkit.Combat.InjuryState.Dead ? (byte)1 : WalkStep;
 
         /// <summary>
         /// ⭐⭐ <c>CE-15056</c> (📄 docs/designs/urban-incident/DESIGN_Urban_Incident_Response.md §21.6i) — the hurt man who can walk is TOLD to get into the ambulance (the medic's own claim names it; anyone but a civilian is ordered) and walks there himself; the

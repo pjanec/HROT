@@ -401,6 +401,7 @@ namespace CarKinem.Controllers
             float ld = CarKinem.Systems.CarKinematicsSystem.CapLookaheadByChord(pool!, nav.TrajectoryId, s,
                 CarKinem.Systems.CarKinematicsSystem.PathLookahead(in p, speed),
                 MathF.Max(CarKinem.Systems.CarKinematicsSystem.MinPathLookaheadMetres, p.WheelBase * CarKinem.Systems.CarKinematicsSystem.ChordCapFloorWheelBases));
+            if (HasHull(in p)) ld = MathF.Max(ld, CarKinem.Systems.CarKinematicsSystem.LookaheadOffPath(pool!, nav.TrajectoryId, s, in p, speed, at, wide));   // ⭐ CE-13461 — as the follower
             var (ahead, along, _) = pool!.SampleTrajectory(nav.TrajectoryId, s + ld);
             return Shifted(new Vector2(ahead.X, ahead.Y), along, wide);
         }
