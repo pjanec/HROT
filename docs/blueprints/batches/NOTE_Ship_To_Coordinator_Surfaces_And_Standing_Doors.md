@@ -1,7 +1,7 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-02
-current-answer: whole file — DRAFT, the smoke and the medics result are still running
+current-answer: whole file — DRAFT, the smoke is still running
 related-designs:
   - ../../designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — §6h.3, in and out
   - ../../DESIGN_Glass_Windows.md — D-11, nobody walks through glass
@@ -35,6 +35,6 @@ Found on the way: two bearers stood 200 s where two wrecks touch ⇒ hulls with 
 
 **For others.**
 - ⚠ `CarKinematicsSystemTests.CE13434_BoxedInByAHouseAndOnlookers` (2 of 3) is red since this morning's merge; green on ship just before it. Suspect, not confirmed: terrain's CE-13468 in progress.
-- `ir-incident-medics`: red since a merge of `2027-01-01` 20:04; 13 / 13 at `82494feb32`; being narrowed down
+- `ir-incident-medics`: red since backend's CE-13445 ([bisected](NOTE_Ship_To_Coordinator_Medics_Bisected.md))
 - The replay tools look for a kept recording in the node's folder, which every start of the editor empties.
 - unreal-ig: the pickup (106) and the technicals now have openings `front left` and `front right` (`door_front_left`, `door_front_right`).
