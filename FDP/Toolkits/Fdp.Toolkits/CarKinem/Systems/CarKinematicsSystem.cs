@@ -937,12 +937,16 @@ namespace CarKinem.Systems
             //   The others still walk round him; only his own avoidance is off.
             bool seated = targetSpeed <= 0f && @params.Class == VehicleClass.Pedestrian
                           && Fdp.Toolkit.Combat.Gestures.Of(repo, entity) is Fdp.Toolkit.Combat.GestureKind.Sitting or Fdp.Toolkit.Combat.GestureKind.SittingTalking;
+            // ⭐ CE-13480 (ui, cross-lane) — nor does a civilian taking the LAST step onto an exact place (a move with an arrival radius this small): beside a
+            //   seated neighbour the avoidance walked him round and round, and he sat up to a metre off the bench
+            bool stepsOnto = civilian && @params.Class == VehicleClass.Pedestrian && nav.ArrivalRadius > 0f && nav.ArrivalRadius <= ExactPlaceRadiusM
+                             && Vector2.DistanceSquared(pos2D, new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y)) <= ExactPlaceStepM * ExactPlaceStepM;
             // ⭐⭐ CE-13434 — and a civilian who stands in the way of a civilian vehicle that has waited for him steps aside
             if (_waiting.Count != 0 && targetSpeed <= 0f && !down && !waitsHurt && !seated && StepsAside(repo, entity, pos2D, tf.Position.Z, in @params, out var aside)) { desiredVelocity = aside; gaitTurnRate = HumanGait.TurnRate; }   // ⭐ CE-13468 — out of a vehicle's way he turns as fast as he can
             // ⭐ CE-13468 WB-2 — a civilian who stands is not steered by other PEOPLE (they go round him; bodies are the contact rule's, R-5088); he still gives way to a
             //   MOVING vehicle (📐 CE13434_BoxedIn: without it the ambulance passed 4 cm from an onlooker, 13 cm with)
             bool vehiclesOnly = civilian && targetSpeed <= 0f;
-            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
+            Vector2 avoidanceVelocity = (@params.Class != VehicleClass.Pedestrian && targetSpeed <= 0f) || down || waitsHurt || seated || stepsOnto || doorTurn || (recoverable && HullRecovery.Passing(in ft, in nav))
                 ? desiredVelocity
                 : ApplyCollisionAvoidance(desiredVelocity, pos2D, tf.Position.Z, facingMove ? movedBefore : fwd2D * state.Speed,
                                           spatialGrid, @params, repo, entity, vehiclesOnly);
@@ -2934,6 +2938,9 @@ namespace CarKinem.Systems
         /// A stair step is well inside it, so two men on one stair still give way.
         /// </summary>
         public const float AvoidanceStoreyGapM = 1.5f;
+
+        /// <summary>⭐ <c>CE-13480</c> — a move ending within this radius puts a person ON a place (a bench seat); within <see cref="ExactPlaceStepM"/> of it he steers for it alone.</summary>
+        public const float ExactPlaceRadiusM = 0.2f, ExactPlaceStepM = 1.2f;
 
         /// <summary>⭐ <c>CE-13376</c> — the distance (m) at which two people's bodies touch — body size (CE-13408: a crush presses to it).</summary>
         public const float ContactDistanceM = 0.4f;   // ⭐ CE-13408 — body size (was 0.5: a crush measured 3.8 p/m², real 5–7)

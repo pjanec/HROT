@@ -157,6 +157,8 @@ public static class GeoJsonWriter
                 w.WriteString("tag", p.Tag);
                 if (p.Name != null) w.WriteString("name", p.Name);
                 if (p.Entrance is { } e) { w.WriteStartArray("entrance"); w.WriteNumberValue(e.X); w.WriteNumberValue(e.Y); w.WriteEndArray(); }
+                if (p.Facing is { } f) { w.WriteStartArray("facing"); w.WriteNumberValue(f.X); w.WriteNumberValue(f.Y); w.WriteEndArray(); }   // ⭐ CE-13480
+                if (p.Capacity is { } c) w.WriteNumber("capacity", c);
                 w.WriteEndObject();
                 w.WriteEndObject();
             }
