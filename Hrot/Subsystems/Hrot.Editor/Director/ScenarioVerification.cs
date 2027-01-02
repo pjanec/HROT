@@ -2436,7 +2436,7 @@ namespace Hrot.Editor.Director
         public static bool Compare(JsonNode? value, string op, JsonNode? want)
         {
             if (value is null) return op == "==" && want is null;
-            double? a = Num(value), b = Num(want);
+            double? a = Num(value) ?? Length(value), b = Num(want);
             switch (op)
             {
                 case "==": return a is { } x && b is { } y ? Math.Abs(x - y) <= 1e-3 : Text(value) == Text(want);
@@ -2449,6 +2449,15 @@ namespace Hrot.Editor.Director
                 case "contains": return Text(value).Contains(Text(want), StringComparison.Ordinal);
                 default: return false;
             }
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> — a VECTOR (2 or 3 numbers) compared with a number is its length: <c>"path": "SimVelocity.Linear", "op": ">=", "value": 0.9</c> is a speed.</summary>
+        private static double? Length(JsonNode? n)
+        {
+            if (n is not JsonArray { Count: 2 or 3 } v) return null;
+            double sum = 0d;
+            foreach (var x in v) { if (Num(x) is not { } c) return null; sum += c * c; }
+            return Math.Sqrt(sum);
         }
 
         private static string Text(JsonNode? n) => n is JsonValue v ? v.ToString() : n?.ToJsonString() ?? "";
