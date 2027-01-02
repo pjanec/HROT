@@ -625,6 +625,8 @@ namespace CarKinem.Systems
                         // ⭐ CE-3029 (§5.2b C7) — …but never across a curve: the lookahead shrinks until the path to it is nearly straight
                         float ld = CapLookaheadByChord(_trajectoryPool, nav.TrajectoryId, nav.ProgressS, PathLookahead(in @params, state.Speed),
                                                        MathF.Max(MinPathLookaheadMetres, @params.WheelBase * ChordCapFloorWheelBases));
+                        if (HullClearance.HasHull(in @params))
+                            ld = MathF.Max(ld, LookaheadOffPath(_trajectoryPool, nav.TrajectoryId, nav.ProgressS, in @params, state.Speed, pos2D, HullRecovery.WideAt(in ft, in nav, nav.ProgressS)));
                         var (ahead, aheadDir, _) = _trajectoryPool.SampleTrajectory(nav.TrajectoryId, nav.ProgressS + ld);
                         var aheadAt = HullClearance.Shifted(new Vector2(ahead.X, ahead.Y), aheadDir, HullRecovery.WideAt(in ft, in nav, nav.ProgressS));   // ⭐ CE-18116 — wide of the corner that held it
                         if (HullClearance.HasHull(in @params) && MathF.Abs(state.Speed) > 1f)   // ⭐ CE-13461 — round the people on its line, on one side
@@ -2755,6 +2757,23 @@ namespace CarKinem.Systems
             return ld;
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — how far beside its path (m) a vehicle looks farther ahead for it, and how many times that distance.</summary>
+        public const float OffPathM = 1f, OffPathLookahead = 2.5f;
+
+        /// <summary>
+        /// ⭐⭐⭐ <c>CE-13461</c> — the farther a vehicle is beside its path, the farther ahead on it it aims: 0 within <see cref="OffPathM"/> (the chord cap rules: a corner is followed closely), else at least its full lookahead and
+        /// <see cref="OffPathLookahead"/> times its distance. 📐 1643 at 333 s: 2.5 m beside its path the cap let it aim 1.5 m ahead — a point no hull can turn to: it missed it and drove a full circle about it. <paramref name="wide"/> = the offset
+        /// it drives at on purpose. 0 B.
+        /// </summary>
+        public static float LookaheadOffPath(TrajectoryPoolManager pool, int id, float s, in VehicleParams p, float speed, Vector2 at, float wide)
+        {
+            var (on, along, _) = pool.SampleTrajectory(id, s);
+            if (along.LengthSquared() < 1e-6f) return 0f;
+            var d = Vector2.Normalize(along);
+            float off = MathF.Abs(d.X * (at.Y - on.Y) - d.Y * (at.X - on.X) - wide);
+            return off <= OffPathM ? 0f : MathF.Max(PathLookahead(in p, speed), OffPathLookahead * off);
+        }
+
         private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
         {
             var ab = b - a; float l2 = ab.LengthSquared();
@@ -3052,6 +3071,7 @@ namespace CarKinem.Systems
         {
             float speed = answer.Length();
             if (speed < 0.1f || wanted.LengthSquared() < 1e-4f) return answer;
+            if (speed > wanted.Length()) { answer *= wanted.Length() / speed; speed = wanted.Length(); }   // never faster for it (📐 10.5 m/s past an officer, 10 asked)
             var dir = Vector2.Normalize(wanted);
             float turn = VectorMath.SignedAngle(dir, answer / speed), side = turn >= 0f ? 1f : -1f, need = 0f;
             foreach (var (at, reach) in standing)
