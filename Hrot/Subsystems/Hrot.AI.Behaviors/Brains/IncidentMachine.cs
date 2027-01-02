@@ -229,8 +229,9 @@ namespace Hrot.AI.Behaviors.Brains
             bool police = false, fire = false, ambulance = false;   // the held one is still there
             int newPolice = 0, newFire = 0, newAmbulance = 0;       // the first on scene of each, should it not be
             int first = 0;                                          // the first on scene of any service
+            bool heldSent = false;                                  // the held police lead is a car that was sent
             EmergencyService firstService = default;
-            bool leadThere = false;
+            bool leadThere = false, sentThere = false;              // ⭐ CE-13487 — a police car SENT here is on scene
             for (int i = 0; i < roster.Count; i++)
             {
                 var g = roster.SubordinateEntities[i];
@@ -253,12 +254,21 @@ namespace Hrot.AI.Behaviors.Brains
                 if (!world.HasComponent<SimTransform>(v)) continue;
                 var at = world.GetComponentRO<SimTransform>(v).Position;
                 if (Vector2.Distance(new Vector2(at.X, at.Y), new Vector2(picture.Point.X, picture.Point.Y)) > onScene) continue;
+                // ⭐⭐ CE-13487 — a beat car that only DRIVES PAST commands nothing. 📐 ir-patrol: Patrol 2 was sent, Patrol 1 passed the scene on its beat 20 s before and was made the police lead; the cordon waited for it at the
+                //   police stand, and the car that had been sent sat there with its officers aboard to the end
+                bool sent = picture.Holds(CommandPictureOps.NetIdOf(world, v));
+                if (service == EmergencyService.Police && !sent && !IncidentScene.Standing(world, v)) continue;
                 if (first == 0) { first = id; firstService = service; }
-                if (service == EmergencyService.Police) { if (newPolice == 0) newPolice = id; }
+                if (service == EmergencyService.Police)
+                {
+                    if (newPolice == 0 || sent && !sentThere) newPolice = id;
+                    sentThere |= sent;
+                    if (id == picture.PoliceLeadNetId) heldSent = sent;
+                }
                 else if (service == EmergencyService.Fire) { if (newFire == 0) newFire = id; }
                 else if (newAmbulance == 0) newAmbulance = id;
             }
-            if (!police) picture.PoliceLeadNetId = newPolice;
+            if (!police || sentThere && !heldSent) picture.PoliceLeadNetId = newPolice;
             if (!fire) picture.FireLeadNetId = newFire;
             if (!ambulance) picture.AmbulanceLeadNetId = newAmbulance;
 

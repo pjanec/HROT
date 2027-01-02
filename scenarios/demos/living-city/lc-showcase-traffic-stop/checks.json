@@ -264,7 +264,7 @@
     {
      "path": "IsEmbarkedTag.Seat",
      "op": "==",
-     "value": 4
+     "value": 0
     }
    ]
   }
