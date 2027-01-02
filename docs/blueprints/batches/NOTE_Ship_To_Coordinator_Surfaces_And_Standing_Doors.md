@@ -1,14 +1,14 @@
 <!--STATUS
 state: LIVE
 updated: 2027-01-02
-current-answer: whole file — DRAFT, the smoke is still running
+current-answer: whole file
 related-designs:
   - ../../designs/vehicle-appearance/DESIGN_Vehicle_Appearance_State.md — §6h.3, in and out
   - ../../DESIGN_Glass_Windows.md — D-11, nobody walks through glass
   - ../../designs/motion-models/DESIGN_Motion_Domains.md — §5j the nudge at a wall, §5n WR-11 a group of hulls
   - ../../designs/urban-incident/DESIGN_Urban_Incident_Response.md — §21.6k the hurt driver
 -->
-# NOTE — ship → coordinator: CE-13470 and CE-13469 are built, the last gates are running (`2027-01-02`)
+# NOTE — ship → coordinator: CE-13470 and CE-13469 are done (`2027-01-02`)
 
 Answers [the handoff](HANDOFF_Coordinator_To_Ship_Walkable_Surfaces_And_Standing_Doors.md), [the wreck's driver](NOTE_Coordinator_To_Ship_CE13470_Wreck_Driver.md) and [the finds](NOTE_Coordinator_To_Ship_Finds.md).
 
@@ -29,7 +29,7 @@ Found on the way: two bearers stood 200 s where two wrecks touch ⇒ hulls with 
 | strict parallel, threads 1 / 4 / 8 (`lc-showcase-dog-attack`, `ir-traffic-accident`) | clean, equal |
 | `Fdp.Toolkits.Tests` (whole) | 12 red, the same 12 at `758cb2df21` (the `S0*` type rails, `CE4360`'s doubled `rifle-bursts`); 5 more red in the whole run, green alone |
 | `Hrot.Core.Tests` · `Hrot.Traffic.Tests` | 568 / 0 · 135 / 0 |
-| smoke | running |
+| smoke | 78 / 78, no VOID |
 
 **Rows changed.** `throughwall` without `of` now judges the terrain's buildings (new). The wrecks' place follows the car's ordered stop; the showcase's police row is `ir-traffic-accident`'s (within 12 m: beside the queue, 14 m before the wrecks). The macro `inject/traffic-accident`: the pickup follows 6 m farther back at 8 m/s and hits at 8.2 (burning: 10.3). `lc-beacon`: a car rolling out below 2 m/s may be without its siren.
 
