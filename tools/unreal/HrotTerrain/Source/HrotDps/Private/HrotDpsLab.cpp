@@ -130,11 +130,16 @@ bool UHrotDpsWorld::LabTick(double Real)
 				const TSharedPtr<FJsonObject> O = V->AsObject();
 				FLabRow R; R.bVehicle = true;
 				R.Name = O->GetStringField(TEXT("name")); R.Id = -3000 - I; R.TypeId = O->HasField(TEXT("type")) ? int64(O->GetNumberField(TEXT("type"))) : -9000 - I;
-				R.Kit = O->GetStringField(TEXT("kit"));
+				R.Kit = O->HasField(TEXT("kit")) ? O->GetStringField(TEXT("kit")) : FString();   // U-102: none = drawn by its DIS (a weapon item)
 				// ⚠ measured 2027-01-01: a bare package path ("/Game/…/DA_City_vehicle03_Car") named no object - the kit never loaded, no vehicle was drawn
-				if (!R.Kit.Contains(TEXT("."))) R.Kit += TEXT(".") + FPackageName::GetShortName(R.Kit);
-				KitsByType.Add(R.TypeId, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(R.Kit)));
-				if (UHrotVehicleKit* L = KitsByType[R.TypeId].LoadSynchronous()) Preloaded.Add(L);
+				if (!R.Kit.IsEmpty())
+				{
+					if (!R.Kit.Contains(TEXT("."))) R.Kit += TEXT(".") + FPackageName::GetShortName(R.Kit);
+					KitsByType.Add(R.TypeId, TSoftObjectPtr<UHrotVehicleKit>(FSoftObjectPath(R.Kit)));
+					if (UHrotVehicleKit* L = KitsByType[R.TypeId].LoadSynchronous()) Preloaded.Add(L);
+				}
+				// U-102: a hand weapon item, as its TkbType says it (its mount's WeaponType, a hand Look)
+				if (O->HasField(TEXT("handWeapon"))) { HandWeaponTypes.Add(R.TypeId); MountWeaponTypes.Add(R.TypeId, { O->GetStringField(TEXT("handWeapon")) }); MountCategories.Add(R.TypeId, { TEXT("smallarms") }); }
 				if (O->HasField(TEXT("doors")))
 					for (const TPair<FString, TSharedPtr<FJsonValue>>& D : O->GetObjectField(TEXT("doors"))->Values)
 						DoorSlots.FindOrAdd(R.TypeId).Add(FCString::Atoi(*D.Key), int32(D.Value->AsNumber()));

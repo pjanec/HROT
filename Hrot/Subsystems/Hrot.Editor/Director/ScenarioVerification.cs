@@ -1289,7 +1289,7 @@ namespace Hrot.Editor.Director
                         if (dir != 0)
                         {
                             if (dir == t.Dir) t.Swing += MathF.Abs(d);
-                            else { if (t.Dir != 0 && t.Swing >= c.Deg) t.Changes.Enqueue(_rel); t.Dir = dir; t.Swing = MathF.Abs(d); }
+                            else { if (t.Dir != 0 && t.Swing >= c.Deg && (c.Max >= 180f || t.Swing <= c.Max)) t.Changes.Enqueue(_rel); t.Dir = dir; t.Swing = MathF.Abs(d); }
                         }
                     }
                     t.Yaw = yaw; t.HasYaw = true;
@@ -1640,6 +1640,8 @@ namespace Hrot.Editor.Director
         private readonly Fdp.Toolkit.Behavior.SeatPops _seatPops = new();
         private readonly List<(Fdp.Core.Entity Man, Fdp.Core.Entity Vehicle, bool Out)> _poppedNow = new();
         private readonly Dictionary<int, (bool Out, double At)> _pops = new();
+        private readonly List<(Fdp.Core.Entity Man, Fdp.Core.Entity Vehicle)> _movingNow = new();
+        private readonly Dictionary<int, double> _crossedMoving = new();
         /// <summary>How long a pop is seen by a row (s): longer than a row's sample, short enough that a row's window means what it says.</summary>
         private const double PopSeconds = 0.6;
 
@@ -1647,6 +1649,9 @@ namespace Hrot.Editor.Director
         {
             if (_w.World is not { } w || !w.IsComponentTypeRegistered<Fdp.Toolkit.Replication.Components.NetworkIdentity>()) return;
             _seatPops.Note(w, _poppedNow);
+            _seatPops.NoteMoving(w, _rel, _movingNow);   // ⭐ CE-13470
+            foreach (var (man, _) in _movingNow)
+                if (w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man)) _crossedMoving[(int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man).Value] = _rel;
             foreach (var (man, _, @out) in _poppedNow)
                 if (w.HasComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man))
                     _pops[(int)w.GetComponentRO<Fdp.Toolkit.Replication.Components.NetworkIdentity>(man).Value] = (@out, _rel);
@@ -1659,7 +1664,8 @@ namespace Hrot.Editor.Director
             foreach (var id in UnitsNamed(who))
             {
                 units++;
-                bool popped = _pops.TryGetValue(id, out var p) && _rel - p.At <= PopSeconds && (c.Spec.Is?.ToString() is not { } how || (how == "out") == p.Out);
+                bool popped = c.Spec.Is?.ToString() == "moving" ? _crossedMoving.TryGetValue(id, out double at) && _rel - at <= PopSeconds
+                              : _pops.TryGetValue(id, out var p) && _rel - p.At <= PopSeconds && (c.Spec.Is?.ToString() is not { } how || (how == "out") == p.Out);
                 if (Lasted(c, id, popped)) held++;
             }
             return Quantified(c.Quantifier, units, held);
@@ -1722,7 +1728,9 @@ namespace Hrot.Editor.Director
         /// </summary>
         public void TrackFrame()
         {
-            if (_wallCues.Length == 0 || _w.InReview || _w.World is not { } world || Frames(world) is not { } frames) return;
+            if (_wallCues.Length == 0 || _w.InReview || _w.World is not { } world) return;
+            TrackBuildings(world);
+            if (Frames(world) is not { } frames) return;
             foreach (var c in _wallCues)
             {
                 if (c.Spec.Who is not { } who || c.Of is not { } of) continue;
@@ -1749,6 +1757,39 @@ namespace Hrot.Editor.Director
 
         /// <summary>The height above the feet the <c>throughwall</c> segment is taken at (m).</summary>
         private const float WallProbeM = 0.4f;
+
+        /// <summary>The height the terrain's buildings are judged at (m over his feet): his body meets the pane over a low sill, not the sill he steps on.</summary>
+        private const float BodyProbeM = 0.9f;
+
+        /// <summary>⭐ <c>CE-13469</c> — <c>throughwall</c> with no <c>of</c>: the terrain's own buildings. A wall panel, a shut door or an unbroken pane between his place the frame before and now. On foot, out of a vehicle, not crossing a link (a ladder, a door of a car).</summary>
+        private void TrackBuildings(Fdp.Core.EntityRepository world)
+        {
+            Fdp.Toolkit.Terrain.TerrainWorld? terrain = null; Fdp.Toolkit.Terrain.DoorStates? doors = null;
+            foreach (var c in _wallCues)
+            {
+                if (c.Of != null || c.Spec.Who is not { } who) continue;
+                if (terrain == null)
+                {
+                    if (!world.HasSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>() || (terrain = world.GetSingletonManaged<Fdp.Toolkit.Terrain.TerrainWorld>()) == null) return;
+                    doors = Fdp.Toolkit.Terrain.DoorStates.Of(world, terrain);
+                }
+                foreach (var id in UnitsNamed(who))
+                {
+                    var me = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                    if (me.IsNull || !world.IsAlive(me) || PositionOf(id) is not { } p) continue;
+                    bool off = Seated(world, me) || world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && world.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(me)
+                               && world.GetComponentRO<Fdp.Toolkit.Navigation.LinkTraversal>(me).Kind != default;
+                    var at = p + new System.Numerics.Vector3(0f, 0f, BodyProbeM);
+                    if (_wallPrev.TryGetValue((c, id, 0), out var was) && !off && !was.Seated && (!c.Fighting || InTheFight(id)) && System.Numerics.Vector3.DistanceSquared(was.Local, at) > 1e-8f)
+                    {
+                        terrain.QueryFire(was.Local, at, _wallScratch, doors);
+                        foreach (var x in _wallScratch)
+                            if (x.Building != null && x.Kind is "panel" or "door" or Fdp.Toolkit.Terrain.TerrainWorld.PaneKind) { _crossed.Add((c, id)); break; }
+                    }
+                    _wallPrev[(c, id, 0)] = (at, off);
+                }
+            }
+        }
 
         private bool CrossesWall(in Fdp.Toolkit.Terrain.FramePose pose, System.Numerics.Vector3 from, System.Numerics.Vector3 to)
         {
@@ -2430,7 +2471,7 @@ namespace Hrot.Editor.Director
         public static bool Compare(JsonNode? value, string op, JsonNode? want)
         {
             if (value is null) return op == "==" && want is null;
-            double? a = Num(value), b = Num(want);
+            double? a = Num(value) ?? Length(value), b = Num(want);
             switch (op)
             {
                 case "==": return a is { } x && b is { } y ? Math.Abs(x - y) <= 1e-3 : Text(value) == Text(want);
@@ -2443,6 +2484,15 @@ namespace Hrot.Editor.Director
                 case "contains": return Text(value).Contains(Text(want), StringComparison.Ordinal);
                 default: return false;
             }
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> — a VECTOR (2 or 3 numbers) compared with a number is its length: <c>"path": "SimVelocity.Linear", "op": ">=", "value": 0.9</c> is a speed.</summary>
+        private static double? Length(JsonNode? n)
+        {
+            if (n is not JsonArray { Count: 2 or 3 } v) return null;
+            double sum = 0d;
+            foreach (var x in v) { if (Num(x) is not { } c) return null; sum += c * c; }
+            return Math.Sqrt(sum);
         }
 
         private static string Text(JsonNode? n) => n is JsonValue v ? v.ToString() : n?.ToJsonString() ?? "";

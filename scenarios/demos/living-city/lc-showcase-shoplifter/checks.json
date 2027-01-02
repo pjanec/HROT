@@ -121,7 +121,12 @@
     "who": "Police station strike 1 #1",
     "path": "VehicleLights.Emergency",
     "op": "in",
-    "value": [3, 7, 11, 15]
+    "value": [
+     3,
+     7,
+     11,
+     15
+    ]
    },
    "after": "seated"
   },
@@ -156,6 +161,49 @@
     "m": 45
    },
    "after": "the officer cuffs him",
+   "before": "seated"
+  },
+  {
+   "name": "REALISM: no policeman crouches or lies down: there is no threat (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   }
+  },
+  {
+   "name": "REALISM: no policeman aims his weapon (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
+  },
+  {
+   "name": "REALISM: the prisoner is led upright, never crouched or prone (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "Thief",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   },
+   "after": "the officer cuffs him+1"
+  },
+  {
+   "name": "REALISM: he walks at his escort's side: never more than 1.5 m from him for 6 s on the way (CE-13472)",
+   "never": {
+    "on": "far",
+    "who": "Thief",
+    "from": "SecurityPatrol",
+    "m": 1.5,
+    "for": 6
+   },
+   "after": "the officer cuffs him+1",
    "before": "seated"
   }
  ],

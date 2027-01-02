@@ -687,7 +687,7 @@ namespace Hrot.SimHost.Tests
             w.Run(0.3);
             Assert.Equal(GestureKind.Cuffed, Gesture(w));
             Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
-            Assert.True(Vector3.Distance(Walk(w).Destination, new Vector3(106, 200, 0)) < 0.1f, $"{Walk(w).Destination}");
+            Assert.True(System.MathF.Abs(Vector3.Distance(Walk(w).Destination, new Vector3(106, 200, 0)) - HeldBehavior.BesideM) < 0.01f, $"{Walk(w).Destination}");   // ⭐ CE-13472 — beside him
 
             w.Repo.GetComponentRW<SimTransform>(w.Unit).Position = new Vector3(105, 200, 0);
             w.Run(0.2);
@@ -1297,6 +1297,35 @@ namespace Hrot.SimHost.Tests
             Panic();
             Assert.Equal(NavigationConstants.ActionIdMoveTo, w.Loco.ActiveAction);
             Assert.Equal(0, w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction);                // the channel given back
+        }
+
+        /// <summary>⭐⭐ <c>CE-13470</c> (unreal-ig: the wreck's driver "materialized next to car") — a hurt driver who can walk collects himself, then gets out of the standing car by his door; one who cannot waits in his seat for
+        /// the medics. 🔴 Red-proof: the casualty not asked to get out ⇒ he sits there for good.</summary>
+        [Theory]
+        [InlineData(60f, true)]
+        [InlineData(20f, false)]
+        public void CE13470_AHurtDriver_GetsOutOfTheWreckByHisDoor_IfHeCanWalk(float health, bool leaves)
+        {
+            var w = new World();
+            var car = w.Repo.CreateEntity();
+            w.Repo.AddComponent(car, new SimTransform { Position = new Vector3(100, 200, 0), Rotation = Quaternion.Identity });
+            w.Repo.AddComponent(car, new Fdp.Toolkit.Motion.Locomotion { Class = Fdp.Toolkit.Tkb.Domain.LocomotionClass.Wheeled });
+            w.Repo.AddComponent(car, new EntityInfo { ForceId = ForceId.Neutral });
+            w.Repo.AddComponent(car, new SimVelocity());
+            var list = new PassengerBuffer { Count = 1 };
+            list.Passengers[0] = w.Unit;
+            w.Repo.AddComponent(car, list);
+            w.Repo.AddComponent(w.Unit, new IsEmbarkedTag { VehicleEntity = car, Seat = 0 });
+            w.Repo.AddComponent(w.Unit, new InteractionChannel());
+            w.Repo.AddComponent(w.Unit, new Health { Current = health, Max = 100f });
+            w.Repo.AddComponent(w.Unit, new InjuryThresholds { WoundedBelow = 0.7f, IncapacitatedBelow = 0.3f });
+            var p = CivilianBehavior.Defaults();
+            var ws = new CivilianBehavior.WoundedState();
+            bool Asked() => w.Repo.GetComponentRO<InteractionChannel>(w.Unit).ActiveAction == Fdp.Toolkit.Behavior.BehaviorConstants.ActionIdDisembark;
+            double t0 = w.Repo.SimulationTime;
+            while (w.Repo.SimulationTime - t0 < CivilianBehavior.CollectsHimselfSeconds - 1.0) { CivilianBehavior.Casualty(ref p, ref ws, w.Unit, w.Repo); Assert.False(Asked()); w.Tick(); }
+            for (int i = 0; i < 400 && !Asked() && w.Repo.SimulationTime - t0 < CivilianBehavior.CollectsHimselfSeconds + 2.0; i++) { w.Tick(); CivilianBehavior.Casualty(ref p, ref ws, w.Unit, w.Repo); }
+            Assert.Equal(leaves, Asked());
         }
 
         /// <summary>⭐ <c>CE-2236</c> (R-4035) — inside, he hides for a time drawn from [HideMin, HideMax], then deletes himself: ONE
@@ -2214,6 +2243,8 @@ namespace Hrot.SimHost.Tests
             if (!calls) return;
             var call = w.Repo.GetComponentRO<Hrot.Map.Common.Components.WitnessCall>(w.Unit);
             Assert.Equal(((byte)Hrot.Map.Common.Components.WitnessCue.Animal, dog, at), (call.Cue, call.Who, (Vector3)call.From));
+            w.Repo.AddComponent(dog, new Fdp.Toolkit.Combat.Components.Health { Current = 0f, Max = 80f });   // ⭐ CE-13465 — shot in its charge: its flag stays, nobody fears it. 🔴 Red-proof: only the flag asked ⇒ 0.65
+            Assert.Equal((0f, 0f), (Level(12f), Level(5f)));
         }
 
         // ── ⭐ CE-13380 — a weapon in view (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §11): what CivilianFearSystem writes, and what he does ──

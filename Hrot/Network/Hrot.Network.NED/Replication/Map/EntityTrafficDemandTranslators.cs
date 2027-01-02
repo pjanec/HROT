@@ -74,7 +74,24 @@ namespace Hrot.Map.Common.Replication.Egress
         internal static EntityTrafficDemand ToSample(int netId, in TrafficDemand c)
             => new() { EntityId = netId, TargetCars = c.TargetCars, Seed = c.Seed, StepSeconds = c.StepSeconds,
                        TargetPedestrians = c.TargetPedestrians, ShotPanicRadius = c.ShotPanicRadius, BlastPanicRadius = c.BlastPanicRadius,
-                       MaxConverted = c.MaxConverted, CarSpawnPerStep = c.CarSpawnPerStep };
+                       MaxConverted = c.MaxConverted, CarSpawnPerStep = c.CarSpawnPerStep,
+                       Hourly0 = PackHours(in c.Hourly, 0), Hourly1 = PackHours(in c.Hourly, 8), Hourly2 = PackHours(in c.Hourly, 16) };
+
+        /// <summary>⭐ CE-13446 B-1 — eight hours of the curve from <paramref name="first"/>, a byte each in tenths (the wire form).</summary>
+        internal static ulong PackHours(in Fdp.Toolkit.CityLife.HourlyCurve curve, int first)
+        {
+            ulong v = 0;
+            for (int i = 0; i < 8; i++) v |= (ulong)(byte)System.Math.Clamp((int)System.MathF.Round(curve[first + i] * 10f), 0, 255) << (8 * i);
+            return v;
+        }
+
+        /// <summary>⭐ CE-13446 B-1 — the curve back from the three words.</summary>
+        internal static Fdp.Toolkit.CityLife.HourlyCurve UnpackHours(ulong a, ulong b, ulong c)
+        {
+            var curve = new Fdp.Toolkit.CityLife.HourlyCurve();
+            for (int i = 0; i < 8; i++) { curve[i] = (byte)(a >> (8 * i)) / 10f; curve[8 + i] = (byte)(b >> (8 * i)) / 10f; curve[16 + i] = (byte)(c >> (8 * i)) / 10f; }
+            return curve;
+        }
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);   // ⭐ CE-4007 — the delete goes on the wire
 
@@ -155,7 +172,8 @@ namespace Hrot.Map.Common.Replication.Ingress
                 && AuthorityExtensions.IsRecordedOwner(repo, env, OwnershipExtensions.PackKey(OrdinalValue, 0))) return true;   // ours: drop
             cmd.AddComponent(env, new TrafficDemand { TargetCars = d.TargetCars, Seed = d.Seed, StepSeconds = d.StepSeconds,
                 TargetPedestrians = d.TargetPedestrians, ShotPanicRadius = d.ShotPanicRadius, BlastPanicRadius = d.BlastPanicRadius,
-                MaxConverted = d.MaxConverted, CarSpawnPerStep = d.CarSpawnPerStep });
+                MaxConverted = d.MaxConverted, CarSpawnPerStep = d.CarSpawnPerStep,
+                Hourly = Hrot.Map.Common.Replication.Egress.EntityTrafficDemandEgressTranslator.UnpackHours(d.Hourly0, d.Hourly1, d.Hourly2) });   // ⭐ CE-13446 B-1
             return true;
         }
 

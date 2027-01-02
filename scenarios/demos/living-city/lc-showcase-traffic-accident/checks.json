@@ -61,12 +61,12 @@
    "value": "TrafficAccident"
   },
   {
-   "name": "REALISM: the wrecks stay where they crashed (the car within 4 m of it to the end)",
+   "name": "REALISM: the wrecks stay where they crashed (the car within 4 m of its ordered stop, x 508, to the end; CE-13470: it brakes for it)",
    "never": {
     "on": "far",
     "who": "Accident front car",
     "point": [
-     502,
+     507,
      395.2
     ],
     "m": 4
@@ -74,14 +74,14 @@
    "after": "the pickup runs into the car: the car is damaged"
   },
   {
-   "name": "REALISM: the police car stops in the wrecks' lane BEFORE them, never beside or past them",
+   "name": "REALISM: the police car stops BEFORE the wrecks - in their lane, or level with its place when the queue fills it - and never past them (ir-traffic-accident's row)",
    "on": "near",
    "who": "Police station strike 1 #1",
    "point": [
     480.5,
     395.2
    ],
-   "within": 8,
+   "within": 12,
    "for": 20
   },
   {
@@ -99,7 +99,12 @@
    "who": "Police station strike 1 #1",
    "path": "VehicleLights.Emergency",
    "op": "in",
-   "value": [3, 7, 11, 15]
+   "value": [
+    3,
+    7,
+    11,
+    15
+   ]
   },
   {
    "name": "the police close the wrecks' lane: the closed side passes first",
@@ -244,6 +249,47 @@
    ],
    "within": 30,
    "after": "aboard"
+  },
+  {
+   "name": "(R) the pickup's driver gets out by his door, he does not appear beside it (CE-13470)",
+   "on": "crossing",
+   "who": "Rear driver",
+   "is": "ExitVehicle"
+  },
+  {
+   "name": "(R) nobody appears in a seat or beside a vehicle without using its door (CE-13447)",
+   "never": {
+    "on": "pops",
+    "who": "Rear driver"
+   }
+  },
+  {
+   "name": "(R) nobody gets in or out while the vehicle moves (CE-13470)",
+   "never": {
+    "on": "pops",
+    "who": "Rear driver",
+    "is": "moving"
+   }
+  },
+  {
+   "name": "REALISM: no policeman crouches or lies down: there is no threat (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   }
+  },
+  {
+   "name": "REALISM: no policeman aims his weapon (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
   }
  ]
 }

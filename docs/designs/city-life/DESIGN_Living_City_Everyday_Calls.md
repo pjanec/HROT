@@ -734,7 +734,7 @@ that applies his custody (CU-2, Brain group). ⛔ The car does NOT read it (it c
 | piece | ⭐ decision | rejected — one line each |
 |---|---|---|
 | **D1 the held state** | ⭐ a `Held` REACTION from row 0 of `CivilianSop` (`InCustody` ⇒ `React(Held, Break)`): state-driven, re-asked every SOP tick, so a man in custody runs it on ANY task and nothing lower can replace it | an event-delivered reaction from the officer — lost the moment another reaction replaces it (the "never walks free" row would rest on luck) · a new `CivilianHsm` state — misses a man on another task (the thief's `Surrender`) |
-| **D2 the escort** | ⭐ the prisoner's OWN brain follows `Custody.HeldBy` (an APPENDED node-local field, stamped by Detain / Restrain); he writes only himself | the officer CARRIES him in a new `CarryMode.Escorted` — ⛔ the 2-bit mode field on the wire is full (`Stretcher` = 3) · find the escort by scanning who covers him — an escorting policeman holsters |
+| **D2 the escort** | ⭐ the prisoner's OWN brain follows `Custody.HeldBy` (an APPENDED node-local field, stamped by Detain / Restrain); he writes only himself. ⭐ `CE-13472`: BESIDE him, led by the arm (below) | the officer CARRIES him in a new `CarryMode.Escorted` — ⛔ the 2-bit mode field on the wire is full (`Stretcher` = 3) · find the escort by scanning who covers him — an escorting policeman holsters |
 | **D3 the back seat** | ⭐ one rule in `Embarkation`'s seat choice: a man IN CUSTODY takes the LAST free passenger seat; the cruiser's seats 1–3 get rear places (data) | a seat index on `EmbarkEntityCommand` — a wire change for what a rule decides · the officer boarding first — then his free seat-0 rule still has to skip the front |
 | **D4 who leaves when** | ⭐ the car leaves its stand once a crew member got OUT and every one is back IN (`WaitsForCrew`, its own passenger list); the officer boards only after seating him | the car waits for a prisoner — an arrest that finds nobody would hold it for ever · the HQ releases it — one more HQ-to-vehicle loop for what the vehicle can see |
 | **D5 the hand-over** | ⭐ "a police station is `Home` with an unload": `CustodyHandover.HandOverFrom` disembarks every man IN CUSTODY at a police station within 25 m and DESTROYS him (he is in the station's care), tallied in the station's `DroneStock` under key **−5** (`HeldKey`) — `HospitalAdmission`'s shape, ⛔ no component | he walks in through the door — indoor walking + a cell for nothing a trainee watches (asked as an option: [DECISIONS_Ui](../../blueprints/batches/DECISIONS_Ui.md) CE-13375) · he stays in the car — the car is never free again · folding it into `HospitalAdmission` — a patient and a prisoner are two concepts (ruling 9 is about one concept) |
@@ -835,6 +835,19 @@ drawn. NOTE for unreal-ig through the coordinator.
 
 ⭐ No `static` mutable state; the "last free seat" scan is allocation-free (`for` over `PassengerBuffer.Capacity`). Every new behaviour's rails run with
 `HROT_PARALLEL_SIM=1` + `HROT_READ_CHECK=1` (and `HROT_WORLD_GUARD=1`).
+
+### ⭐ `CE-13472` — how the police and their prisoners CARRY themselves *(tutorial, `2027-01-02`; the user, live, five showcases)*
+
+| seen live | cause | now |
+|---|---|---|
+| an officer directing traffic, arresting, walking to a fight goes crouched ↔ prone | `TacticalGait.Threatened`: whatever a policeman heard and could not name was an enemy — the street's footsteps | he works among people: only FIRE he hears is a threat, as for a neutral man (CE-13435); an enemy he KNOWS still is. Soldiers unchanged. His walks (arrest, fight, traffic post) are `MoveGait.Upright`; at his traffic post he stands |
+| the prisoner led crouched ↔ prone | the same rule in HIS walk, and the stance he hid in | `OnHisFeet.Stand` while held; upright |
+| a surrendering man stays crouched | `Surrendered` never touched the stance | he gets up, hands raised (soldier and civilian) |
+| the prisoner walks 2 m BEHIND | D2's `Held` walked to 1.5 m from his escort, and two walkers keep 1.6 m apart | ⭐ **led by the arm** (`CarKinematicsSystem.LedByTheArm`): in cuffs, his escort walking within 4 m, he takes the escort's own velocity plus the way to his place 0.7 m off the shoulder, on the side he is on; the two do not avoid each other. 📐 0.66–0.77 m all the way in `lc-showcase-street-fight`. His own walk (`Held`, to the same place) is for when he is farther off |
+
+⛔ Tried: only re-planning his own walk to where the escort would be in 2 s — 1.3 to 2.9 m off. ⚠ `Custody.HeldBy` is not on the wire: a node that does not apply custody uses his own walk.
+📌 **The "aimed pistol" is not in the engine**: the recordings show `WeaponPosture` AtEase / no weapon in hand throughout — it is how the image generator draws a crouched policeman.
+Rails: `CE13472_*` in `CarKinematicsSystemTests`, `ArrestBehaviorTests`, `TacticsTreesTests`. Scenario rows: *(CE-13472)* in the five `lc-showcase-*`.
 
 ### The API for E3 (drone `CE-13378`) and every later arrest
 
@@ -1778,7 +1791,7 @@ graph TD
 
 *Proven solution: a police marksman (or a wildlife officer) shooting a dangerous loose animal — from a vehicle or a helicopter — is what is done when it cannot be contained; a tranquilliser dart is the gentler real option, set aside here by the user for simplicity (same picture, no new sedation mechanism).*
 
-### 17.3c How it is built (CE-13465) *(drone, `2027-01-01`; build-state: DESIGN)*
+### 17.3c How it is built (CE-13465) *(drone, `2027-01-01`; build-state: BUILT; as-built notes at the end of the section)*
 
 **INVENTORY** *(graph: `search_graph(name_pattern=".*(AirAttack|AirAmbulance|Helicopter|DoorGun|AnimalControl|…).*", label="Class")`; grep: `SearchCircle`, `FireFromSeat`, `EmergencyService.`, `DangerousAnimal`, `IsAircraft(`; ⚠ coverage cannot be checked through the CLI)*
 
@@ -1787,7 +1800,7 @@ graph TD
 | a helicopter circling counter-clockwise | ✅ `AirAttackNodes.SearchCircle`: always +30° ahead, counter-clockwise; flown by `WatchOrbitBehavior` (police, news) and the drones | ⭐ the same circle, its centre on the animal |
 | `AirAttackBehaviors` door-gun orbit (+1 = left) | ✅, but it fires WEAPON SYSTEMS mounted in the doors (`32 + k`), from 400 m | ⛔ not used: the sniper has his own rifle, no mount |
 | a man firing his own rifle from an open seat | ✅ firing seats (the motorcycle's pillion: `Exposed` + traverse arc), `PostureNodes.Fire`, the arc kept by `AimAndFireExecutor` | ⭐ seat 1 is such a seat |
-| firing at an animal | ✅ `PostureNodes.Fire(…, animal)` as `AnimalControl` does · ⛔ `FireFromSeat` takes enemies only, within 60 m | ⭐ an ordered target |
+| firing at an animal | ✅ `PostureNodes.Fire(…, animal)` as `AnimalControl` does · ⛔ `FireFromSeat` takes enemies only, within 60 m · ⛔ `FireAtTarget` fires at what a man REMEMBERS, and a calm animal is kept out of every memory (CE-3453) | ⭐ his own eyes and an ordered target |
 | the HQ sending a special unit kept at the police station | ✅ `EmergencyService.ArmedResponse` (held by a Police station), `NearestStation(air: true)`, `Launch`, `FreeHelicopter` | ⭐ one more service |
 | the officer's job at an animal | ✅ `AnimalControlBehavior`, given by `IncidentScene.OrderArrest` | ⭐ he looks from the car first |
 | home after the incident | ✅ `WatchOrbitOrder.GoHome` (CE-13432 S3) | ⭐ as it is |
@@ -1804,8 +1817,8 @@ classDiagram
   class IncidentScene { <<existing>> OrderArrest }
   class AnimalControlBehavior { <<existing>> +Look: from the car first NEW }
   class FollowAnimalBehavior { <<NEW, on the police car>> Tick }
-  class AnimalShootFromAirBehavior { <<NEW, on the helicopter>> Tick }
-  class ShootFromSeatBehavior { <<NEW, on the sniper>> Tick }
+  class AnimalHuntFromAirBehavior { <<NEW, on the helicopter>> Tick }
+  class ShootAnimalBehavior { <<NEW, on the sniper>> Tick }
   class AirAttackNodes { <<existing>> SearchCircle }
   class WatchOrbitBehavior { <<existing>> GoHome }
   class AnimalInView { <<existing>> NoticedBy SeenBy }
@@ -1813,13 +1826,13 @@ classDiagram
   AnimalControlBehavior ..> RequestKind : reports a large animal
   RequestKind ..> IncidentPicture : MarksmanWanted
   SupportCommandBehavior --> IncidentPicture
-  SupportCommandBehavior ..> AnimalShootFromAirBehavior : order
+  SupportCommandBehavior ..> AnimalHuntFromAirBehavior : order
   SupportCommandBehavior ..> WatchOrbitBehavior : released, home
   IncidentScene ..> FollowAnimalBehavior : order to the car
-  AnimalShootFromAirBehavior ..> AirAttackNodes
-  AnimalShootFromAirBehavior ..> ShootFromSeatBehavior : order to the sniper
-  AnimalShootFromAirBehavior ..> AnimalInView
-  ShootFromSeatBehavior ..> PostureNodes
+  AnimalHuntFromAirBehavior ..> AirAttackNodes
+  AnimalHuntFromAirBehavior ..> ShootAnimalBehavior : order to the sniper
+  AnimalHuntFromAirBehavior ..> AnimalInView
+  ShootAnimalBehavior ..> PostureNodes
   FollowAnimalBehavior ..> AnimalInView
 ```
 *What the prose cannot show: three new behaviours and no new dispatch: every arrow from the HQ goes through an order that exists for the ambulance and police helicopters.*
@@ -1839,10 +1852,10 @@ sequenceDiagram
   else one that gores
     O-->>HQ: report: a large animal, where it is
     HQ->>C: FollowAnimal
-    HQ->>H: launch from the station, then ShootFromAir
+    HQ->>H: launch from the station, then AnimalHuntFromAir
   end
   loop while it lives
-    C->>C: 30 to 60 m from it, nobody gets out
+    C->>C: drives on past 55 m, stops at 40 m, nobody gets out
     C-->>HQ: where it is now
     H->>H: finds it itself, circles it counter-clockwise
     H->>M: shoot it
@@ -1860,8 +1873,8 @@ graph TD
   SC --> IS["IncidentScene.OrderArrest"]
   BRAIN --> AC["AnimalControl on the officer"]
   BRAIN --> FA["FollowAnimal on the police car"]
-  BRAIN --> SA["ShootFromAir on the H-13"]
-  BRAIN --> SS["ShootFromSeat on the sniper"]
+  BRAIN --> SA["AnimalHuntFromAir on the H-13"]
+  BRAIN --> SS["ShootAnimal on the sniper"]
   SS --> WB["weapon phase: AimAndFireExecutor keeps the arc and the line of fire"]
   DG["AirAttack DoorGunOrbit"]
   classDef dead fill:#fff0f0,stroke:#c00
@@ -1875,8 +1888,20 @@ graph TD
 | H2 | ⭐ the HQ learns it is a large animal from its OFFICER's report (`Gores`), not from the caller | DONE WHEN ③; a caller's words do not say how dangerous it is |
 | H3 | ⭐ the police car follows it with the place its crew SEE it at; out of sight: where it was last seen | nobody reads another's position |
 | H4 | ⭐ orbit 60 m round it, 35 m up, about 15 m/s (starters, to be measured) | inside the M24's sure range from a moving seat; clear of roofs. ⚠ Over houses the height is over the highest roof inside the circle |
-| H5 | ⭐ single aimed shots; ⛔ never with a person near the line of fire or within 5 m behind the animal | DONE WHEN ⑤; the weapon brain keeps the line, the 5 m is new |
-| H6 | ⭐ the fear goes by itself: a dead animal is not `Dangerous` | DONE WHEN ⑦ is measured, not built |
+| H5 | ⭐ aimed shots, 2.5 s apart; ⛔ none with a neutral on the line of fire (`LineOfFire.BlockedByNeutral`, in the weapon) | DONE WHEN ⑤. ⛔ SUPERSEDED: a 5 m rule of its own behind the animal: the weapon's own test covers it |
+| H6 | ⭐ nobody fears an animal that is down (`AnimalInView.LevelOf`) | DONE WHEN ⑦. ⛔ SUPERSEDED: *"a dead animal is not `Dangerous`"*: one shot in its charge keeps the flag |
+
+**As built — what the runs taught** *(`2027-01-02`)*
+
+| 📐 `s6-buffalo` | ⇒ |
+|---|---|
+| the sniper circled the standing buffalo for four minutes with `FireAtTarget` and never raised his rifle | `ShootAnimal`: he shoots what he SEES; the order designates the animal, which lifts the hold on a neutral for it alone |
+| the police car stood where the buffalo had died for 65 s: closing sends home only what stands at a stand of the scene | a car that FOLLOWED goes home from where it is |
+| a passer-by phoned the sniper's shots in 64 s after it was over; the HQ had forgotten the incident after 60 s, opened a MAJOR one, and the two policemen cordoned a street | a closed animal incident is kept 300 s (`IncidentPicture.KeptSeconds`) |
+| a man 23 m from the dead buffalo cowered for good: it died in its charge, flag and all | an animal that is down frightens nobody |
+| `lc-showcase-buffalo`: sent home from a park, the police car asked for its way every tick and never left: "on the scene, not slow" (CE-13434), for a move through the traffic that cannot be slower | only its OWN driving is asked again slower (`EmergencyRunState.Own`); every emergency vehicle sent home from off the road |
+
+The pilot and the sniper need nothing from the HQ after the order: home and the landing are the helicopter's own. The police station macro has `marksman` (default 0), so no other scenario gets the helicopter.
 
 ### 17.4 Rails and scenarios
 

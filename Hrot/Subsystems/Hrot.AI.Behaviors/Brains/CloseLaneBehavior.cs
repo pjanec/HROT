@@ -207,7 +207,7 @@ namespace Hrot.AI.Behaviors.Brains
                 }
                 ws.Stage = 1;
             }
-            if (ws.Stage == 1) { if (LocomotionMoveTo.Issue(world, self, p.Post, WalkSpeed, ArriveM)) ws.Stage = 2; return NodeStatus.Running; }
+            if (ws.Stage == 1) { if (LocomotionMoveTo.Issue(world, self, p.Post, WalkSpeed, ArriveM, MoveGait.Upright /* CE-13472 */)) ws.Stage = 2; return NodeStatus.Running; }
             if (ws.Stage == 2)
             {
                 var walk = LocomotionMoveTo.Status(world, self);
@@ -217,6 +217,7 @@ namespace Hrot.AI.Behaviors.Brains
             }
             uint run = world.HasComponent<BehaviorState>(self) ? world.GetComponentRO<BehaviorState>(self).InstanceId : 0u;
             LookRequest.AtPoint(world, self, p.Look, behaviorInstance: run);
+            OnHisFeet.Stand(world, self);
             byte go = !p.Group.IsNull && world.IsAlive(p.Group) && world.IsComponentTypeRegistered<LaneClosure>() && world.HasComponent<LaneClosure>(p.Group)
                 ? world.GetComponentRO<LaneClosure>(p.Group).Go : LaneClosure.Nobody;
             Gestures.Set(world, self, go == p.Side ? GestureKind.Waving : GestureKind.Warning);

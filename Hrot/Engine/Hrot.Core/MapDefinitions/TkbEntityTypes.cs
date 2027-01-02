@@ -551,6 +551,8 @@ namespace Hrot.Map.Common
         public const long Heli_AirAmbulance = 427;
         public const long Heli_Police = 428;
         public const long Heli_News = 429;
+        /// <summary>⭐ CE-13465 (Everyday Calls §17.3c) — the Bell H-13, two seats: the pilot right, a marksman left at the removed door.</summary>
+        public const long Heli_BellH13 = 430;
         public const long Tiltrotor_V22 = 425;
 
         // Composite Units
@@ -754,6 +756,10 @@ namespace Hrot.Map.Common
         // ── from UrbanCombatTkbCatalog ──
         /// <summary>TKB type code for the CivilianCar template.</summary>
         public const long Urban_CivilianCar = 1002;
+        /// <summary>⭐ <c>CE-13446</c> B-5 (📄 DESIGN_City_Pattern_Of_Life.md §8.5) — a HOUSEHOLD CAR: a civilian car with a civilian at the wheel whose default task is <c>CarTrip</c> (its own
+        /// <c>TripLeg</c> says where it goes); made only by the household planner, ⛔ never by SUMO. 1057 measured unused on every branch `2027-01-02` (⛔ not 1003: CivilianChild, retired). The IG draws
+        /// it as the civilian car.</summary>
+        public const long Urban_HouseholdCar = 1057;
         /// <summary>⭐ AQ93 §12 T1 — the TRAFFIC car block 1050–1059 (SUMO drives these; kept clear of the sequential run): a hatchback.</summary>
         public const long Urban_TrafficHatchback = 1050;
         /// <summary>⭐ AQ93 T1 — a delivery van.</summary>

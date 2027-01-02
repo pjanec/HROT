@@ -32,6 +32,10 @@ namespace CarKinem.Controllers
             to = default;
             int box = FirstAcross(boxes, z, path, -1, out var goal);
             if (box < 0) return false;
+            // ⭐ CE-13470 — hulls with no room between them (a crash, a bumper-to-bumper queue) are ONE obstacle
+            Span<int> group = stackalloc int[GroupMax];
+            int together = Group(boxes, box, group);
+            if (together > 1) return RoundGroup(boxes, group[..together], here, path, in ground, out to);
             to = Round(boxes, box, here, goal, in ground);
             if (to == goal && Crosses(boxes[box], here, goal, 0f)) return false;   // ⛔ every way closed: as before. Else he is past its corner: straight on
             // another hull on the way to that corner (a row of parked cars) is rounded first
@@ -46,6 +50,113 @@ namespace CarKinem.Controllers
                 to = by; box = next;
             }
             return true;
+        }
+
+        /// <summary>The most hulls gone round as one.</summary>
+        private const int GroupMax = 6;
+
+        /// <summary>The hull <paramref name="first"/> and every one he cannot pass between it and (each grown by half his width they overlap), and so on from those.</summary>
+        private static int Group(ReadOnlySpan<VesselBox> boxes, int first, Span<int> into)
+        {
+            into[0] = first;
+            int n = 1;
+            for (int k = 0; k < n; k++)
+                for (int b = 0; b < boxes.Length && n < into.Length; b++)
+                {
+                    if (into[..n].Contains(b) || MathF.Abs(boxes[b].Z - boxes[first].Z) > LevelM || !Touch(in boxes[into[k]], in boxes[b])) continue;
+                    into[n++] = b;
+                }
+            return n;
+        }
+
+        private static bool Touch(in VesselBox a, in VesselBox b) => !Apart(in a, in b) && !Apart(in b, in a);
+
+        /// <summary>Is there an axis of <paramref name="a"/> along which the two, grown, do not overlap?</summary>
+        private static bool Apart(in VesselBox a, in VesselBox b)
+        {
+            var d = Local(in a, b.Centre);
+            float c = MathF.Abs(Vector2.Dot(a.Axis, b.Axis)), s = MathF.Abs(a.Axis.X * b.Axis.Y - a.Axis.Y * b.Axis.X), h = HalfManM;
+            return MathF.Abs(d.X) > a.HalfLength + h + (b.HalfLength + h) * c + (b.HalfWidth + h) * s || MathF.Abs(d.Y) > a.HalfWidth + h + (b.HalfLength + h) * s + (b.HalfWidth + h) * c;
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13470</c> — the shortest way round a GROUP of hulls: over the corners of all of them (wide and close by), each leg clear of every one. 📐 lc-showcase-traffic-accident: one at a time, the short way round
+        /// the crashed car led into the one behind it and the short way round that one back again: two bearers with a dying man stood at the spot where they touch for 200 s.
+        /// </summary>
+        private static bool RoundGroup<TGround>(ReadOnlySpan<VesselBox> boxes, ReadOnlySpan<int> group, Vector2 here, ReadOnlySpan<Vector2> path, in TGround ground, out Vector2 to) where TGround : struct, IGround
+        {
+            to = default;
+            // the path's next corner clear of them all, behind the last of them it crosses
+            int leaves = -1;
+            for (int i = path.Length - 1; i >= 1; i--)
+            {
+                if (Clear(boxes, group, path[i]) >= (i == path.Length - 1 ? 0f : HalfManM)) leaves = i;
+                if (!Free(boxes, group, path[i - 1], path[i], 0f)) break;
+            }
+            if (leaves < 0) return false;
+            var goal = path[leaves];
+            float there = MathF.Max(0f, MathF.Min(HalfManM, Clear(boxes, group, goal)) - 0.01f), at = MathF.Min(there, MathF.Max(0f, Clear(boxes, group, here) - 0.01f));
+            if (Free(boxes, group, here, goal, at)) { to = goal; return true; }
+
+            Span<Vector2> node = stackalloc Vector2[GroupMax * 8];
+            int n = 0;
+            foreach (int b in group)
+                for (int k = 0; k < 8; k++)
+                {
+                    float off = k < 4 ? CornerOffM : TightCornerOffM;
+                    var c = World(in boxes[b], new Vector2(((k & 3) is 0 or 3 ? 1f : -1f) * (boxes[b].HalfLength + off), ((k & 3) < 2 ? 1f : -1f) * (boxes[b].HalfWidth + off)));
+                    if (InAnother(boxes, b, c) || !ground.Walkable(c)) continue;
+                    node[n++] = c;
+                }
+            // from the goal back (Dijkstra): the way on from each corner; then the best one he can walk to
+            Span<float> rest = stackalloc float[GroupMax * 8];
+            Span<bool> done = stackalloc bool[GroupMax * 8];
+            for (int i = 0; i < n; i++) { rest[i] = Leg(boxes, group, node[i], goal, there, in ground) ? Vector2.Distance(node[i], goal) : float.MaxValue; done[i] = false; }
+            while (true)
+            {
+                int near = -1;
+                for (int i = 0; i < n; i++) if (!done[i] && rest[i] < float.MaxValue && (near < 0 || rest[i] < rest[near])) near = i;
+                if (near < 0) break;
+                done[near] = true;
+                for (int i = 0; i < n; i++)
+                {
+                    float d = rest[near] + Vector2.Distance(node[i], node[near]);
+                    if (!done[i] && d < rest[i] && Leg(boxes, group, node[i], node[near], HalfManM, in ground)) rest[i] = d;
+                }
+            }
+            int best = -1;
+            float shortest = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (rest[i] == float.MaxValue) continue;
+                float d = Vector2.Distance(here, node[i]);
+                if (d < 0.05f || d + rest[i] >= shortest || !Free(boxes, group, here, node[i], at)) continue;
+                shortest = d + rest[i]; best = i;
+            }
+            if (best < 0) return false;
+            to = node[best];
+            return true;
+        }
+
+        private static bool Leg<TGround>(ReadOnlySpan<VesselBox> boxes, ReadOnlySpan<int> group, Vector2 a, Vector2 b, float room, in TGround ground) where TGround : struct, IGround
+        {
+            if (!Free(boxes, group, a, b, room)) return false;
+            int steps = (int)(Vector2.Distance(a, b) / 1.5f) + 1;
+            for (int k = 1; k < steps; k++) if (!ground.Walkable(Vector2.Lerp(a, b, (float)k / steps))) return false;
+            return true;
+        }
+
+        private static bool Free(ReadOnlySpan<VesselBox> boxes, ReadOnlySpan<int> group, Vector2 a, Vector2 b, float room)
+        {
+            foreach (int i in group) if (Crosses(in boxes[i], a, b, room)) return false;
+            return true;
+        }
+
+        private static float Clear(ReadOnlySpan<VesselBox> boxes, ReadOnlySpan<int> group, Vector2 p)
+        {
+            float least = float.MaxValue;
+            foreach (int i in group) least = MathF.Min(least, Out(Local(in boxes[i], p), Half(in boxes[i])));
+            return least;
         }
 
         /// <summary>The first hull the path enters within <see cref="LookM"/> (−1: none), and the next corner of the path outside it. A path that ENDS inside one is no reason to go round it (a seat, a body under it).</summary>

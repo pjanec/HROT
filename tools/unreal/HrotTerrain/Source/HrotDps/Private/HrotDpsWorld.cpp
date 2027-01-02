@@ -718,6 +718,9 @@ void UHrotDpsWorld::OnStrike(const FHrotDpsSample& S)
 	if (FEnt* A = D.StrikerId ? Ents.Find(D.StrikerId) : nullptr) if (A->bHasPerson) A->PunchAt = Real;
 	if (FEnt* T = D.TargetId ? Ents.Find(D.TargetId) : nullptr) if (T->bHasPerson) T->PunchedAt = Real;
 	Count(FString::Printf(TEXT("strike: weapon %d"), int32(D.Weapon)));
+	// U-102 (user, live lc-showcase-street-fight: "i think i could not see any fight" - no punch was drawn, and nothing said whether a blow came)
+	static int32 Told = 0;
+	if (++Told <= 40) UE_LOG(LogHrotDpsWorld, Display, TEXT("strike: %d hits %d (weapon %d) at sim %.2f"), D.StrikerId, D.TargetId, int32(D.Weapon), D.SimTime);
 }
 
 void UHrotDpsWorld::OnFire(const FHrotDpsSample& S)
@@ -1685,6 +1688,23 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				for (TPair<int32, FEnt>& It : Ents) if (It.Value.TypeId == D.TypeId) { It.Value.LightMaskShown = 0xFFFFFFFFu; ApplyLights(It.Value); }
 				continue;
 			}
+			// U-102 (user, live lc-showcase-shoplifter: the officer on the prisoner's seat, and in the review "sometimes there was prisoner, sometimes the
+			// policeman driver sitting on the rear seat - seems like client has its own memory"): the type's own seat points (CarrierDefDto.Seats,
+			// HROT's frame m: x forward, y LEFT) - a seat index is drawn on the kit seat NEAREST its point, from the type alone (the same after a seek)
+			if (T.IsValid() && T->AsString() == TEXT("CarrierDefDto"))
+			{
+				const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
+				const TSharedPtr<FJsonValue> Ss = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("seats")) : nullptr;
+				TArray<FVector>& Pts = TypeSeats.FindOrAdd(D.TypeId); Pts.Reset();
+				if (Ss.IsValid() && Ss->Type == EJson::Array)
+					for (const TSharedPtr<FJsonValue>& Sv : Ss->AsArray())
+					{
+						const TSharedPtr<FJsonObject> So = Sv->AsObject();
+						auto Num = [&](const TCHAR* K) { const TSharedPtr<FJsonValue> V = So.IsValid() ? Field(So, K) : nullptr; return V.IsValid() && V->Type == EJson::Number ? V->AsNumber() : 0.0; };
+						Pts.Add(FVector(Num(TEXT("x")) * 100.0, -Num(TEXT("y")) * 100.0, Num(TEXT("z")) * 100.0));   // the kit's frame: cm, +y RIGHT
+					}
+				continue;
+			}
 			if (!T.IsValid() || T->AsString() != TEXT("WeaponSuiteDto")) continue;
 			const TSharedPtr<FJsonValue> Data = Field(O, TEXT("data"));
 			const TSharedPtr<FJsonValue> Ms = Data.IsValid() && Data->Type == EJson::Object ? Field(Data->AsObject(), TEXT("mounts")) : nullptr;
@@ -1698,6 +1718,14 @@ void UHrotDpsWorld::OnTkbType(const FHrotDpsSample& S)
 				Mounts.Add(Cat);
 				const TSharedPtr<FJsonValue> Wt = Field(M->AsObject(), TEXT("weaponType"));   // U-97: HROT's name for the weapon ("M4_Carbine", "PKM_LMG")
 				WeaponTypes.Add(Wt.IsValid() && Wt->Type == EJson::String ? Wt->AsString() : FString());
+				// U-102 (user, live lc-showcase-street-robbery: "the robber was showing a machine gun floating above his head while he was holding a pistol"):
+				// a weapon ITEM (the "Pistol (pick-up)" type: a gunner seat for whoever holds it) says its look on its mount - a hand weapon is drawn as one
+				if (const TSharedPtr<FJsonValue> Ap = Field(M->AsObject(), TEXT("appearance")); Ap.IsValid() && Ap->Type == EJson::Object)
+					if (const TSharedPtr<FJsonValue> Lk = Field(Ap->AsObject(), TEXT("look")); Lk.IsValid() && Lk->Type == EJson::String)
+					{
+						static const TCHAR* const Hand[] = { TEXT("Pistol"), TEXT("Rifle"), TEXT("Carbine"), TEXT("Shotgun"), TEXT("Smg"), TEXT("Sniper") };
+						for (const TCHAR* H : Hand) if (Lk->AsString().Equals(H, ESearchCase::IgnoreCase)) HandWeaponTypes.Add(D.TypeId);
+					}
 				if (Cat == TEXT("bomb"))   // U-75: the drop rack's rounds
 					if (const TSharedPtr<FJsonValue> Am = Field(M->AsObject(), TEXT("ammunition")); Am.IsValid() && Am->Type == EJson::Number)
 						BombRack.Add(D.TypeId, BombRack.FindRef(D.TypeId) + int32(Am->AsNumber()));
@@ -1755,6 +1783,64 @@ void UHrotDpsWorld::DrawStreams(double SimNow)
 		for (double Dd = Phase; Dd < Front; Dd += Spacing)
 			R->AddDash(Muzzle + D * Dd, Muzzle + D * FMath::Min(Dd + DashLength, Front), Strength);
 	}
+}
+
+UAnimSequence* UHrotDpsWorld::CrowdClip(const USkeletalMeshComponent* Leader, FName Role, int32 Id, float& OutWalkSpeed)
+{
+	// the build from the leader mesh's own name: [m|f]_tal_[nrw|unw|ovw]_… -> the pack's set MTN / MTU / MTO / FTN / FTU / FTO
+	if (!Leader || !Leader->GetSkinnedAsset()) return nullptr;
+	const FString Mesh = Leader->GetSkinnedAsset()->GetName();
+	{   // U-101 B diagnostic: the outfit's own props (a cup, a bag) - what they are and where they hang, once per actor
+		static TSet<const AActor*> Said;
+		if (const AActor* Ow = Leader->GetOwner(); Ow && !Said.Contains(Ow) && Said.Num() < 12)
+		{
+			Said.Add(Ow);
+			TInlineComponentArray<UPrimitiveComponent*> Cs(Ow);
+			for (const UPrimitiveComponent* C : Cs)
+				if (const UStaticMeshComponent* Sm = Cast<UStaticMeshComponent>(C); Sm && Sm->GetStaticMesh())
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("crowd prop: %s %s on %s socket %s visible %d"), *Ow->GetName(), *Sm->GetStaticMesh()->GetName(),
+						Sm->GetAttachParent() ? *Sm->GetAttachParent()->GetName() : TEXT("-"), *Sm->GetAttachSocketName().ToString(), int32(Sm->IsVisible()));
+		}
+	}
+	if (Mesh.Len() < 10 || Mesh.Mid(1, 5) != TEXT("_tal_")) return nullptr;
+	const TCHAR Sex = FChar::ToUpper(Mesh[0]);
+	const FString Build = Mesh.Mid(6, 3);
+	const TCHAR W = Build == TEXT("nrw") ? TEXT('N') : Build == TEXT("unw") ? TEXT('U') : Build == TEXT("ovw") ? TEXT('O') : 0;
+	if ((Sex != TEXT('M') && Sex != TEXT('F')) || !W) return nullptr;
+	const FString Set = FString::Printf(TEXT("%cT%c"), Sex, W);
+	static const TMap<FName, TArray<const TCHAR*>> Names = {   // both sexes' names (they differ), tried in order; missing ones are skipped
+		{ TEXT("Unarmed.Stand.Idle"), { TEXT("N_Idle"), TEXT("N_Idle_B"), TEXT("N_Idle_C"), TEXT("N_Idle_D"), TEXT("N_Idle_E"), TEXT("N_Idle_Base"), TEXT("N_Idle_VarA"), TEXT("N_Idle_VarB"), TEXT("N_Idle_VarC"), TEXT("N_Idle_VarD") } },
+		{ TEXT("Unarmed.Stand.Walk"), { TEXT("N_Walk_F"), TEXT("N_Walk_F_VarA"), TEXT("N_Walk_F_VarB"), TEXT("N_Walk_F_VarE"), TEXT("N_Walk_F_VarF") } },
+		{ TEXT("Phone"), { TEXT("Phone_Talk_A"), TEXT("CellPhoneIdle_1") } },
+		{ TEXT("Phone.1"), { TEXT("Phone_Talk_A"), TEXT("CellPhoneIdle_1") } } };
+	const TArray<const TCHAR*>* Want = Names.Find(Role);
+	if (!Want) return nullptr;
+	const FString Key = Set + TEXT("|") + Role.ToString();
+	TArray<TObjectPtr<UAnimSequence>>* Got = CrowdClips.Find(Key);
+	if (!Got)
+	{
+		Got = &CrowdClips.Add(Key);
+		for (const TCHAR* N : *Want)
+			for (int32 Dir = 0; Dir < 2; ++Dir)   // the build's set, then the Loco folder itself (MTN's walks)
+			{
+				const FString Sub = Dir == 0 ? Set + TEXT("_Set/") : FString();
+				const FString Path = FString::Printf(TEXT("/Game/CitySampleCrowd/Character/Anims/Loco/%s%s_%s.%s_%s"), *Sub, *Set, N, *Set, N);
+				if (UAnimSequence* A = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) { Got->AddUnique(A); CrowdClipsHeld.AddUnique(A); break; }
+			}
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("crowd clips: %s %s - %d of the pack's own"), *Set, *Role.ToString(), Got->Num());
+	}
+	if (Got->Num() == 0) return nullptr;
+	UAnimSequence* Clip = (*Got)[Id % Got->Num()];   // by his id: a crowd is not in step
+	if (Role == FName(TEXT("Unarmed.Stand.Walk")))
+	{
+		// its natural speed from its own root travel over one loop (m/s); in place ⇒ a walker's 1.3 m/s
+		FTransform R0, R1;
+		Clip->GetBoneTransform(R0, FSkeletonPoseBoneIndex(0), FAnimExtractContext(0.0), false);
+		Clip->GetBoneTransform(R1, FSkeletonPoseBoneIndex(0), FAnimExtractContext(double(Clip->GetPlayLength())), false);
+		const double D = FVector::Dist2D(R0.GetTranslation(), R1.GetTranslation()) / 100.0;
+		OutWalkSpeed = D > 0.3 ? float(D / FMath::Max(0.1f, Clip->GetPlayLength())) : 1.3f;
+	}
+	return Clip;
 }
 
 const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
@@ -2024,6 +2110,35 @@ void UHrotDpsWorld::VoiceWounded(FEnt& E, double SimNow)
 // U-80 (user 2026-12-30: "panic sounds for crowd after incident" - the crowd's bed, and single screams): HROT's civilian in PANIC (CivilianMode Panic, or
 // his panic run) - counted for the soundscape's crowd bed while within 80 m of the view; one in three (by id: the screams are a woman's voice, the body's
 // sex is not known here) screams as the panic starts and now and then while it lasts (every 10-25 s, 1 in 3). Heard to ~120 m
+void UHrotDpsWorld::VoiceTalk(FEnt& E, double Real)
+{
+	// U-101 E (user: "can you prepare some small talk sentences, man/woman voice, played from time to time when close to the talkers? same for
+	// telephoning person"): a person on the phone (HeldItem Phone / Gesture PhoneCall) or in a talking group (CivilianMode Gather - the Talk clips)
+	// says a line now and then (scripts/unreal/hrot_small_talk.ps1: the Windows voices, talk/phone_|chat_ m|f), heard within ~20 m of the view
+	const HrotDpsPeople::FIn& In = E.Person;
+	const bool bPhone = In.Held == HrotDpsPeople::HeldPhone || In.Gesture == HrotDpsPeople::GesturePhoneCall;
+	const bool bChat = In.CivilianMode == HrotDpsPeople::CivGather && In.Gesture == 0;
+	if ((!bPhone && !bChat) || In.Injury != 0) { E.TalkNextAt = 0; return; }
+	if (E.TalkNextAt == 0) { E.TalkNextAt = Real + FMath::FRandRange(0.5, 5.0); return; }   // not all at once
+	if (Real < E.TalkNextAt) return;
+	AActor* A = E.Actor.Get();
+	UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+	const UHrotShotRenderer* R = UHrotShotRenderer::Get(GetWorld());
+	if (!A || !Sc || !R || A->IsHidden() || FVector::DistSquared(A->GetActorLocation(), R->ViewLocation()) > FMath::Square(2500.0)) { E.TalkNextAt = Real + 2.0; return; }
+	// the voice by the body: a crowd mesh names its sex (m_ / f_), a kit its (…Female…); else a man's
+	bool bFemale = E.Kit.IsValid() && E.Kit->GetName().Contains(TEXT("Female"));
+	if (const UHrotPersonState* St = A->FindComponentByClass<UHrotPersonState>())
+		if (const USkeletalMeshComponent* L = St->FindLeader(); L && L->GetSkinnedAsset() && L->GetSkinnedAsset()->GetName().StartsWith(TEXT("f_"))) bFemale = true;
+	USoundBase* Snd = Sc->Pick(FString::Printf(TEXT("talk/%s_%s"), bPhone ? TEXT("phone") : TEXT("chat"), bFemale ? TEXT("f") : TEXT("m")));
+	if (!Snd) { E.TalkNextAt = Real + 30.0; return; }
+	UGameplayStatics::SpawnSoundAttached(Snd, A->GetRootComponent(), NAME_None, FVector(0, 0, 160), EAttachLocation::KeepRelativeOffset, true,
+		0.9f, FMath::FRandRange(0.96f, 1.04f), 0.f, Sc->Falloff(2.f, 18.f));
+	Count(bPhone ? TEXT("voice: phone line") : TEXT("voice: small talk"));
+	static int32 Said = 0;
+	if (++Said <= 12) UE_LOG(LogHrotDpsWorld, Display, TEXT("voice: %s says %s (%s)"), *E.Name, *Snd->GetName(), bPhone ? TEXT("on the phone") : TEXT("small talk"));
+	E.TalkNextAt = Real + Snd->GetDuration() + FMath::FRandRange(bPhone ? 1.5 : 3.0, bPhone ? 5.0 : 9.0);
+}
+
 void UHrotDpsWorld::VoicePanic(FEnt& E, double SimNow)
 {
 	const HrotDpsPeople::FIn& P = E.Person;
@@ -2072,6 +2187,7 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	In.Now = SimNow;
 	VoiceWounded(E, SimNow);
 	VoicePanic(E, SimNow);   // U-80
+	VoiceTalk(E, RealNow());   // U-101 E
 	// ⚠ measured LIVE (U-18g): HROT's WeaponPosture.HeldItem is the CIVILIANS' (CE-3234: a phone, binoculars, a stone; only HeldItems.Set
 	// writes it) — a soldier's stays None while HROT's map draws his rifle from his MOUNTS (BlockFigureWeapons: the active mount's look).
 	// ⇒ None + his type has a weapon on the selected mount (TkbType's WeaponSuiteDto) = the weapon in his hands
@@ -2130,6 +2246,11 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	// KIT's (a USSoldier clip - every vehicle kit names Anims_USSoldier/RTG_Driving), and a body on another skeleton (the Sketchfab / Mixamo bodies,
 	// U-68) played it through foreign bone axes. Each body has its own retargeted copy under the same name - play that one
 	if (E.bRiding && E.SeatPose.IsValid()) { Base = OwnSeatClip(K, E.SeatPose.Get()); if (Base == E.SeatPose.Get()) Base = UHrotRiding::OwnClip(A, Base); Role = TEXT("Seat.Riding"); }
+	// U-101 A (user, live lc-showcase-city-life: the crowd's idle "still tilted, claw like fingers, bent feet … dont they come from unreal sample, so why
+	// cant we play them as they were meant to be?"): a City Sample crowd body plays its OWN build's clips for the plain roles - idle, walk, phone
+	float CrowdWalkSpeed = 0.f;
+	if (!E.bRiding)
+		if (UAnimSequence* Own = CrowdClip(St->FindLeader(), Role, FMath::Abs(E.Person.EntityId), CrowdWalkSpeed)) Base = Own;
 	// a hit on him (U-18e): the flinch plays once over the body, unless he is going down (his Injury wins) or prone
 	const double Real = RealNow();
 	if (St->BaseAnim != Base)   // the live hunt for the lying civilians (2026-11-22): every change of a person's body clip, on change only
@@ -2168,7 +2289,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		// U-79: a standing UNARMED walk (the civilians', the pistol-lowered walk) has its own clip and speed
 		const bool bUnarmedWalk = L.Stance == HrotDpsPeople::Standing && L.Gait == HrotDpsPeople::EGait::Walk && K->UnarmedWalkSpeed > 0.f
 			&& (L.Base == FName(TEXT("Unarmed.Stand.Walk")) || L.Base == FName(TEXT("Pistol.Stand.Walk")) || L.Base == FName(TEXT("Bag.Walk")));   // U-83: the bag walk too
-		const float Native = L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
+		const float Native = CrowdWalkSpeed > 0.f ? CrowdWalkSpeed   // U-101 A: the crowd's own walk, at its own root speed
+		                   : L.Stance == HrotDpsPeople::Prone ? K->CrawlSpeed : L.Stance == HrotDpsPeople::Crouched ? K->CrouchSpeed
 		                   : L.Gait == HrotDpsPeople::EGait::Run ? K->RunSpeed : bUnarmedWalk ? K->UnarmedWalkSpeed : K->WalkSpeed;
 		Rate = HrotDpsPeople::GaitRate(In.Speed, Native);
 	}
@@ -2228,6 +2350,24 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 				const FRotator Face(0.f, Skin->GetOwner()->GetActorRotation().Yaw, 0.f);
 				Bag->SetWorldRotation(Face);
 				Bag->SetWorldLocation(Skin->GetSocketLocation(Hand) - FVector(0, 0, Bags[Pick].HandleCm));
+			}
+		}
+	}
+	// U-101 B (user: "some civilians having 2 bags (or 2 different items) in the same hand"): the crowd outfits carry their own props on the hand
+	// sockets (measured: phoneA on weapon_l, cupB / purseB on weapon_r) - hidden while HROT puts something in his hands (a phone call keeps the
+	// outfit's phone, the rest hidden); shown again when his hands are free
+	{
+		const uint8 Want = In.Held == HrotDpsPeople::HeldNone && !L.bWeapon ? 0 : (In.Held == HrotDpsPeople::HeldPhone ? 1 : 2);
+		if (Want != E.PropsState)
+		{
+			E.PropsState = Want;
+			TInlineComponentArray<UStaticMeshComponent*> Cs(A);
+			for (UStaticMeshComponent* C : Cs)
+			{
+				if (!C || C == E.HeldBag.Get() || C == E.DroppedGun.Get() || !C->GetAttachSocketName().ToString().StartsWith(TEXT("weapon_"))) continue;
+				if (St->Weapon && C->GetStaticMesh() == St->Weapon) continue;
+				const bool bPhone = C->GetStaticMesh() && C->GetStaticMesh()->GetName().StartsWith(TEXT("phone"));
+				C->SetHiddenInGame(Want == 2 || (Want == 1 && !bPhone));
 			}
 		}
 	}
@@ -2920,6 +3060,18 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 						bBomber ? 1.f : 0.8f, bBomber ? 0.5f : FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.6f), FMath::FRandRange(0.f, 5.f),
 						// U-75: heard as far as HROT says (NedTkbCatalog DroneKinds: FPV 400 m, recon 100 m, bomber 500 m - its big props a low hum, x0.5)
 						Sc->Falloff(bBomber ? 8.f : 4.f, bBomber ? 500.f : DroneSpanM <= 0.4f ? 400.f : 100.f));
+		}
+		else if (bWeaponSystem && HandWeaponTypes.Contains(E.TypeId))
+		{
+			// U-102: a hand weapon ITEM - its gun (by its mount's WeaponType, else the kit's 9 mm), lying on its side on the ground; hidden while held
+			const TArray<FString>* WTs = MountWeaponTypes.Find(E.TypeId);
+			const HrotDpsPeople::FGunLook* G = WTs && WTs->Num() > 0 ? HrotDpsPeople::GunLookFor((*WTs)[0]) : nullptr;
+			UStaticMesh* M = G ? GunMeshOf(*G) : nullptr;
+			if (!M) M = HrotLoadRooted<UStaticMesh>(TEXT("/Game/Hrot/Weapons/Pistol9mm/SM_Pistol9mm_Pistol.SM_Pistol9mm_Pistol"));
+			UStaticMeshComponent* C = B->GetStaticMeshComponent();
+			C->SetStaticMesh(M); C->SetRelativeScale3D(FVector::OneVector);
+			C->SetRelativeLocationAndRotation(FVector(0, 0, 2.0), FRotator(0.f, 0.f, 90.f));   // on its side, barrel +X
+			E.bHandItem = true; E.DrawnAs = FString::Printf(TEXT("hand weapon item (%s)"), M ? *M->GetName() : TEXT("-"));
 		}
 		else if (Gun)
 		{
@@ -4517,10 +4669,12 @@ void UHrotDpsWorld::ResolveBoarding(FEnt& E, const UHrotPersonKit* K)
 	// U-99 (user, live lc-showcase-carjacking: "the policeman from its cruiser just floats out, no nice animation"): getting OUT right after the car
 	// stopped, HROT's seat point lay 0.66 - 2.73 m off the car as DRAWN (its smoothing lags) - the clip plays from the drawn seat, so out is
 	// accepted within 3 m; in (the car standing) stays strict. A point farther off (22 m: a stale one) is still no clip
-	const double Tolerance = !bEnter ? 3.0 : Dn ? 1.2 : 0.5;
+	// U-102 (user, live lc-showcase-noticing: the prisoner drawn into the cruiser with no clip - HROT's seat point 0.70 m off its own row): an own row
+	// is accepted to 1.2 m too, moved to HROT's seat point like a borrowed one (< 0.5 m it stays where the lab measured it)
+	const double Tolerance = !bEnter ? 3.0 : 1.2;
 	if (Off > Tolerance) return No(TEXT("HROT's seat point is not at this door's seat, m:"), Off);
 	E.Board = R; E.BoardVehicleId = VehicleId;
-	E.BoardShift = Dn ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
+	E.BoardShift = (Dn || (bEnter && Off > 0.5)) ? VA->GetActorTransform().InverseTransformVectorNoScale(Seat - Hips) : FVector::ZeroVector;
 	Count(FString(TEXT("boarding: ")) + R->Role);
 	UE_LOG(LogHrotDpsWorld, Display, TEXT("boarding: person %d %s %s door %d side %d -> %s (%.2f s over HROT's %.2f s, seat point %.2f m off)"), Id,
 		bEnter ? TEXT("in") : TEXT("out"), *VA->Kit->GetName(), int32(P.LinkOpeningId), int32(P.LinkSide), R->Role, R->Length, P.LinkDuration, Off);
@@ -4620,6 +4774,22 @@ void UHrotDpsWorld::PoseCheck(FEnt& E, AActor* A, UHrotPersonState* St, const UH
 			int32(EntityOfActor(A)), bT ? TEXT("T-POSE") : TEXT("TILTED"), Tilt, FVector::Dist2D(HL, HR), HL.Z - Neck.Z, HR.Z - Neck.Z, Base ? *Base->GetName() : TEXT("none"),
 			*L.Base.ToString(), K ? *K->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetName(), AI ? *AI->GetClass()->GetName() : TEXT("none"),
 			int32(Lead->IsComponentTickEnabled()), int32(Lead->bNoSkeletonUpdate), int32(Lead->bPauseAnims), Lead->GetPredictedLODLevel(), int32(Lead->IsVisible()));
+			// U-102 diagnostic: the clip's ROOT and PELVIS against the drawn ones (the crowd bodies drop the root's travel - do they drop its turn too?)
+			if (PAI && PAI->BaseAnim && Lead->GetNumBones() > 1)
+			{
+				const UAnimSequence* Clip = PAI->BaseAnim;
+				const double Tc = FMath::Fmod(double(GetWorld()->GetTimeSeconds()), double(FMath::Max(0.1f, Clip->GetPlayLength())));
+				FTransform R0, P0;
+				Clip->GetBoneTransform(R0, FSkeletonPoseBoneIndex(0), FAnimExtractContext(Tc), false);
+				const int32 Pi = Clip->GetSkeleton() ? Clip->GetSkeleton()->GetReferenceSkeleton().FindBoneIndex(TEXT("pelvis")) : INDEX_NONE;
+				if (Pi != INDEX_NONE) Clip->GetBoneTransform(P0, FSkeletonPoseBoneIndex(Pi), FAnimExtractContext(Tc), false);
+				const FTransform DR = Lead->GetBoneTransform(0, FTransform::Identity);
+				const int32 DPi = Lead->GetBoneIndex(TEXT("pelvis"));
+				const FTransform DP = DPi != INDEX_NONE ? Lead->GetBoneTransform(DPi, FTransform::Identity) : FTransform::Identity;
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("pose: person %d root clip %s / drawn %s; pelvis (local) clip %s / drawn (component) %s; skel clip %s mesh %s"), int32(EntityOfActor(A)),
+					*R0.Rotator().ToCompactString(), *DR.Rotator().ToCompactString(), *P0.Rotator().ToCompactString(), *DP.Rotator().ToCompactString(),
+					Clip->GetSkeleton() ? *Clip->GetSkeleton()->GetName() : TEXT("-"), *Lead->GetSkinnedAsset()->GetSkeleton()->GetName());
+			}
 	}
 	if (E.Person.CarryRole == HrotDpsPeople::CarryRoleCarried && E.CarryOtherId != 0)
 		if (const FEnt* C = Ents.Find(E.CarryOtherId); C && C->Actor.IsValid())
@@ -6171,7 +6341,16 @@ void UHrotDpsWorld::UpdateRiding(FEnt& E)
 	if (E.SeatVehicleId != 0) if (const FEnt* C = Ents.Find(E.SeatVehicleId)) { Mount = C->Actor.Get(); bAnimal = C->bAnimal; }
 	const TArray<FHrotSeat> Seats = Mount ? UHrotRiding::SeatsOf(Mount) : TArray<FHrotSeat>();
 	int32 Seat = E.SeatIndex == 255 ? 0 : E.SeatIndex;
-	if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: the kit seat nearest HROT's own seat point for him
+	const FEnt* MountEnt = E.SeatVehicleId ? Ents.Find(E.SeatVehicleId) : nullptr;
+	const TArray<FVector>* TypePts = MountEnt ? TypeSeats.Find(MountEnt->TypeId) : nullptr;
+	if (!bAnimal && Mount && Seats.Num() > 0 && TypePts && TypePts->IsValidIndex(E.SeatIndex))   // U-102: by the TYPE's seat point (no memory)
+	{
+		const FVector Want = (*TypePts)[E.SeatIndex];
+		double Best = 1e30;
+		for (int32 I = 0; I < Seats.Num(); ++I)
+			if (const double D = FVector::DistSquared2D(Seats[I].Offset.GetLocation(), Want); D < Best) { Best = D; Seat = I; }
+	}
+	else if (!bAnimal && Mount && E.SeatLocalFor == E.SeatVehicleId && Seats.Num() > 0)   // U-99: no type seats - the kit seat nearest HROT's point at his entry
 	{
 		double Best = 1e30;
 		for (int32 I = 0; I < Seats.Num(); ++I)
@@ -6245,7 +6424,11 @@ void UHrotDpsWorld::UpdateCrews()
 		if (E.ParentId != 0) CrewScratch.Add(E.ParentId);
 	}
 	for (const TPair<int32, FEnt>& It : Ents)
+	{
 		if (AHrotVehicle* V = Cast<AHrotVehicle>(It.Value.Actor.Get())) V->bCrewed = CrewScratch.Contains(It.Key);
+		// U-102: a hand weapon item is in its holder's hand (his own drawn pistol) while its gunner seat is taken
+		if (It.Value.bHandItem) if (AActor* A = It.Value.Actor.Get()) { const bool bHeld = CrewScratch.Contains(It.Key); if (A->IsHidden() != bHeld) A->SetActorHiddenInGame(bHeld); }
+	}
 }
 
 int32 UHrotDpsWorld::RidersNow() const

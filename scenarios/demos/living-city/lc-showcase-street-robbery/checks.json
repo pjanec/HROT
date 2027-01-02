@@ -247,6 +247,45 @@
     "value": 0
    },
    "after": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "REALISM: the prisoner is led upright, never crouched or prone (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "Robber",
+    "path": "StanceIntent.TargetStance",
+    "op": "!=",
+    "value": "Standing"
+   },
+   "after": "(F7) the officer finds him and cuffs him+1"
+  },
+  {
+   "name": "REALISM: he walks at his escort's side: never more than 1.5 m from him for 6 s on the way (CE-13472)",
+   "never": {
+    "on": "far",
+    "who": "Robber",
+    "from": "SecurityPatrol",
+    "m": 1.5,
+    "for": 6
+   },
+   "after": "(F7) the officer finds him and cuffs him+1",
+   "before": "seated"
+  },
+  {
+   "name": "REALISM: he gives himself up on his feet, hands up (CE-13472)",
+   "on": "field",
+   "who": "Robber",
+   "path": "StanceIntent.TargetStance",
+   "op": "==",
+   "value": "Standing",
+   "also": [
+    {
+     "path": "Demeanour.Kind",
+     "op": "==",
+     "value": "HandsUp"
+    }
+   ],
+   "before": "(F7) the officer finds him and cuffs him"
   }
  ]
 }

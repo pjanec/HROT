@@ -103,6 +103,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Heli_AirAmbulance] = D(1, 2, 0, 21, 210, 0, 0),                // ⭐ CE-13296 air ambulance — utility helicopter · HROT 210
             [TkbEntityTypes.Heli_Police] = D(1, 2, 0, 21, 211, 0, 0),                      // ⭐ CE-13296 police helicopter · HROT 211
             [TkbEntityTypes.Heli_News] = D(1, 2, 0, 21, 212, 0, 0),                        // ⭐ CE-13296 news helicopter · HROT 212
+            [TkbEntityTypes.Heli_BellH13] = D(1, 2, 0, 21, 213, 0, 0),                     // ⭐ CE-13465 Bell H-13 with a marksman · HROT 213
             [TkbEntityTypes.Car_GazTigr] = D(1, 1, 222, 6, 200, 0, 0),                      // GAZ Tigr — Russia small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Matv] = D(1, 1, 225, 6, 200, 0, 0),                        // M-ATV — US small wheeled · HROT 200
             [TkbEntityTypes.Mrap_Foxhound] = D(1, 1, 224, 6, 200, 0, 0),                    // Foxhound — UK small wheeled · HROT 200
@@ -194,6 +195,7 @@ namespace Hrot.Core.Tkb
             [TkbEntityTypes.Animal_StrayDog] = D(3, 1, 0, 200, 10, 0, 200),   // StrayDog — SISO Mammal · medium dog + HROT extra 200 = stray
             [TkbEntityTypes.Animal_Buffalo] = D(3, 1, 0, 200, 60, 0, 200),   // Buffalo — SISO Mammal · cow + HROT extra 200 = buffalo
             [TkbEntityTypes.Urban_CivilianCar] = D(1, 1, 0, 81, 10, 0, 0),   // CivilianCar — SISO Car (sub 10 — as the traffic NOTE)
+            [TkbEntityTypes.Urban_HouseholdCar] = D(1, 1, 0, 81, 10, 0, 0),   // ⭐ CE-13446 B-5 — a household car: the civilian car's DIS
             [TkbEntityTypes.Urban_TrafficHatchback] = D(1, 1, 0, 81, 52, 0, 0),   // Hatchback — SISO Car · hatchback
             [TkbEntityTypes.Urban_TrafficVan] = D(1, 1, 0, 83, 74, 0, 0),   // DeliveryVan — SISO Van, delivery
             [TkbEntityTypes.Urban_TrafficBus] = D(1, 1, 0, 82, 1, 0, 0),   // CityBus — SISO Bus · commuter

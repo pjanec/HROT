@@ -79,6 +79,31 @@ namespace Hrot.SimHost.Tests
             Assert.True(Stabilised(w, casualty), "stabilised once the treatment time is up");
         }
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — his work done he STANDS UP: nobody kneels on over a man who is treated. And a man called away in the middle of it stands up too.
+        /// 🔴 Before: the kneel was never taken back; the officer stayed crouched beside the man until the ambulance came.</summary>
+        [Fact]
+        public void CE13472_TreatedOrCalledAway_HeStandsUp()
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
+            var medic = w.Man(0f, Max);
+            w.Repo.AddComponent(medic, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+            Fdp.Toolkit.Tkb.Domain.StanceId Stance() => w.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(medic).TargetStance;
+            var casualty = w.Man(1f, 20f);
+            var ws = default(TreatCasualtyNodes.TreatState);
+            TreatCasualtyNodes.Treat(w.Repo, medic, casualty, 1f, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Stance());
+            w.Advance(2f);
+            Assert.Equal(NodeStatus.Success, TreatCasualtyNodes.Treat(w.Repo, medic, casualty, 1f, ref ws));
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, Stance());
+
+            ws = default;
+            TreatCasualtyNodes.Treat(w.Repo, medic, w.Man(1.2f, 20f), 10f, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Crouched, Stance());
+            TreatCasualtyNodes.Leave(w.Repo, medic, ref ws);
+            Assert.Equal(Fdp.Toolkit.Tkb.Domain.StanceId.Standing, Stance());
+        }
+
         /// <summary>
         /// ⭐⭐ THE ROW THAT KEEPS MD-4 ALIVE: stabilising is NOT healing. The man's health is untouched, so he is still Incapacitated and still
         /// needs a stretcher to the ambulance.
@@ -274,6 +299,111 @@ namespace Hrot.SimHost.Tests
 
             Assert.True(Stabilised(w, casualty), "treated first, always");
             Assert.Equal(stretchers ? (long)casualty.PackedValue : 0L, ws.StretcherPacked);
+        }
+
+        /// <summary>
+        /// ⭐⭐ <c>CE-13462</c> ① (🔒 R-4482: "the crew leaves together") — HIS OWN AMBULANCE IS LOADED (his partner seated a casualty): with no living man in his hands he goes
+        /// back to it (his claim names it, so it waits — <c>MedicComes</c>); treating a living man he finishes him first, his claim naming the ambulance meanwhile and keeping its
+        /// <c>Since</c> (the older claim wins a tie). 📐 lc-showcase-armed-response: each ambulance left a medic behind. 🔴 Red-proofs: the loaded-ambulance step removed ⇒
+        /// nobody goes back, no claim names it · a fresh <c>Since</c> ⇒ the second case's Since moves.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public unsafe void CE13462_HisAmbulanceIsLoaded_HeGetsIn_OrFinishesTheLivingManFirst(bool treatingALivingMan)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Combat.Components.CasualtyClaim>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.LocomotionChannel>();
+            var medic = w.Man(0f, Max);
+            w.Repo.AddComponent(medic, new Fdp.Toolkit.Behavior.Components.LocomotionChannel());
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new SimTransform { Position = new Vector3(8f, 0f, 0f), Rotation = Quaternion.Identity });
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            load.Passengers[2] = w.Man(8f, 20f); load.Count = 1;                   // his partner seated a man in it
+            w.Repo.AddComponent(ambulance, load);
+            var living = w.Man(2f, 20f);
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 30f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            if (treatingALivingMan)
+            {
+                ws.CasualtyPacked = (long)living.PackedValue;
+                w.Repo.AddComponent(medic, new Fdp.Toolkit.Combat.Components.CasualtyClaim { Casualty = ws.CasualtyPacked, Since = 0.0, Until = 60.0 });
+            }
+            w.Advance(3f); w.Repo.SetSimulationTime((float)w.Now);
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+
+            if (treatingALivingMan)
+            {
+                var claim = w.Repo.GetComponentRO<Fdp.Toolkit.Combat.Components.CasualtyClaim>(medic);
+                Assert.Equal(ambulance, claim.Boards);                                              // ⭐ "wait for me"
+                Assert.Equal(0, ws.GoesBack);                                                       // he finishes the man first
+                Assert.Equal((long)living.PackedValue, ws.CasualtyPacked);
+                Assert.Equal(0.0, claim.Since);                                                     // ⛔ his claim keeps its age
+            }
+            else
+            {
+                // nothing in hand: he stops working and goes back (GoBack — its own claim makes the ambulance wait, CE-15056; this bare ambulance has no seat
+                // list, so GoBack ends at once with Done — ⛔ without the step he would go on asking for casualties, neither flag set)
+                Assert.True(ws.GoesBack != 0 || ws.Done != 0, "he goes back to his loaded ambulance");
+                Assert.Equal(0L, ws.CasualtyPacked);
+            }
+        }
+
+        /// <summary>⭐⭐ <c>CE-13462</c> ② (§10a) — A BODY goes to the hospital too: with room in his own ambulance the medic stretchers it, ⛔ never kneeling over it (the treatment
+        /// refuses the dead); with no vehicle he passes it by, as before. 📐 lc-showcase-armed-response: the crew came back and got out again, and nobody lifted a body.
+        /// 🔴 Red-proofs: the body step removed ⇒ the treatment refuses him and nothing is stretchered · <c>FirstStep</c> without the dead ⇒ he is told to walk (step 10).</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13462_ABodyIsStretcheredToHisOwnEmptyAmbulance_NeverKneltOver(bool hasVehicle)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(0f, Max);
+            var body = w.Man(1f, 0f);
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new Fdp.Toolkit.Behavior.Components.PassengerBuffer());
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 1f, HasScene = 1, Vehicle = hasVehicle ? ambulance : Entity.Null };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1;
+            ws.CasualtyPacked = (long)body.PackedValue;
+            MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo);
+            Assert.False(Stabilised(w, body), "never knelt over");
+            Assert.Equal(hasVehicle ? (long)body.PackedValue : 0L, ws.StretcherPacked);
+            if (hasVehicle) Assert.Equal(1, ws.StretcherStep);                      // ⭐ CARRIED — ⛔ never told to walk (📐 step 10, WalkStep, for good)
+        }
+
+        /// <summary>⭐⭐ <c>CE-13462</c> ② — he RIDES with his loaded ambulance (not done): while it carries someone he stays in; back at the scene, standing and empty
+        /// (it came back for the dead), he gets out and carries on. 🔴 Red-proof: the ride-back step removed ⇒ back at the scene he stays seated.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13462_HeRidesWithHisLoadedAmbulance_AndGetsOutWhenItIsBackEmpty(bool stillLoaded)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(10f, Max);
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new SimTransform { Position = new Vector3(10f, 0f, 0f), Rotation = Quaternion.Identity });
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            load.Passengers[0] = medic; load.Count = 1;
+            if (stillLoaded) { load.Passengers[2] = w.Man(10f, 20f); load.Count = 2; }
+            w.Repo.AddComponent(ambulance, load);
+            w.Repo.AddComponent(medic, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = ambulance, Seat = 0, Mode = Fdp.Toolkit.Behavior.Components.CarryMode.Seated });
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 5f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1; ws.RidesBack = 1; ws.Scene = new Vector3(0f, 0f, 0f);
+            Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+            if (stillLoaded) Assert.Equal((1, 1), (ws.RidesBack, ws.IsOut));   // still carrying: he rides on
+            else Assert.Equal((0, 0), (ws.RidesBack, ws.IsOut));                // back and empty: he gets out next
         }
 
         /// <summary>

@@ -72,6 +72,9 @@ namespace Fdp.Toolkit.Navigation.Executors
             if (dropping) intent.Mode = NavigationMode.DropRun;
             intent.OrderedOffDeck   = OrderedOffDeckOf(world, entity);   // ⭐ CE-3814
             intent.FinalDestination = p.Destination;   // raw Cartesian copy — no geo conversion
+            if (MathF.Abs(p.Destination.Z) > 1f)   // ⭐ CE-13446 — a move to a deck or below ground says where it aims (cold: once per move)
+                Fdp.Core.Logging.FdpLog<MoveToExecutor>.Info(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"[Nav] {entity.Index}: a move to ({p.Destination.X:0.0}, {p.Destination.Y:0.0}, {p.Destination.Z:0.0}) off the ground"));
             intent.RouteEntityId    = 0;   // ⭐ Q94 C — a plain point: never a door (or route) left from an earlier move
             intent.TargetSpeed      = p.Speed;
             intent.ArrivalRadius    = p.ArrivalRadius;

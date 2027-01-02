@@ -233,7 +233,7 @@ public sealed class PedestriansPanicIntoCiviliansTests
         h.World.AddComponent(car, new EntityAppearance { ColorRgba = Paint });
         var end = new Vector3(to.X, to.Y, 0f);
         h.World.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, FinalDestination = end, IntentId = 1 });
-        h.World.AddComponent(car, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.Asked, End = end, Taker = 5 });
+        h.World.AddComponent(car, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.Asked, Leg = Fdp.Toolkit.Traffic.TripLegKind.Switch, End = end, Taker = 5 });
 
         h.Run(2.0);
         Assert.False(h.World.IsAlive(car), "ours is ended once SUMO has it");
@@ -248,6 +248,29 @@ public sealed class PedestriansPanicIntoCiviliansTests
         Assert.True(Vector3.Distance((Vector3)((SimTransform)ours.InitialComponents![0]).Position, end) < 40f, "made ours again at its end");
         Assert.DoesNotContain(back, r => r.InitialAttributesJson?.Contains("Driver " + Ours) == true);   // no panicking driver: that is K7's
         Assert.Equal(0, Records(h.World));   // the record dropped
+    }
+
+    /// <summary>⭐ <c>CE-13446</c> B-1 (PL-5) — SUMO's background target is the demand × the hour's weight MINUS the household cars on the road (the switched ones), so the trips and SUMO's demand
+    /// share one profile and none is counted twice. No scenario clock ⇒ noon. 🔴 Red-proof (compiling): the household cars not taken off ⇒ 10, not 9.</summary>
+    [Fact]
+    public void CE13446_TheBackgroundTarget_IsTheDemandAtTheHour_LessTheHouseholdCarsOnTheRoad()
+    {
+        using var h = Harness.Start(0);
+        if (!h.World.IsComponentTypeRegistered<Fdp.Toolkit.Traffic.TripLeg>()) h.World.RegisterComponent<Fdp.Toolkit.Traffic.TripLeg>();
+        var sw = new TrafficSwitchSystem(h.Runtime);
+        foreach (var e in h.World.Query().With<TrafficDemand>().Build())
+        {
+            var d = h.World.GetComponentRO<TrafficDemand>(e);
+            Assert.Equal(20, d.TargetCars);
+            for (int hour = 0; hour < 24; hour++) d.Hourly[hour] = 1f;
+            d.Hourly[12] = 0.5f;
+            h.World.SetComponent(e, d);
+        }
+        sw.Execute(h.World, 0.25f);
+        Assert.Equal(10, sw.BackgroundTarget(h.World));   // 20 × 0.5 at noon
+        var record = h.World.CreateEntity();
+        h.World.AddComponent(record, new Fdp.Toolkit.Traffic.TripLeg { State = Fdp.Toolkit.Traffic.TripLegState.WithSumo, Car = 5 });
+        Assert.Equal(9, sw.BackgroundTarget(h.World));    // one household car on the road: SUMO adds one less
     }
 
     /// <summary>

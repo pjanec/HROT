@@ -79,7 +79,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         {
             var nav = world.GetComponent<NavState>(e);
             if (nav.Mode != KinematicsMode.Traffic) continue;
-            if (trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e)) continue;   // ⭐ CE-13445 Q1 — switched to a PLAIN SUMO car: no shadow to follow, TrafficSwitchSystem ends it
+            if (trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e) && world.GetComponentRO<Fdp.Toolkit.Traffic.TripLeg>(e).Leg == Fdp.Toolkit.Traffic.TripLegKind.Switch) continue;   // ⭐ CE-13445 Q1 — switched to a PLAIN SUMO car: no shadow to follow, TrafficSwitchSystem ends it
             int id = world.GetComponentRO<NetworkIdentity>(e).Value;
             uint intentId = intents && world.HasComponent<Fdp.Toolkit.Navigation.NavigationIntent>(e)
                 ? world.GetComponentRO<Fdp.Toolkit.Navigation.NavigationIntent>(e).IntentId : 0u;
@@ -115,11 +115,12 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             else if (f.Seen == 0)
             {
                 // Waiting for SUMO to spawn the shadow: a deliberate hold, not "stuck" — the hold's start kept on the follow (At).
-                bool holding = had;
+                bool holding = had && !Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e);   // ⭐ CE-13470 — not handed over while a man is in its door (TrafficHandoverSystem): the wait starts when he is in
                 if (!holding) world.AddComponent(e, new TrafficShadowFollow { Seen = 0, At = now, IntentId = intentId });
                 if (!holding || now - f.At < RefusedHoldSeconds)
                 {
-                    if (nav.IsBlocked == 0) { nav.IsBlocked = 1; world.SetComponent(e, nav); }
+                    // ⭐ CE-13461 — it stands while it waits, and says so: 📐 lc-showcase-armed-response, a police car stood 8 s with the 6 m/s it had, and the ambulance swerved 4 m for it
+                    if (nav.IsBlocked == 0) { nav.IsBlocked = 1; world.SetComponent(e, nav); ResetMotion(world, e); }
                     continue;
                 }
                 // ⭐ CE-9020 ③ — SUMO would not take it: the traffic leg ends here, and the executor drives on (MoveToExecutor).
@@ -152,7 +153,9 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
             nav.IsBlocked = 0;
             nav.HasArrived = arrived ? (byte)1 : (byte)0;
             world.SetComponent(e, nav);
-            ResetMotion(world, e);
+            // ⭐⭐ CE-13470 (the user, live: "officer got out … likely before the car stopped") — our kinematics take it back at the speed it HAS, and brake it. ⛔ Set to rest here, it stood dead still from one tick to the next:
+            //   📐 lc-showcase-dog-attack, 102.5 s: 12 m/s, then 0, and an officer's door opened at once. Only one that never followed a shadow, or stood in its queue, has no speed to keep
+            if (f.Seen == 0 || stalled) ResetMotion(world, e);
             world.RemoveComponent<TrafficShadowFollow>(e);
         }
         // A body that left the mode some other way (a new intent), or that this node no longer moves: forget its follow.
@@ -232,7 +235,7 @@ public sealed class TrafficShadowFollowSystem : IEcsModuleSystem
         }
     }
 
-    // Taken back: our kinematics resume at rest, where the shadow left the body.
+    // Taken back, or waiting to be taken: at rest, where the shadow (or its own drive) left the body (CE-13461); a car taken back while it still drives keeps its speed instead (CE-13470, not through here).
     private static void ResetMotion(EntityRepository world, Entity e)
     {
         if (world.IsComponentTypeRegistered<SimVelocity>() && world.HasComponent<SimVelocity>(e))

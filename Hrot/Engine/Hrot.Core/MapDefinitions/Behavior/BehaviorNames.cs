@@ -99,6 +99,10 @@ namespace Hrot.Map.Definitions.Behavior
         public const string ParkHidden = "ParkHidden";
         /// <summary>⭐ CE-13445 Q4 — reserve an open-lot bay first, then drive to the lot.</summary>
         public const string ParkInLot = "ParkInLot";
+        /// <summary>⭐ CE-13446 B-5 — a household car's own brain: it does what its TripLeg says (out and in traffic, into a garage, park hidden).</summary>
+        public const string CarTrip = "CarTrip";
+        /// <summary>⭐ CE-13446 — a control marker's behaviour: when each household drives and where to (City Director §9).</summary>
+        public const string HouseholdPlanner = "HouseholdPlanner";
 
         /// <summary>⭐ <c>CE-2123</c> S3 — the squad marches to a point in File / Wedge / Line, falling back to file on the lead's trail.</summary>
         public const string SquadMarch = "SquadMarch";
@@ -316,6 +320,12 @@ namespace Hrot.Map.Definitions.Behavior
         public const string BreakUpFight = "BreakUpFight";
         /// <summary>⭐ <c>CE-13379</c> (same design, §17) — a policeman looks for the animal that attacks people and shoots it while it does.</summary>
         public const string AnimalControl = "AnimalControl";
+        /// <summary>⭐ <c>CE-13465</c> (same design, §17.3c) — a police car follows a large dangerous animal at a distance; nobody gets out.</summary>
+        public const string FollowAnimal = "FollowAnimal";
+        /// <summary>⭐ <c>CE-13465</c> — a helicopter circles the animal while the marksman in its open door shoots it, then flies home and lands.</summary>
+        public const string AnimalHuntFromAir = "AnimalHuntFromAir";
+        /// <summary>⭐ <c>CE-13465</c> — the marksman in the open door: he shoots the animal he was told of whenever he sees it, one aimed shot at a time.</summary>
+        public const string ShootAnimal = "ShootAnimal";
         /// <summary>⭐ <c>CE-2239</c> part 2 (CV-11, FL-5; docs/DESIGN_Civilians_And_Crowd_Control.md §5j) — a policeman holds his post in
         /// the line, fires at the nearest Hostile within <c>Reach</c> (his ROE's force level picks the weapon) and strikes with the baton
         /// within arm's reach. The security types run it by default.</summary>

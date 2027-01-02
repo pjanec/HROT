@@ -827,6 +827,39 @@ namespace Hrot.SimHost.Tests
 
         // ── CE-2173 slice 3 (B10; docs/designs/air-attack/DESIGN_Air_Operations.md §9) — a carried man is SEATED, not boarded on his carrier ──
 
+        /// <summary>⭐⭐ <c>CE-13472</c> — a man with a casualty in his ARMS walks UPRIGHT to the vehicle, also when he feels threatened: nobody crouches along carrying a man. The loader who carries
+        /// nobody still moves as he would (crouched under a threat). 🔴 Before: crouched, at half the carry's pace — 0.49 m/s on the wire.</summary>
+        [Fact]
+        public void CE13472_ACarrierWalksUpright_EvenThreatened()
+        {
+            _w.SetSingleton(new GlobalTime { TotalTime = 20.0, DeltaTime = 0.1f, TimeScale = 1f }); _w.SetSimulationTime(20f);
+            if (!_w.IsComponentTypeRegistered<RecentSenses>()) _w.RegisterComponent<RecentSenses>();
+            if (!_w.IsComponentTypeRegistered<StanceIntent>()) _w.RegisterComponent<StanceIntent>();
+            Entity Threatened(float x)
+            {
+                var man = Man(new Vector3(x, 0f, 0f), 100f);
+                _w.AddComponent(man, new StanceIntent { TargetStance = StanceId.Crouched });
+                _w.AddComponent(man, new RecentSenses { NearMiss = 19.5, SeenMask = 1u << (int)Fdp.Toolkit.Perception.Events.SensorChange.NearMiss });
+                return man;
+            }
+            var vehicle = Vehicle(new Vector3(40f, 0f, 0f));
+            var carrier = Threatened(9f);
+            var down = Man(new Vector3(10f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, down, carrier, mode: CarryMode.Carried));
+            Assert.True(Embarkation.CarriesInArms(_w, carrier));
+            var p = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref p, carrier, _w));
+            Assert.Equal(StanceId.Standing, _w.GetComponentRO<StanceIntent>(carrier).TargetStance);
+
+            var dragger = Threatened(5f);
+            var dragged = Man(new Vector3(6f, 0f, 0f), 20f);
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_w, dragged, dragger, mode: CarryMode.Dragged));
+            Assert.False(Embarkation.CarriesInArms(_w, dragger));
+            var q = new LoadCasualtyNodeParams { Vehicle = vehicle };
+            Assert.Equal(NodeStatus.Running, CarryNodes.LoadCasualty(ref q, dragger, _w));
+            Assert.Equal(StanceId.Crouched, _w.GetComponentRO<StanceIntent>(dragger).TargetStance);   // he who drags keeps low
+        }
+
         /// <summary>⭐ <c>CE-2173</c> — LoadCasualty walks the carrier to the vehicle with the man carried, puts him down beside it, then boards
         /// HIM (the embark action with <c>Passenger</c> = the man): he ends in the vehicle's own seat, nobody carries him, and the carrier
         /// is free to board. ✅ Red-proofs: boarding the carrier instead (Passenger left null) ⇒ the man is never aboard the vehicle ⇒ red;
@@ -969,6 +1002,28 @@ namespace Hrot.SimHost.Tests
             _w.SetComponent(ambulance, new SimVelocity { Linear = new Vector3(3f, 0f, 0f) });
             Run(3);
             Assert.Equal((0f, 0f), (Open(0), Open(1)));                                        // driven away: shut
+        }
+
+        /// <summary>⭐⭐ <c>CE-13474</c> — a WOUNDED man who walks to the catalogue's AMBULANCE (told to, CE-15056) takes a seat in the BACK, through its rear doors — ⛔ never
+        /// the cab passenger seat; a healthy man still takes the first free seat. 📐 lc-showcase-traffic-accident (live): the hurt driver got in by the cab door, twice.
+        /// 🔴 Red-proof: the wounded clause removed ⇒ the cab seat.</summary>
+        [Fact]
+        public void CE13474_AWoundedManWalkingToTheAmbulance_TakesASeatInTheBack()
+        {
+            var db = new Fdp.Toolkit.Tkb.TkbDatabase();
+            Hrot.Map.Definitions.Tkb.NedTkbCatalog.RegisterAll(db);
+            _w.SetSingletonManaged<Fdp.Interfaces.ITkbDatabase>(db);
+            var type = db.GetByType(Hrot.Map.Common.TkbEntityTypes.Truck_Ambulance)!;
+            var ambulance = _w.CreateEntity();
+            foreach (var t in Hrot.Core.Tkb.TkbTranslatorSet.Base()) t.Inject(_w, ambulance, type);
+            if (!_w.HasComponent<Fdp.Toolkit.Replication.Components.TkbIdentity>(ambulance))
+                _w.AddComponent(ambulance, new Fdp.Toolkit.Replication.Components.TkbIdentity { TkbType = (TkbTypeId)type.TkbType });
+            _w.AddComponent(ambulance, new SimTransform { Position = new Vector3(30f, 0f, 0f), Rotation = Quaternion.Identity });
+            var hurt = Man(new Vector3(20f, 0f, 0f), 45f);                                     // wounded, on his feet
+            var well = Man(new Vector3(20f, 2f, 0f), 100f);
+            Assert.Equal(Fdp.Toolkit.Combat.InjuryState.Wounded, Fdp.Toolkit.Combat.Injury.StateOf(_w, hurt));
+            Assert.InRange(Embarkation.SeatFor(_w, hurt, ambulance), 2, 3);                    // ⭐ in the back (CE-13409's rear seats)
+            Assert.NotInRange(Embarkation.SeatFor(_w, well, ambulance), 2, 3);                 // a healthy man: the first free seat, as before
         }
 
         /// <summary>

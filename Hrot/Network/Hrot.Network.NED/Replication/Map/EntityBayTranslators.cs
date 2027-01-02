@@ -58,7 +58,7 @@ namespace Hrot.Map.Common.Replication.Egress
 
         /// <summary>The wire form (the test seam).</summary>
         internal static EntityBayRequest ToSample(int netId, in BayRequest c)
-            => new() { EntityId = netId, Seq = c.Seq, Lot = c.Lot, Bay = c.Bay, Op = (byte)c.Op };
+            => new() { EntityId = netId, Seq = c.Seq, Lot = c.Lot, Bay = c.Bay, Op = (byte)c.Op, For = c.For, OnBehalfOf = c.OnBehalfOf };
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
         public void ReleaseInstance(int networkEntityId, long instanceId) => _instances.Release(networkEntityId);
@@ -160,7 +160,7 @@ namespace Hrot.Map.Common.Replication.Egress
 
         /// <summary>The wire form (the test seam).</summary>
         internal static EntityTripLeg ToSample(int netId, in TripLeg c)
-            => new() { EntityId = netId, State = (byte)c.State, EndX = c.End.X, EndY = c.End.Y, EndZ = c.End.Z, Taker = c.Taker };
+            => new() { EntityId = netId, State = (byte)c.State, EndX = c.End.X, EndY = c.End.Y, EndZ = c.End.Z, Taker = c.Taker, Leg = (byte)c.Leg, Row = c.Row };
 
         public void Dispose(int networkEntityId) => _instances.Dispose(networkEntityId);
         public void ReleaseInstance(int networkEntityId, long instanceId) => _instances.Release(networkEntityId);
@@ -221,7 +221,7 @@ namespace Hrot.Map.Common.Replication.Ingress
 
         /// <summary>The component a sample carries (the test seam).</summary>
         internal static BayRequest FromSample(in EntityBayRequest d)
-            => new() { Seq = d.Seq, Lot = d.Lot, Bay = d.Bay, Op = (BayOp)d.Op };
+            => new() { Seq = d.Seq, Lot = d.Lot, Bay = d.Bay, Op = (BayOp)d.Op, For = d.For, OnBehalfOf = d.OnBehalfOf };
 
         public void ScanAndPublish(ISimulationView view) { }
 
@@ -353,7 +353,7 @@ namespace Hrot.Map.Common.Replication.Ingress
 
         /// <summary>The component a sample carries (the test seam).</summary>
         internal static TripLeg FromSample(in EntityTripLeg d)
-            => new() { State = (TripLegState)d.State, End = new WorldPoint(d.EndX, d.EndY, d.EndZ), Taker = d.Taker };
+            => new() { State = (TripLegState)d.State, End = new WorldPoint(d.EndX, d.EndY, d.EndZ), Taker = d.Taker, Leg = (TripLegKind)d.Leg, Row = d.Row };
 
         public void ScanAndPublish(ISimulationView view) { }
 

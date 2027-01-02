@@ -327,6 +327,9 @@ namespace CarKinem.Controllers
         /// <summary>⭐ <c>CE-13461</c> — the aim is out to the side by more than this (cos 60°): nearer the nose, a tight curve is being followed and nothing is passed over.</summary>
         private const float AsideCos = 0.5f;
 
+        /// <summary>⭐ <c>CE-13461</c> — a way that leads back within ~20° of straight behind it has no shorter side: as before.</summary>
+        private const float BehindMaxTurn = 2.8f;
+
         /// <summary>
         /// ⭐⭐⭐ <c>CE-13461</c> (Motion Domains §5c, the rule of <c>CE-2206</c> for the MIDDLE of a path) — the progress to follow from: <paramref name="s"/>, unless the point aimed at from it lies to the side INSIDE the hull's turning
         /// circle. No forward turn reaches such a point; pure pursuit at full lock circles it, its progress standing still. 📐 <c>lc-showcase-armed-response</c>: handed over from the traffic askew in a junction, 5 m from its lane, an
@@ -338,7 +341,10 @@ namespace CarKinem.Controllers
             if (!pool.TryGetTrajectory(nav.TrajectoryId, out var traj) || traj.IsLooped != 0) return s;
             var to = AimPoint(pool, in nav, in p, true, s, speed, at) - at;
             float far = to.Length();
-            if (far < 1e-3f || Vector2.Dot(to, fwd) > AsideCos * far || !CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, at + to)) return s;
+            if (far < 1e-3f || Vector2.Dot(to, fwd) > AsideCos * far) return s;
+            bool inside = CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, at + to), behind = !inside && Vector2.Dot(to, fwd) < 0f;
+            if (!inside && !behind) return s;
+            float nearSide = VectorMath.SignedAngle(fwd, to);
             float limit = MathF.Min(traj.TotalLength, s + 4f * TurnRadius(in p));
             for (int i = 0; i < traj.Waypoints.Length; i++)   // a leg through water or over a link is driven as it is planned (📐 CE-3867: a motorcycle's shallow strip 2 m wide)
             {
@@ -353,12 +359,23 @@ namespace CarKinem.Controllers
                 var q = new Vector2(point.X, point.Y);
                 if (CarKinem.Systems.CarKinematicsSystem.InsideTurningCircle(in p, at, fwd, q)) continue;
                 var d = q - at;
+                if (behind)   // ⭐ the way starts BEHIND it: it turns to the side the way goes, not to the one its first metre happens to lie on (📐 1633 at 295 s: facing south, bound west: 257° to the left for 100° to the right)
+                {
+                    if (on < s + 2f * TurnRadius(in p)) continue;
+                    float way = VectorMath.SignedAngle(fwd, along);
+                    if (MathF.Abs(way) > BehindMaxTurn || way * nearSide > 0f) return s;
+                    if (way * VectorMath.SignedAngle(fwd, d) <= 0f) continue;
+                    return world == null || StraightWayClear(world, at, q, z, in p) ? on : s;
+                }
                 float turn = 2f * VectorMath.SignedAngle(fwd, d), c = MathF.Cos(turn), sn = MathF.Sin(turn);   // the one arc from here to there turns it twice the bearing
                 if (MathF.Abs(turn) > MathF.PI * 1.5f || (fwd.X * c - fwd.Y * sn) * along.X + (fwd.X * sn + fwd.Y * c) * along.Y < 0f) continue;
                 return world == null || StraightWayClear(world, at, q, z, in p) ? on : s;
             }
             return s;
         }
+
+        /// <summary>⭐ <c>CE-13461</c> — no wall and no water for this hull on the straight way from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        internal static bool LaneClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p) => StraightWayClear(world, from, to, z, in p);
 
         private static bool StraightWayClear(IWorldQuery world, Vector2 from, Vector2 to, float z, in VehicleParams p)
         {
@@ -384,6 +401,7 @@ namespace CarKinem.Controllers
             float ld = CarKinem.Systems.CarKinematicsSystem.CapLookaheadByChord(pool!, nav.TrajectoryId, s,
                 CarKinem.Systems.CarKinematicsSystem.PathLookahead(in p, speed),
                 MathF.Max(CarKinem.Systems.CarKinematicsSystem.MinPathLookaheadMetres, p.WheelBase * CarKinem.Systems.CarKinematicsSystem.ChordCapFloorWheelBases));
+            if (HasHull(in p)) ld = MathF.Max(ld, CarKinem.Systems.CarKinematicsSystem.LookaheadOffPath(pool!, nav.TrajectoryId, s, in p, speed, at, wide));   // ⭐ CE-13461 — as the follower
             var (ahead, along, _) = pool!.SampleTrajectory(nav.TrajectoryId, s + ld);
             return Shifted(new Vector2(ahead.X, ahead.Y), along, wide);
         }
@@ -395,12 +413,16 @@ namespace CarKinem.Controllers
         /// <summary>The move's end: the path's last point, else its destination.</summary>
         public static Vector2 EndPoint(TrajectoryPoolManager? pool, in NavState nav, bool path)
         {
+            var end = EndPoint3(pool, in nav, path);
+            return new Vector2(end.X, end.Y);
+        }
+
+        /// <summary>⭐ CE-3947 — <see cref="EndPoint"/> with its height (the path's last point, else the move's destination): what "on the end's level" is judged against.</summary>
+        public static Vector3 EndPoint3(TrajectoryPoolManager? pool, in NavState nav, bool path)
+        {
             if (path && pool!.TryGetTrajectory(nav.TrajectoryId, out var traj) && traj.IsLooped == 0 && traj.Waypoints.Length > 0)
-            {
-                var last = traj.Waypoints[traj.Waypoints.Length - 1].Position;
-                return new Vector2(last.X, last.Y);
-            }
-            return new Vector2(nav.FinalDestination.X, nav.FinalDestination.Y);
+                return traj.Waypoints[traj.Waypoints.Length - 1].Position;
+            return nav.FinalDestination;
         }
     }
 }

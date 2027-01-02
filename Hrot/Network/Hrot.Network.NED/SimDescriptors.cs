@@ -742,6 +742,11 @@ namespace Hrot.NED.Descriptors
 
         /// <summary>⭐ CE-2408 (APPENDED, R-169) — <c>TrafficDemand.CarSpawnPerStep</c>.</summary>
         public int CarSpawnPerStep;
+
+        /// <summary>⭐ CE-13446 B-1 (APPENDED) — <c>TrafficDemand.Hourly</c>, a byte per hour in tenths (0–25.5), hours 0–7 · 8–15 · 16–23 low byte first.</summary>
+        public ulong Hourly0;
+        public ulong Hourly1;
+        public ulong Hourly2;
     }
 
     [DdsTopic]
@@ -1410,6 +1415,9 @@ namespace Hrot.NED.Descriptors
         public short Bay;
         /// <summary>The wire's own enum (R-4295): 0 none · 1 reserve · 2 release.</summary>
         public byte Op;
+        /// <summary>⭐ CE-13446 B-3 (APPENDED) — the asker's row the bay is for, and whose row it is (0 = the asker's own).</summary>
+        public short For;
+        public int OnBehalfOf;
     }
 
     // ⭐ CE-13445 Q1 — the switch asked: the car's Brain group → the traffic node. Same QoS, on change.
@@ -1426,6 +1434,9 @@ namespace Hrot.NED.Descriptors
         public float EndZ;
         /// <summary>The network id of the brain entity that takes the car back.</summary>
         public int Taker;
+        /// <summary>⭐ CE-13446 B-5 (APPENDED) — the leg kind (the wire's own enum, R-4295: 0 awaiting · 1 switch · 2 garage in · 3 park hidden) and the taker's row.</summary>
+        public byte Leg;
+        public short Row;
     }
 
     // ⭐ CE-13445 Q4 (R-180) — the bay answer: the muscle group → every node (the asker's brain reads it). Same QoS, on change.

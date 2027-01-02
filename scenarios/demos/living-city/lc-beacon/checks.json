@@ -66,7 +66,7 @@
    "before": 20
   },
   {
-   "name": "Police 2 never drives without its siren",
+   "name": "Police 2 never drives without its siren (rolling out its last two metres after the drive has ended it may: CE-13470)",
    "never": {
     "on": "field",
     "who": "Police 2",
@@ -77,7 +77,7 @@
      {
       "path": "SimVelocity.Linear.0",
       "op": ">",
-      "value": 1.0
+      "value": 2.0
      }
     ]
    },

@@ -5,7 +5,9 @@ current-answer: the NOW section; below it is history
 -->
 # STATUS — tutorial lane queue
 
-## ⭐⭐⭐ NOW — [CE-13466](HANDOFF_Coordinator_To_Tutorial_Player_Drives_The_Stolen_Car.md) the player drives the stolen car, then [CE-13467](HANDOFF_Coordinator_To_Tutorial_Open_A_Recording_By_Path.md) a recording opened by its path *(`2027-01-01` 21:35)*
+## ⭐⭐⭐ NOW — [CE-13472](HANDOFF_Coordinator_To_Tutorial_Officer_At_A_Casualty.md) the officer at a casualty, the carry's pace *(`2027-01-02` 00:25)*
+
+✅ CE-13466, CE-13467: [note](NOTE_Tutorial_To_Coordinator_Stolen_Car_And_Open_By_Path_Done.md), smoke 78 / 78.
 
 ✅ CE-13440, CE-13443: [note](NOTE_Tutorial_To_Coordinator_Debug_Api_Fixed.md), smoke 78 / 78.
 

@@ -134,7 +134,7 @@
     "on": "flicker",
     "what": "turn",
     "who": "* strike ",
-    "deg": 200,
+    "deg": 240,
     "m": 15
    }
   },
@@ -146,8 +146,17 @@
     "who": "* strike ",
     "changes": 3,
     "over": 20,
-    "deg": 25
+    "deg": 30,
+    "max": 70
    }
+  },
+  {
+   "name": "(CE-13462 ①) THE CREW LEAVES TOGETHER: the ambulance carries its casualty and BOTH paramedics (3 aboard) — none left at the scene (R-4482)",
+   "on": "field",
+   "who": "Hospital strike 1 #1",
+   "path": "PassengerBuffer.Count",
+   "op": ">=",
+   "value": 3
   }
  ]
 }

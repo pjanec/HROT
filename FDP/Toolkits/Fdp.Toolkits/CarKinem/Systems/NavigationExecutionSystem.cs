@@ -319,7 +319,10 @@ namespace CarKinem.Systems
                         && vel.Linear.Length() < FrustrationSpeedThreshold)
                     {
                         var to = NavigationDestination.Of(repo, entity, intent);
-                        arrived = Vector2.Distance(new Vector2(tf.Position.X, tf.Position.Y), new Vector2(to.X, to.Y)) <= intent.ArrivalRadius;
+                        arrived = Vector2.Distance(new Vector2(tf.Position.X, tf.Position.Y), new Vector2(to.X, to.Y)) <= intent.ArrivalRadius
+                            // ⭐ CE-3947 — and on the point's LEVEL: 📐 nav-turn-into-ramp — a car held against a wall on the ground OVER an underground deck,
+                            //   1.2 m from its end on the map, was "arrived"; off its level, standing still is the stall guard's (a replan from here)
+                            && Fdp.Toolkit.World.Levels.Same(Fdp.Toolkit.World.WorldQuery.Of(repo), tf.Position, to);
                     }
                 }
                 else

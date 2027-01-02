@@ -7,10 +7,53 @@
     "subsystemType": "Hrot.Scenario",
     "schemaVersion": "1.0",
     "terrainName": "living-town",
-    "description": "What: CE-13445 Q1-Q3 + G2 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage rows 4 and 6, §8.4) - a household car in house-garage-1 on living-town (its bay 189.6-196 x 256.5-265.5, the Garage door in the south wall) drives to house-garage-2 next door (its bay ~214.6-221). The TripBySumo behaviour (a stub planner): out of the garage on our own path to the driveway road point on the y 245 street; there it becomes a PLAIN SUMO car under the SAME network id (ours ended); SUMO drives it; at house-garage-2's driveway road point it is ours again - the same id and type. Judge: the car leaves its garage; it is SUMO's (no entity) for a while; it comes back as ours within 5 m of garage-2's apron road point, never elsewhere. Background traffic: 10 SUMO cars."
+    "description": "What: CE-13446 (docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-house-garage rows 1-9, §8.5) - the HOUSEHOLD PLANNER on living-town (a control marker) plans two households' car trips on the scenario clock (07:39 start). 07:40: a household car (id 1151, its driver at the wheel) is made INSIDE house-garage-1 with the door shut; the door opens, it drives out to the driveway road point, the door closes behind it; on the road it is a plain SUMO car under the same id; it is ours again at its end's entrance and parks on the car park's covered upper deck, where it leaves the world (nobody sees it). 07:41: a second household's car (id 1177) is made on the underground garage's deck (a hidden place), drives up the ramp, is SUMO's on the road, is ours again at house-garage-1's driveway road point, the door opens, it drives in, the door closes and it is put away inside (the evening return, compressed to 07:41). Judge: every birth and removal unseen (a shut garage, below ground, a covered deck); the same id through each switch; the door shut at the end.",
+    "world": {
+      "ScenarioClock": {
+        "Start": "2027-01-02T07:39:00+00:00"
+      }
+    }
   },
   "entities": {
-    "13445200-0000-4000-8000-000000000001": {
+    "1c000003-0000-4000-8000-000000000001": {
+      "TkbIdentity": {
+        "TkbType": 8818
+      },
+      "TerrainFeature": {
+        "Kind": 13,
+        "Template": "underground-garage",
+        "HeadingDeg": 0,
+        "Pad": 1,
+        "Seed": 13033
+      },
+      "SimTransform": {
+        "Position": [
+          265,
+          82,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "EditablePolyline": {
+        "Points": [
+          {
+            "X": 0,
+            "Y": 0
+          }
+        ],
+        "Version": 0
+      },
+      "EntityInfo": {
+        "Name": "Underground garage",
+        "ForceId": "Neutral"
+      }
+    },
+    "13446000-0000-4000-8000-0000000000aa": {
       "TkbIdentity": {
         "TkbType": 8850
       },
@@ -22,25 +65,25 @@
         "CarSpawnPerStep": 5
       }
     },
-    "13445200-0000-4000-8000-000000000002": {
+    "13446000-0000-4000-8000-000000000001": {
       "SimTransform": {
         "Position": [
-          192.8,
-          261.5,
+          150,
+          200,
           0
         ],
         "Rotation": [
           0,
           0,
-          -0.7071068,
-          0.7071068
+          0,
+          1
         ]
       },
       "TkbIdentity": {
-        "TkbType": 1002
+        "TkbType": 8862
       },
       "EntityInfo": {
-        "Name": "Household car",
+        "Name": "Household planner",
         "ForceId": "Neutral"
       },
       "MissionPlan": {
@@ -48,16 +91,40 @@
           "activeTaskId": "00000000-0000-0000-0000-000000000000",
           "tasks": [
             {
-              "taskId": "13445201-0000-4000-8000-000000000001",
+              "taskId": "13446001-0000-4000-8000-000000000001",
               "executingEngine": "",
-              "behaviorName": "TripBySumo",
+              "behaviorName": "HouseholdPlanner",
               "behaviorParams": {
-                "end": [
-                  217.8,
-                  261.5,
-                  0
-                ],
-                "speed": 5
+                "trip0": {
+                  "at": 460,
+                  "from": [
+                    192.8,
+                    261.5,
+                    0
+                  ],
+                  "heading": 180,
+                  "to": [
+                    72,
+                    276.5,
+                    3
+                  ],
+                  "end": "hidden"
+                },
+                "trip1": {
+                  "at": 461,
+                  "from": [
+                    260,
+                    80,
+                    -4
+                  ],
+                  "heading": 0,
+                  "to": [
+                    192.8,
+                    261.5,
+                    0
+                  ],
+                  "end": "garage"
+                }
               },
               "triggers": []
             }

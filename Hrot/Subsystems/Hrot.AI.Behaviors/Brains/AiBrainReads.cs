@@ -43,6 +43,7 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.UnderFireKnowledge>();         // ⭐ CE-2466 R4 — Firm() asks the side's UnderFire table (records written only by the SERIAL UnderFireWriter, never in this phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Ambient.Ambience>();                    // ⭐ CE-11034 — SetAmbience asks whether the layer sounds (written only serially: the creation path, the action's follow-up, the expiry system)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.LaneClosure>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TripLeg>();                  // ⭐ CE-13446 B-6 — the household planner finds its cars by their TripLeg (their own brains write it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.CrimeAct>();            // ⭐ CE-13384 — a witness sees another man's crime act (the actor's own brain writes it)          // ⭐ CE-13364 — an officer reads whose turn it is from his group (its own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Common.TraineeOf>();                           // ⭐ CE-4743 MT-1 — MemberEvaluation {members: trainees} asks who the trainees are (written only by the deploy server at creation)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.EntityGuid>();                 // MemberEvaluation — a member's guid
@@ -54,6 +55,7 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationIntent>();     // ⭐ CE-2601 ② — a stick reads its carrier's drop leg (AirborneDrill.DropLeg); the carrier writes its own ⇒ a tick-start read
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Navigation.NavigationStatus>();      // ⭐ CE-2439 — a commander reads a member's route state (hill attack); nobody writes it in the phase
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.TargetMemory>();  // ⭐ CE-4621 MC-4 — a dash bike's lookout reads its riders' memory (last tick)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Perception.Components.ActiveSensorTracks>();  // ⭐ CE-13465 — a police car and a helicopter see what their riders see (written by perception, outside the phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Behavior.Components.SkillAmplifier>();        // SetSkillAmplifier — the verdict's read of the amplifier
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Aggregate.ResolutionPolicy>();                // SetResolutionPolicy — the verb's read of the live policy
             // ⭐ CE-4622 K-4…K-6 — the checkpoint reads the vehicles on its approach and the people it searches (all written outside the phase: the mover,

@@ -104,13 +104,42 @@ public sealed class TrafficHandoverSystem : IEcsModuleSystem
                     }
                 }
             }
+            // ⭐⭐ CE-13470 — it BRAKES for its destination while the traffic drives it: SUMO ends a car at the road point at full speed, and our mover takes it back at the speed it has. ⛔ Before, it was stood still there
+            //   from 12 m/s in one tick; kept at speed without this, it overshot by its braking distance (📐 ir-traffic-accident: the front car 7 m past its stop). Only once the point lies in its own lane ahead
+            if (ApproachSpeed(front, fwd, dest) is { } approach && !(trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e))) cap = cap is { } c0 ? Math.Min(c0, approach) : approach;
             // ⭐⭐ CE-13448 (CE-13409 DB-4) — a man is getting in or out through its door: it stands for him, as the mover's own drive does. 📐 lc-beacon: SUMO drove a police car off with a man 5.5 s in its door
-            if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e)) cap = 0.0;
+            if (Fdp.Toolkit.Behavior.BoardingDoors.SomeoneInTheDoor(world, e))
+            {
+                // ⭐ CE-13470 — and it is not handed over before he is in: SUMO takes a car into its lane, half a metre or more aside. 📐 lc-showcase-dog-attack: 0.7 m under a policeman half in
+                if (!HasShadow(world, world.GetComponentRO<NetworkIdentity>(e).Value)) continue;
+                cap = 0.0;
+            }
             // ⭐ CE-13445 Q1 — a car whose brain asked for the switch (a TripLeg on it) goes to SUMO as a PLAIN car named by its id: TrafficSwitchSystem then ends ours
-            bool plain = trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e);
+            bool plain = trips && world.HasComponent<Fdp.Toolkit.Traffic.TripLeg>(e) && world.GetComponentRO<Fdp.Toolkit.Traffic.TripLeg>(e).Leg == Fdp.Toolkit.Traffic.TripLegKind.Switch;   // ⭐ CE-13446 B-5 — a SWITCH leg only
             into.Add(new TrafficHandover(world.GetComponentRO<NetworkIdentity>(e).Value, intent.IntentId,
                 nx, ny, Math.Atan2(ay - ny, ax - nx), speed, dx, dy, vType, priority, cap, plain));
         }
         return into.ToArray();
+    }
+
+    /// <summary>Is it in the traffic already (a shadow car of its own in the last frame)?</summary>
+    private static bool HasShadow(EntityRepository world, int id)
+    {
+        if (TrafficFrame.Of(world) is not { } frame) return false;
+        string name = TrafficShadowFollowSystem.ShadowIdOf(id);
+        foreach (var car in frame.Cars) if (car.Id == name) return true;
+        return false;
+    }
+
+    /// <summary>⭐ <c>CE-13470</c> — how it comes up to its road point: braking at this (m/s²), from this far at most (m), down to this (m/s), when the point lies within this of its own line (m).</summary>
+    public const float ApproachDecel = 2.5f, ApproachWithinM = 80f, ApproachEndMps = 1.5f, ApproachLineM = 2.5f;
+
+    /// <summary>The top speed that still stops a car whose front is at <paramref name="front"/>, heading <paramref name="fwd"/>, at <paramref name="dest"/>; null: not on its final straight.</summary>
+    internal static double? ApproachSpeed(Vector2 front, Vector2 fwd, Vector2 dest)
+    {
+        var to = dest - front;
+        float ahead = Vector2.Dot(to, fwd);
+        if (ahead < -ApproachLineM || ahead > ApproachWithinM || Math.Abs(fwd.X * to.Y - fwd.Y * to.X) > ApproachLineM) return null;
+        return Math.Sqrt(ApproachEndMps * ApproachEndMps + 2.0 * ApproachDecel * Math.Max(0f, ahead));
     }
 }

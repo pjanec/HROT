@@ -1,5 +1,5 @@
 {
- "$doc": "lc-street-talk (CE-13405; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md \u00a710.7)",
+ "$doc": "lc-street-talk (CE-13405; docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §10.7)",
  "runFor": 240,
  "golden": {
   "every": 10
@@ -245,6 +245,27 @@
    "who": "Talker A1",
    "is": "Waving",
    "after": "turns come back"
+  },
+  {
+   "name": "CE-13471: a talker who talks has named whom (dtPartner)",
+   "never": {
+    "on": "field",
+    "who": "*Talker",
+    "path": "Demeanour.Kind",
+    "op": "in",
+    "value": [
+     "Talking",
+     "Pointing",
+     "Yelling"
+    ],
+    "also": [
+     {
+      "path": "Partner.Other",
+      "op": "==",
+      "value": "null"
+     }
+    ]
+   }
   }
  ]
 }

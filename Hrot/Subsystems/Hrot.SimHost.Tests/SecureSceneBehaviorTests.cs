@@ -566,6 +566,27 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(0L, ws.AiderPacked);
         }
 
+        private static void Stabilise(Cordon c, Entity man)
+        {
+            if (!c.Repo.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>()) c.Repo.RegisterComponent<Fdp.Toolkit.Combat.EffectState>();
+            if (!c.Repo.HasComponent<Fdp.Toolkit.Combat.EffectState>(man)) c.Repo.AddComponent(man, new Fdp.Toolkit.Combat.EffectState());
+            var e = c.Repo.GetComponent<Fdp.Toolkit.Combat.EffectState>(man); e.Stabilised = 1; c.Repo.SetComponent(man, e);
+        }
+
+        /// <summary>⭐⭐ <c>CE-19058</c> — the CCS planned 5 m from a man who still bleeds: the police treat him; one there whose bleeding was stopped is left to the medics. 🔴 Red-proof: the place alone ⇒ row 1 (📐 ir-incident-medics: he bled out beside it).</summary>
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public unsafe void CE19058_AP1BesideTheCcs_IsTreated_UntilHisBleedingIsStopped(bool stabilised, bool fetched)
+        {
+            var (c, p, ws) = OnPosts();
+            using var _ = c;
+            var down = Hurt(c, p.Ccs + new Vector3(5f, 0f, 0f), 20f);
+            if (stabilised) Stabilise(c, down);
+            Span<Fdp.Toolkit.Spatial.Eqs.EqsResult> answers = stackalloc Fdp.Toolkit.Spatial.Eqs.EqsResult[] { Answer(c, down) };
+            Assert.Equal(fetched, !SecureSceneBehavior.Dispatch(ref p, ref ws, c.Repo, answers, 1, 10.0).IsNull);
+        }
+
         /// <summary>
         /// ⭐ <c>CE-13360</c> — once the man lies at the CCS (put down), the aider goes BACK TO THE POST HE LEFT. 📐 A man out of the car is no longer its rider, so
         /// the free-man search never offers him again: without this he stood at the CCS for the rest of the run. 🔴 Red-proof (compiling): the return dropped ⇒
@@ -584,6 +605,7 @@ namespace Hrot.SimHost.Tests
             c.Intents();
 
             c.MoveTo(down, p.Ccs);   // carried there and put down
+            Stabilise(c, down);      // he was treated first
             var roster = c.Repo.GetComponentRO<UnitRoster>(c.Commander);
             SecureSceneBehavior.FirstAid(ref p, ref ws, c.Commander, c.Repo, in roster);
 

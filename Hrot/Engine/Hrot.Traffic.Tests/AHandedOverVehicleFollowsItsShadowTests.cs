@@ -79,6 +79,37 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.Equal(0f, world.GetComponent<VehicleState>(e).Speed);
     }
 
+    /// <summary>⭐ <c>CE-13461</c> — a vehicle waiting for SUMO to take it stands, and its velocity says so. 🔴 Red-proof: the motion left as it was ⇒ 6 m/s on the spot.</summary>
+    [Fact]
+    public void CE13461_WaitingToBeTaken_ItStands_AndItsVelocitySaysSo()
+    {
+        using var world = World(out var e);
+        if (!world.IsComponentTypeRegistered<SimVelocity>()) world.RegisterComponent<SimVelocity>();
+        if (world.HasComponent<SimVelocity>(e)) world.SetComponent(e, new SimVelocity { Linear = new Vector3(0f, 6f, 0f) }); else world.AddComponent(e, new SimVelocity { Linear = new Vector3(0f, 6f, 0f) });
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.0);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(Vector3.Zero, world.GetComponent<SimVelocity>(e).Linear);
+    }
+
+    /// <summary>⭐⭐ <c>CE-13470</c> — the shadow gone at the destination while the car still drives: it is taken back AT ITS SPEED, to be braked, never stood still from one tick to the next
+    /// (📐 12 m/s, then 0: an officer got out of it at once). 🔴 Red-proof: <c>ResetMotion</c> always ⇒ 0.</summary>
+    [Fact]
+    public void CE13470_TakenBackAtItsSpeed_NotStoodStill()
+    {
+        using var world = World(out var e);
+        var follow = new TrafficShadowFollowSystem();
+        Frame(world, new[] { Shadow(393f, 400f, 0f) }, now: 1.0);
+        follow.Execute(world, 0.05f);
+        Frame(world, new[] { Shadow(393.6f, 400f, 0f) }, now: 1.05);
+        follow.Execute(world, 0.05f);
+        Frame(world, Array.Empty<TrafficCarPose>(), now: 1.1);
+        follow.Execute(world, 0.05f);
+        Assert.Equal(KinematicsMode.None, world.GetComponent<NavState>(e).Mode);
+        Assert.InRange(world.GetComponent<VehicleState>(e).Speed, 11.5f, 12.5f);
+        Assert.InRange(world.GetComponent<SimVelocity>(e).Linear.Length(), 11.5f, 12.5f);
+    }
+
     /// <summary>⭐ <c>CE-9020</c> ③ — a hand-over SUMO will not take (no shadow ever comes) holds only <see cref="TrafficShadowFollowSystem.RefusedHoldSeconds"/>:
     /// then the traffic leg ends where the body stands (arrived — the move's executor drives on itself). 🔴 Red-proof: no time-out ⇒ it holds for ever
     /// (CE-9020, measured on <c>cv-mode-1-to-2</c>) ⇒ red.</summary>
@@ -378,6 +409,19 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         Assert.False(Assert.Single(Hand(Fdp.Toolkit.Navigation.RoadUse.InTraffic)).Priority);
     }
 
+    /// <summary>⭐ <c>CE-13470</c> — a car in the traffic brakes for its destination: free far off, slower the nearer, a crawl at it; a point beside its line (round a corner, on the other carriageway) is not its final straight.</summary>
+    [Fact]
+    public void CE13470_ItBrakesForItsRoadPoint_OnItsFinalStraightOnly()
+    {
+        double? At(float ahead, float aside = 0f) => TrafficHandoverSystem.ApproachSpeed(Vector2.Zero, Vector2.UnitX, new Vector2(ahead, aside));
+        Assert.Null(At(100f));
+        Assert.InRange(At(30f)!.Value, 12.0, 12.6);
+        Assert.InRange(At(5f)!.Value, 4.9, 5.4);
+        Assert.Equal(TrafficHandoverSystem.ApproachEndMps, At(0f)!.Value, 3);
+        Assert.Null(At(30f, 6f));
+        Assert.Null(At(-10f));
+    }
+
     /// <summary>⭐ <c>CE-9008</c> (C-6, generic) — a shadow's top speed is the speed its brain ASKED (the intent's <c>TargetSpeed</c>; none ⇒ SUMO's own), and a
     /// road column's lead is held lower while its tail lags — measured on the traffic node from the members' positions (no trail there on a cluster, C-8):
     /// a tight column keeps the asked speed, a stretched one is capped, a lagging tail at three gaps stops it. 🔴 Red-proofs: <c>Gather</c> ignoring
@@ -456,6 +500,8 @@ public sealed class AHandedOverVehicleFollowsItsShadowTests
         world.AddComponent(car, new Fdp.Toolkit.Navigation.NavigationIntent { Mode = Fdp.Toolkit.Navigation.NavigationMode.Traffic, IntentId = 1, TargetSpeed = 10f });
         var other = world.CreateEntity(); var man = world.CreateEntity();
         world.AddComponent(man, new Fdp.Toolkit.Navigation.LinkTraversal { Kind = kind, Vehicle = thisCar ? car : other });
+        if (thisCar) Assert.Empty(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null)));   // ⭐ CE-13470 — not in the traffic yet: it is not handed over before the man is in (SUMO would take it aside under him)
+        Frame(world, new[] { Shadow(100f, 10f, 0f) with { Id = TrafficShadowFollowSystem.ShadowIdOf(7100), NetworkId = 7100 } }, now: 1.0);
         Assert.Equal(cap, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);
         world.RemoveComponent<Fdp.Toolkit.Navigation.LinkTraversal>(man);
         Assert.Equal(10.0, Assert.Single(TrafficHandoverSystem.Gather(world, SumoNetPlacement.For(Sim.Ingest.NetworkParser.ParseXml("<net/>"), new Fdp.Toolkit.Terrain.TerrainSumoNet("x.net.xml", 0, 0), null))).MaxSpeed!.Value, 3);
