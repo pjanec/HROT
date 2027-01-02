@@ -53,6 +53,24 @@
    "m": 24,
    "quantifier": "atLeast:100",
    "before": 60
+  },
+  {
+   "name": "(R5) REALISM: the panic runs AWAY - at least 80% of the crowd 50 m further from the blast 30 s after it (CE-13468 DONE WHEN 5)",
+   "on": "grows",
+   "who": "*Concertgoer",
+   "from": [
+    300,
+    482
+   ],
+   "since": "the blast",
+   "by": 50,
+   "quantifier": "atLeast:80%",
+   "before": 35
   }
- ]
+ ],
+ "anchors": {
+  "the blast": {
+   "on": "blast"
+  }
+ }
 }
