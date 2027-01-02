@@ -1025,6 +1025,12 @@ namespace CarKinem.Systems
                 {
                     yawRate = PathStep(ref pos2D, ref fwd2D, ref state, out planarOut);
                     bent = false;
+                    // ⭐⭐ CE-13469 (the user, live: "… then left the house through its side wall") — a man with no way of his own has no path to step along: that step is the nudge's speed running out, and it ran
+                    //   out THROUGH the wall, traced by nobody (bent is false now). 📐 lc-showcase-dog-attack: a passer-by sheltering in a shop, nudged by another, braked 1.1 → 0.3 m/s across its side wall. He stops at it
+                    if (desiredVelocity.LengthSquared() < 1e-4f && CrossesClosedBarrier(stepFrom, tf.Position.Z, pos2D, _terrain.SurfaceZ(pos2D.X, pos2D.Y, tf.Position.Z)))
+                    {
+                        pos2D = stepFrom; state.Speed = 0f; planarOut = default;
+                    }
                 }
                 // ⭐⭐ CE-13376 (R-5088 / STEER_Coordinator_To_Terrain_Contact_Rule_Go; S6 design §5.3) — a CIVILIAN never walks INTO a body: his new position is pushed
                 //   back by half its overlap with every person within ContactDistanceM of where they stood at the tick's start (they do the same from their side), so a

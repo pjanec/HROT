@@ -1161,6 +1161,37 @@ public sealed class ScenarioChecksTests
         Assert.False(v.Ok); Assert.Equal("Man", v.By);
     }
 
+    /// <summary>⭐ <c>CE-13469</c> — with no vehicle named it judges the terrain's own buildings: the pane, the wall and the shut door count; along the wall, across the room and on a seat do not.</summary>
+    [Fact]
+    public void CE13469_ThroughWall_OfTheTerrainsBuildings_ThePaneTheWallTheShutDoor()
+    {
+        const string json = """{ "runFor": 10, "expect": [{"name": "w", "never": {"on": "throughwall", "who": "Man"}}] }""";
+        bool Walk(Vector2 from, Vector2 to, bool seated = false)
+        {
+            using var d = new Deck();
+            d.W.SetSingletonManaged(Fdp.Toolkit.Terrain.TerrainWorldParser.Parse("""
+                {"type":"FeatureCollection","hrot":{"schemaVersion":1,"bounds":[-50,-50,50,50],"groundZ":0},"features":[{"type":"Feature","properties":{"kind":"building","label":"Shop","building":
+                  {"storeys":[{"height":3.5,"walls":[
+                    {"from":[0,0],"to":[12,0],"thickness":0.3,"material":"brick","openings":[{"kind":"window","at":1,"width":3,"sillZ":0.4,"headZ":2.6},{"kind":"door","at":6,"width":1.2,"doorId":"front","initial":"closed"},{"kind":"gap","at":9,"width":1.5}]},
+                    {"from":[12,0],"to":[12,8],"thickness":0.3,"material":"brick"},{"from":[12,8],"to":[0,8],"thickness":0.3,"material":"brick"},{"from":[0,8],"to":[0,0],"thickness":0.3,"material":"brick"}]}]}},
+                  "geometry":{"type":"Point","coordinates":[20,20]}}]}
+                """, "shop"));
+            var man = d.Unit(2, "Man", new Vector3(from, 0f));
+            if (seated) d.W.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = d.Vehicle });
+            var book = Book(json, d.F);
+            book.Observe(0);
+            d.Move(man, new Vector3(to, 0f));
+            book.Observe(0.25);
+            return !Of(book, "w").Ok;
+        }
+        Assert.True(Walk(new(22f, 19f), new(22f, 21f)));       // through the pane
+        Assert.True(Walk(new(25f, 19f), new(25f, 21f)));       // through the wall
+        Assert.True(Walk(new(26.6f, 19f), new(26.6f, 21f)));   // through the shut door
+        Assert.False(Walk(new(29.7f, 19f), new(29.7f, 21f)));  // by the gap
+        Assert.False(Walk(new(22f, 21f), new(30f, 25f)));      // across the shop
+        Assert.False(Walk(new(25f, 19f), new(25f, 21f), seated: true));
+    }
+
     [Fact]
     public void CE13146_WindowOf_ReadsTheVehiclesOwnPanes_IntactWithNoWindowTable()
     {

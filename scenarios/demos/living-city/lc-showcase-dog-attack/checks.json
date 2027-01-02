@@ -143,6 +143,27 @@
     "on": "pops",
     "who": "SecurityPatrol"
    }
+  },
+  {
+   "name": "(R) no passer-by goes through a wall, a shut door or a window with glass in it (CE-13469)",
+   "never": {
+    "on": "throughwall",
+    "who": "*Passer-by"
+   }
+  },
+  {
+   "name": "(R) the dog never goes through a wall, a shut door or a window with glass in it (CE-13469)",
+   "never": {
+    "on": "throughwall",
+    "who": "Stray dog"
+   }
+  },
+  {
+   "name": "(R) no policeman goes through a wall, a shut door or a window with glass in it (CE-13469)",
+   "never": {
+    "on": "throughwall",
+    "who": "*strike*"
+   }
   }
  ]
 }
