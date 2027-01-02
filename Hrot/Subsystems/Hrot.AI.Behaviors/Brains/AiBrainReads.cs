@@ -43,7 +43,8 @@ namespace Hrot.AI.Behaviors.Brains
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Terrain.UnderFireKnowledge>();         // ⭐ CE-2466 R4 — Firm() asks the side's UnderFire table (records written only by the SERIAL UnderFireWriter, never in this phase)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Ambient.Ambience>();                    // ⭐ CE-11034 — SetAmbience asks whether the layer sounds (written only serially: the creation path, the action's follow-up, the expiry system)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.LaneClosure>();
-            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TripLeg>();                  // ⭐ CE-13446 B-6 — the household planner finds its cars by their TripLeg (their own brains write it)
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TripLeg>();
+            ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Traffic.TrafficDemand>();            // ⭐ CE-13446 B-1 — the household planner's rate follows the scenario's one hourly profile                  // ⭐ CE-13446 B-6 — the household planner finds its cars by their TripLeg (their own brains write it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Map.Common.Components.CrimeAct>();            // ⭐ CE-13384 — a witness sees another man's crime act (the actor's own brain writes it)          // ⭐ CE-13364 — an officer reads whose turn it is from his group (its own brain writes it)
             ParallelReadCheck.DeclareUnmanaged<Hrot.Common.TraineeOf>();                           // ⭐ CE-4743 MT-1 — MemberEvaluation {members: trainees} asks who the trainees are (written only by the deploy server at creation)
             ParallelReadCheck.DeclareUnmanaged<Fdp.Toolkit.Scenario.EntityGuid>();                 // MemberEvaluation — a member's guid
