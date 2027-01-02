@@ -193,6 +193,8 @@ namespace Hrot.Map.Common
         public const long Animal_Rabbit = 715, Animal_HuntingDog = 716;
         /// <summary>⭐ CE-13379 (Everyday Calls §17) — a STRAY that goes for people and a BUFFALO: types of the species Dog and Cattle; 717/718 measured free on every lane 2026-12-31.</summary>
         public const long Animal_StrayDog = 717, Animal_Buffalo = 718;
+        /// <summary>⭐ CE-13481 (DESIGN_Sea_Animals.md SA-1) — the bottlenose DOLPHIN and the SHARK; 719/720 measured free on every lane 2027-01-02. ⛔ Permanent wire values.</summary>
+        public const long Animal_Dolphin = 719, Animal_Shark = 720;
 
         // ⭐⭐ Weapon systems WS-4 (600–699) — separable weapons, entities of their own (Gen.WeaponSystem, DIS 1.1.*.50).
         public const long WeaponSystem_M2Hmg = 600;

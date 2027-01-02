@@ -25,7 +25,7 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 1002
+        "TkbType": 1057
       },
       "EntityInfo": {
         "Name": "Shopper 1",
@@ -46,7 +46,18 @@
                   141.0,
                   0
                 ],
-                "speed": 3
+                "speed": 3,
+                "walkTo": [
+                  220,
+                  154.5,
+                  0
+                ],
+                "stay": 20,
+                "leave": [
+                  190.0,
+                  120.0,
+                  0
+                ]
               },
               "triggers": []
             }
@@ -58,7 +69,7 @@
       "SimTransform": {
         "Position": [
           196.0,
-          120.0,
+          105.0,
           0
         ],
         "Rotation": [
@@ -69,7 +80,7 @@
         ]
       },
       "TkbIdentity": {
-        "TkbType": 1002
+        "TkbType": 1057
       },
       "EntityInfo": {
         "Name": "Shopper 2",
@@ -90,7 +101,18 @@
                   141.0,
                   0
                 ],
-                "speed": 3
+                "speed": 3,
+                "walkTo": [
+                  220,
+                  154.5,
+                  0
+                ],
+                "stay": 30,
+                "leave": [
+                  196.0,
+                  105.0,
+                  0
+                ]
               },
               "triggers": []
             }

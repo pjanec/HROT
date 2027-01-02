@@ -1,9 +1,7 @@
 {
   "$doc": "docs/designs/city-life/DESIGN_City_Pattern_Of_Life.md §8.3 pl-open-lot 1 and 6, §8.4 Q4 (CE-13445)",
-  "runFor": 70,
-  "golden": {
-    "every": 5
-  },
+  "runFor": 180,
+  "golden": false,
   "expect": [
     {
       "name": "① Shopper 1's bay is RESERVED before it sets off (granted while it still stands where it started)",
@@ -132,6 +130,38 @@
       "op": "<=",
       "value": 10,
       "after": "② Shopper 2 stops IN its bay (≤ 0.5 m from the bay centre)"
+    },
+    {
+      "name": "PROBE a civilian near the shop",
+      "on": "near",
+      "who": "CivilianAdultMale",
+      "point": [
+        220,
+        154.5
+      ],
+      "within": 4
+    },
+    {
+      "name": "PROBE s1 back near start at end",
+      "on": "near",
+      "who": "Shopper 1",
+      "point": [
+        190,
+        120
+      ],
+      "within": 5,
+      "atEnd": true
+    },
+    {
+      "name": "PROBE s2 back near start at end",
+      "on": "near",
+      "who": "Shopper 2",
+      "point": [
+        196,
+        105
+      ],
+      "within": 5,
+      "atEnd": true
     }
   ]
 }

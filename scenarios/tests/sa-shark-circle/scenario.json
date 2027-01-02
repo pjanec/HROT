@@ -1,0 +1,104 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-deep",
+    "description": "What: a boat lies still off a beach; a shark is about. Judge: it comes up to her and swims round her, its fin cutting the water, the circle slowly tightening from 18 to 11 m. Fail: it swims through her, dives, or changes direction all the time. Look from her deck. Check: scripts/scenario-regression.sh sa-shark-circle"
+  },
+  "entities": {
+    "13481004-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          280,
+          0
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 124
+      },
+      "EntityInfo": {
+        "Name": "Swift",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 700,
+        "Max": 700
+      },
+      "SeatPresetsFilled": {
+        "Filled": 1
+      },
+      "PassengerBuffer": {
+        "Count": 1,
+        "Passengers": [
+          "13481004-0000-4000-8000-000000000002"
+        ],
+        "Seats": [
+          0
+        ]
+      }
+    },
+    "13481004-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          200.0,
+          284.6,
+          1.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 200
+      },
+      "EntityInfo": {
+        "Name": "Coxswain",
+        "ForceId": "Friend"
+      },
+      "Health": {
+        "Current": 100,
+        "Max": 100
+      },
+      "IsEmbarkedTag": {
+        "Vehicle": "13481004-0000-4000-8000-000000000001",
+        "Seat": 0
+      }
+    },
+    "13481004-0000-4000-8000-000000000010": {
+      "SimTransform": {
+        "Position": [
+          150,
+          250,
+          -0.5
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.1736482,
+          0.9848078
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 720
+      },
+      "EntityInfo": {
+        "Name": "Shark",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}

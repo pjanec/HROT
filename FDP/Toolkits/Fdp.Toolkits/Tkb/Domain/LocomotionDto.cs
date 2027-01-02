@@ -34,6 +34,8 @@ namespace Fdp.Toolkit.Tkb.Domain
         Bird = 11,
         /// <summary>⭐ <c>CE-19010</c> (docs/designs/undersea/DESIGN_Undersea_Warfare.md US-1, §10 F-1) — a submarine: a boat (<see cref="Surface"/>'s motion model) that can also dive (<c>Gen.Dive</c>).</summary>
         Subsurface = 12,
+        /// <summary>⭐ <c>CE-13481</c> (docs/designs/animals/DESIGN_Sea_Animals.md SA-2) — an ANIMAL in the water (a dolphin, a shark): swims at a depth, pitches, rolls into its turns, leaps. Never a vessel, never a person.</summary>
+        SeaAnimal = 13,
     }
 
     /// <summary>⭐ CE-2168 (MD-A) — the TKB descriptor <c>Gen.Locomotion</c>: the type's <see cref="LocomotionClass"/>.</summary>

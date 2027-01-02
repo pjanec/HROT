@@ -298,6 +298,7 @@ namespace Hrot.Core.Tkb
             // ⭐ CE-4623 AB-1 (DESIGN_Animals §4a, AR-19) — the ANIMALS: parents split by domain (a range below "LandPerson" in rank would lose to
             //   it — these are more specific, so they win, R-279), then the species. ⛔ Never "Person": nothing that means a man may match an animal.
             yield return C("LandAnimal", "Land Animal (HROT)", "3.1.*.200-209");
+            yield return C("SeaAnimal", "Sea Animal (HROT)", "3.4.*.200-209");   // ⭐ CE-13481
             yield return C("AirAnimal", "Air Animal", "3.2.*.200-209");   // ⚠ a range (L-A1): "Bird" holds the exact 3.2.*.200 and two classes may not share a mask
             yield return C("Mammal", "Mammal", "3.1.*.200");   // ⭐ R-1067 — SISO land mammal: names the level; the species below it
             yield return C("Cattle", "Cattle", "3.1.*.200.60-70");   // ⭐ R-1067 — SISO mammal 200, the species in the subcategory (enum 100): cow 60, ox 61, ox with cart 70

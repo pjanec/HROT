@@ -12,6 +12,8 @@ namespace Fdp.Toolkit.Animals
         Duck = 12, DuckFlock = 13,
         /// <summary>⭐ CE-4649 part D (AN-21a, AN-21f) — the rabbit (TKB 715) and the hunting dog (716): species values 14, 15.</summary>
         Rabbit = 14, HuntingDog = 15,
+        /// <summary>⭐ <c>CE-13481</c> (DESIGN_Sea_Animals.md SA-1) — the bottlenose dolphin (TKB 719) and the shark (720).</summary>
+        Dolphin = 16, Shark = 17,
     }
 
     /// <summary>⭐ <c>CE-4623</c> §6.1 — what an animal is doing, as the presentation needs it (pose, gait, the alarm look).</summary>
@@ -31,6 +33,20 @@ namespace Fdp.Toolkit.Animals
         Guard = 5,
         /// <summary>⭐ CE-4649 part D (AN-21b) — frozen and crouched (the rabbit): still, low; its stance (<c>StanceIntent</c>) is Crouched.</summary>
         Crouch = 6,
+        /// <summary>⭐ <c>CE-13481</c> (DESIGN_Sea_Animals.md SA-3) — a dolphin travelling in leaps (the leap itself is <c>PodLeap</c>, from its id and the sim time).</summary>
+        Porpoise = 7,
+        /// <summary>A dolphin riding a boat's bow.</summary>
+        BowRide = 8,
+        /// <summary>A dolphin circling somebody, or a boat that lies still, out of curiosity.</summary>
+        Curious = 9,
+        /// <summary>⭐ SA-4 — a shark circling a boat.</summary>
+        Circling = 10,
+        /// <summary>A shark coming up on a swimmer from behind and below.</summary>
+        Stalking = 11,
+        /// <summary>Its final run and the bite.</summary>
+        Lunge = 12,
+        /// <summary>Away after the bite.</summary>
+        Retreat = 13,
     }
 
     /// <summary>⭐ <c>CE-4623</c> — flags on <see cref="AnimalState"/>.</summary>

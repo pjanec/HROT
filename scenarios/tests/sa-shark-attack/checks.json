@@ -1,0 +1,83 @@
+{
+ "$doc": "docs/designs/animals/DESIGN_Sea_Animals.md section 5 (CE-13481). (R) realism rows strict, (F) feature rows.",
+ "runFor": 150,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(F1) it stalks: under the water as it nears",
+   "on": "field",
+   "who": "Shark",
+   "path": "AnimalState.Mode",
+   "op": "==",
+   "value": "Stalking",
+   "also": [
+    {
+     "path": "SimTransform.Position.2",
+     "op": "<",
+     "value": -1.5
+    }
+   ]
+  },
+  {
+   "name": "(F2) the last run is fast: twice its cruise or more",
+   "on": "field",
+   "who": "Shark",
+   "path": "AnimalState.Mode",
+   "op": "==",
+   "value": "Lunge",
+   "also": [
+    {
+     "path": "SimVelocity.Linear",
+     "op": ">=",
+     "value": 5.0
+    }
+   ]
+  },
+  {
+   "name": "(F3) the bite hurts him",
+   "on": "field",
+   "who": "*Swimmer",
+   "path": "Health.Current",
+   "op": "<",
+   "value": 80
+  },
+  {
+   "name": "(F4) then it goes: 30 m off everybody",
+   "on": "far",
+   "who": "Shark",
+   "from": "*Swimmer",
+   "m": 30,
+   "after": "(F3) the bite hurts him"
+  },
+  {
+   "name": "(F5) the swimmers who saw it make for the shore",
+   "after": "(F3) the bite hurts him",
+   "on": "field",
+   "who": "*Swimmer",
+   "path": "SimTransform.Position.1",
+   "op": ">",
+   "value": 462,
+   "quantifier": "atLeast:2"
+  },
+  {
+   "name": "(R1) nobody on the beach is hurt",
+   "never": {
+    "on": "field",
+    "who": "*Bather",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  },
+  {
+   "name": "(R2) the shark never leaves the water",
+   "never": {
+    "on": "field",
+    "who": "Shark",
+    "path": "SimTransform.Position.1",
+    "op": ">",
+    "value": 575
+   }
+  }
+ ]
+}

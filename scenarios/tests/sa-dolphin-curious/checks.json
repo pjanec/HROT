@@ -1,0 +1,60 @@
+{
+ "$doc": "docs/designs/animals/DESIGN_Sea_Animals.md section 5 (CE-13481). (R) realism rows strict, (F) feature rows.",
+ "runFor": 120,
+ "golden": false,
+ "expect": [
+  {
+   "name": "(R0) the swimmer swims",
+   "on": "field",
+   "who": "Swimmer",
+   "path": "StanceStatus.Swimming",
+   "op": "==",
+   "value": 1
+  },
+  {
+   "name": "(F1) a dolphin comes to look: within 10 m of him for 15 s",
+   "on": "close",
+   "who": "*Dolphin",
+   "from": "Swimmer",
+   "m": 10,
+   "for": 15
+  },
+  {
+   "name": "(F2) it is curious, as every node sees it",
+   "on": "field",
+   "who": "*Dolphin",
+   "path": "AnimalState.Mode",
+   "op": "==",
+   "value": "Curious"
+  },
+  {
+   "name": "(R1) it comes up for air: never a minute below",
+   "never": {
+    "on": "field",
+    "who": "*Dolphin",
+    "path": "SimTransform.Position.2",
+    "op": "<",
+    "value": -0.3,
+    "for": 60
+   }
+  },
+  {
+   "name": "(F3) then it goes its way again: 25 m off",
+   "on": "far",
+   "who": "*Dolphin",
+   "from": "Swimmer",
+   "m": 25,
+   "after": "(F1) a dolphin comes to look: within 10 m of him for 15 s"
+  },
+  {
+   "name": "(R2) he is not hurt",
+   "never": {
+    "on": "field",
+    "who": "Swimmer",
+    "path": "Health.Current",
+    "op": "<",
+    "value": 100
+   }
+  }
+ ]
+}

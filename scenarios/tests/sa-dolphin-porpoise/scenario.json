@@ -1,0 +1,124 @@
+{
+  "$meta": {
+    "docType": "Hrot.Scenario",
+    "schemaVersion": 1
+  },
+  "header": {
+    "subsystemType": "Hrot.Scenario",
+    "schemaVersion": "1.0",
+    "terrainName": "beach-deep",
+    "description": "What: a pod of five dolphins travels off a beach. Judge: each leaps its way along - out of the water nose up in a clean arc, 1 to 2 m high, 3 to 5 m long, and in again nose down - each at its own moment; between leaps they swim just under the surface; the pod keeps together. Fail: one that leaps never, or all at once, one that flies, one that strays or swims onto the beach. Look from a boat's height, from the south. Check: scripts/scenario-regression.sh sa-dolphin-porpoise"
+  },
+  "entities": {
+    "13481001-0000-4000-8000-000000000001": {
+      "SimTransform": {
+        "Position": [
+          200,
+          300,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 1",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481001-0000-4000-8000-000000000002": {
+      "SimTransform": {
+        "Position": [
+          194,
+          304,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 2",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481001-0000-4000-8000-000000000003": {
+      "SimTransform": {
+        "Position": [
+          193,
+          296,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 3",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481001-0000-4000-8000-000000000004": {
+      "SimTransform": {
+        "Position": [
+          186,
+          301,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 4",
+        "ForceId": "Neutral"
+      }
+    },
+    "13481001-0000-4000-8000-000000000005": {
+      "SimTransform": {
+        "Position": [
+          187,
+          291,
+          -0.7
+        ],
+        "Rotation": [
+          0,
+          0,
+          0.7071068,
+          0.7071068
+        ]
+      },
+      "TkbIdentity": {
+        "TkbType": 719
+      },
+      "EntityInfo": {
+        "Name": "Dolphin 5",
+        "ForceId": "Neutral"
+      }
+    }
+  }
+}
