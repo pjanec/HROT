@@ -93,6 +93,10 @@ public sealed class TrafficRuntime : IDisposable
     public void SetHandovers(TrafficHandover[] handovers) => Volatile.Write(ref _handovers, handovers ?? Array.Empty<TrafficHandover>());
     private TrafficHandover[] _handovers = Array.Empty<TrafficHandover>();
 
+    /// <summary>⭐ CE-13446 B-1 — SUMO's background car target for now (the demand × the hour's weight, minus the household cars on the road); −1 = leave the demand's own.</summary>
+    public void SetCarTarget(int target) => Volatile.Write(ref _carTarget, target);
+    private int _carTarget = -1;
+
     /// <summary>⭐ T-7b (CE-4423) — the SUMO edges closed as of this frame (a fallen bridge's); the stepping thread tells the session. One volatile write of an array nobody mutates afterwards. ⛔ Main thread only.</summary>
     public void SetClosedEdges(string[] edges) => Volatile.Write(ref _closedEdges, edges ?? Array.Empty<string>());
 
@@ -161,6 +165,7 @@ public sealed class TrafficRuntime : IDisposable
         }
         have.SetBodies(Volatile.Read(ref _bodies), Volatile.Read(ref _handed));
         have.SetHandovers(Volatile.Read(ref _handovers));
+        have.SetCarTarget(Volatile.Read(ref _carTarget));   // ⭐ CE-13446 B-1 — the hour's background target (−1 = the demand's own)
         have.SetClosedEdges(Volatile.Read(ref _closedEdges));   // ⭐ T-7b — a session built after a closure (a rewind, a reload) starts with it
         while (_incidents.TryDequeue(out var incident))   // ⭐ §15 K4/K5 — between steps, so even a paused cluster converts
         {

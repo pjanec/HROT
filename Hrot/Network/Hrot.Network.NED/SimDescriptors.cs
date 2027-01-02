@@ -742,6 +742,11 @@ namespace Hrot.NED.Descriptors
 
         /// <summary>⭐ CE-2408 (APPENDED, R-169) — <c>TrafficDemand.CarSpawnPerStep</c>.</summary>
         public int CarSpawnPerStep;
+
+        /// <summary>⭐ CE-13446 B-1 (APPENDED) — <c>TrafficDemand.Hourly</c>, a byte per hour in tenths (0–25.5), hours 0–7 · 8–15 · 16–23 low byte first.</summary>
+        public ulong Hourly0;
+        public ulong Hourly1;
+        public ulong Hourly2;
     }
 
     [DdsTopic]
