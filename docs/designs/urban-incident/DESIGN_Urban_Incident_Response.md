@@ -1584,6 +1584,35 @@ sequenceDiagram
 | **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | ✅ **A — DECIDED by the user `2027-01-02`** (*"yes to both medic leans"*) — keeps §10a's "after the living" literally |
 | ③ the hurt gangster under guard | the row's *"or the design says how"* | not measured yet — in this run no officer went with him |
 
+⭐ **DECIDED `2027-01-02`** — 🔒 the user: *"yes to both medic leans"* (R-4482): ① A, ② A. *(build-state: BUILDING)*
+
+```mermaid
+sequenceDiagram
+    participant M as MedicalResponse (each medic)
+    participant R as EmergencyRun (his ambulance)
+    participant H as HospitalAdmission
+    Note over M,R: first stop - the living
+    M->>R: partner seats a casualty - Loaded
+    M->>M: (1) no living man in hand - GoBack, claim Boards = it (or finish the man first, claim naming it)
+    R->>R: Loaded and no live claim waiting - leaves with the whole crew
+    R->>H: Home - AdmitAt: the living to beds, a body dead on arrival
+    R->>R: (2) bodies still lie at its stand - back to the stand (no beacon), else home
+    Note over M,R: the return - the dead
+    M->>M: rides back (not Done): his ambulance stands empty near the scene - gets out again
+    M->>R: stretchers a body (the triage offers the dead last) - Loaded
+    R->>H: Home - AdmitAt - dead on arrival, no bed
+```
+*What the picture shows that prose hid: the return needs no new order — the medic's own brain rides back, and "Loaded" (a casualty OR a body) is the one signal for
+leaving, for the crew going back, and for the admission.*
+
+| existing piece | the change |
+|---|---|
+| `EmergencyRunBehavior.CarriesCasualty` — the living only | ⭐ beside it `Loaded` (a living casualty or a body): the Working leg leaves on it, the Home leg admits on it (a body is admitted dead on arrival, §10a) |
+| `EmergencyRun` Home leg → `IntoBay` | after the admission, bodies unloaded within the stand's reach ⇒ back to `ToStand` (no beacon: no emergency) |
+| `MedicalResponse.GoBack` → `Done` | ① boarding a LOADED ambulance ⇒ he rides back (not Done); his ambulance standing empty near the scene ⇒ he gets out and carries on. ⛔ The HQ's order stays once per incident (`IncidentScene.OrderMedics`) |
+| `CasualtiesGenerator` — the dead last (§10a) | unchanged |
+
+
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*
 
 **Measured** (grep; `check_index_coverage` is not available through the CLI): `GestureKind` crosses the wire as the byte `Kind` of `EntityDemeanour`

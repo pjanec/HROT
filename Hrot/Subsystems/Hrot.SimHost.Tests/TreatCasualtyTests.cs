@@ -329,6 +329,33 @@ namespace Hrot.SimHost.Tests
             }
         }
 
+        /// <summary>⭐⭐ <c>CE-13462</c> ② — he RIDES with his loaded ambulance (not done): while it carries someone he stays in; back at the scene, standing and empty
+        /// (it came back for the dead), he gets out and carries on. 🔴 Red-proof: the ride-back step removed ⇒ back at the scene he stays seated.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public unsafe void CE13462_HeRidesWithHisLoadedAmbulance_AndGetsOutWhenItIsBackEmpty(bool stillLoaded)
+        {
+            using var w = new World();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.PassengerBuffer>();
+            w.Repo.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+            var medic = w.Man(10f, Max);
+            var ambulance = w.Repo.CreateEntity();
+            w.Repo.AddComponent(ambulance, new SimTransform { Position = new Vector3(10f, 0f, 0f), Rotation = Quaternion.Identity });
+            var load = new Fdp.Toolkit.Behavior.Components.PassengerBuffer();
+            load.Passengers[0] = medic; load.Count = 1;
+            if (stillLoaded) { load.Passengers[2] = w.Man(10f, 20f); load.Count = 2; }
+            w.Repo.AddComponent(ambulance, load);
+            w.Repo.AddComponent(medic, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = ambulance, Seat = 0, Mode = Fdp.Toolkit.Behavior.Components.CarryMode.Seated });
+
+            var p = new MedicalResponseBehavior.MedicalResponseParams { Search = 100f, TreatSeconds = 5f, HasScene = 1, Vehicle = ambulance };
+            var ws = default(MedicalResponseBehavior.MedicalResponseState);
+            ws.HasScene = 1; ws.IsOut = 1; ws.RidesBack = 1; ws.Scene = new Vector3(0f, 0f, 0f);
+            Assert.Equal(NodeStatus.Running, MedicalResponseBehavior.Respond(ref p, ref ws, medic, w.Repo));
+            if (stillLoaded) Assert.Equal((1, 1), (ws.RidesBack, ws.IsOut));   // still carrying: he rides on
+            else Assert.Equal((0, 0), (ws.RidesBack, ws.IsOut));                // back and empty: he gets out next
+        }
+
         /// <summary>
         /// ⭐⭐ <c>CE-15056</c> (📐 tutorial T119: a driver at 37 of 100 HP, both medics kneeling over him for good) — A HURT MAN WHO CAN WALK IS TOLD TO WALK to the ambulance, once, and never lifted;
         /// while another man lies down at the scene the ambulance's place is not his; collapsing on the way he is carried after all.
