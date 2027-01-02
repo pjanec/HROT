@@ -29,6 +29,6 @@ current-answer: the note
 | `TreatCasualtyTests` + `EmergencyRunTests` (7 new CE-13462 rails) | ✅ 124 / 124 under `HROT_PARALLEL_SIM=1 HROT_READ_CHECK=1 HROT_WORLD_GUARD=1`; every new rail red-proved by a compiling mutation |
 | `ir-dead-to-hospital` · `ir-traffic-accident` · `ir-triage-transport` · `ir-hospital-admission` · `ir-medics-treat` · `ce15035-stretcher-*` | ✅ PASS |
 | `lc-showcase-armed-response` | ⚠ the new ① row PASS; reds = aero's CE-13461 only; the ② row held back (the lift) |
-| smoke | ⏳ not run for CE-13462 yet (with the ruling's answer) |
+| smoke | ✅ **78 / 78 PASS, 0 VOID**, 06:22 → 07:32 (69 min), `scripts/smoke-run.sh` at `1ed487c79` (CE-13462 ①/② and CE-13474 ② together) |
 
 Ids allocated: none.
