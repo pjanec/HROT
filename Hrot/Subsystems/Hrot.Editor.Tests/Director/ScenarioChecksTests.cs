@@ -4088,6 +4088,21 @@ public sealed class ScenarioChecksTests
         Assert.True(book2.Verdicts().Single(x => x.Name == "R P2 no Friend round hits a Friend man").Ok);
     }
 
+    /// <summary>⭐ <c>CE-13468</c> (the coordinator's answer 1) — the walking pack's W2 counts only a walker FREE to stand (<c>"free": true</c>); <c>free</c> belongs to a creep
+    /// flicker cue and nowhere else. 🔴 Red-proof: the pack's W2 without <c>free</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13468_WalkingPack_W2_CountsOnlyAWalkerFreeToStand()
+    {
+        var checks = Parse("""{ "runFor": 30, "realism": "walking", "walkers": "side:Neutral", "expect": [] }""", out var problems);
+        Assert.Empty(problems);
+        var w2 = checks.Expect.Single(e => e.Name.StartsWith("R W2", StringComparison.Ordinal));
+        Assert.True(w2.Cue!.Free);
+        Assert.Equal("creep", w2.Cue.What);
+        Assert.False(checks.Expect.Single(e => e.Name.StartsWith("R W1", StringComparison.Ordinal)).Cue!.Free);
+        Parse("""{ "runFor": 1, "expect": [ {"name": "x", "on": "flicker", "what": "backward", "who": "A", "speed": 0.3, "deg": 120, "for": 1, "free": true} ] }""", out var misplaced);
+        Assert.Contains(misplaced, p => p.Contains("free belongs to a creep flicker cue", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-13436</c> (the user, watching <c>lc-showcase-square</c>) — <c>flicker</c> <c>what: field</c>: a beacon that goes on and off holds, one that came on once does not; <c>close</c> with <c>around</c> and
     /// <c>gesturing</c>: two medics TREATING the same casualty hold, two treating one each, or a second one only standing by, do not. 🔴 Red-proof: counting each medic near ANY casualty ⇒ "one each" holds ⇒ red.

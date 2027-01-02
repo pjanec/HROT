@@ -42,8 +42,8 @@ namespace Hrot.Editor.Director
         {
             ("W1", "no walker moves more than 120 deg off his heading for 1 s (he walks where he faces)",
                    """{"on": "flicker", "what": "backward", "who": "{who}", "speed": 0.3, "deg": 120, "for": 1}"""),
-            ("W2", "nobody creeps: under 0.3 m/s for 2 s is standing, velocity 0",
-                   """{"on": "flicker", "what": "creep", "who": "{who}", "speed": 0.3, "for": 2}"""),
+            ("W2", "nobody FREE to stand creeps: under 0.3 m/s for 2 s is standing, velocity 0 (a crush may shuffle)",
+                   """{"on": "flicker", "what": "creep", "who": "{who}", "speed": 0.3, "for": 2, "free": true}"""),
             ("W3", "no walker's heading changes more than 90 deg within 0.5 s",
                    """{"on": "flicker", "what": "snap", "who": "{who}", "speed": 0.3, "deg": 90, "over": 0.5}"""),
             ("W4", "a standing turn is at most 180 deg per second",
