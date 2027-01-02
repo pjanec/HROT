@@ -32,7 +32,7 @@ related-designs:
 | `s6-dog-attack` · `tx-cruise` | pass |
 | `lc-showcase-dog-attack` | ⛔ 1 red: *nobody gets in or out while the vehicle moves* (CE-13470, ship's, in work). ⭐ Red at the base `dbd92f7d18` without this work too (127.75 s there, 130.75 s here) |
 | rails | `CE13465_*` ×8 in `AnimalControlTests`, `SquadManeuverTests`, `EmergencyRunTests`, `NedTkbBuilderCombatTests`, and `CE13379_AnAnimalAttacks…` (extended); each red-proved |
-| SMOKE | ⏳ running on the merged code; a follow-up line here |
+| SMOKE (`e38bcaf654`, 73 min) | 76 / 78, 0 red; 2 NORESULT: `audio-glass`, `tr-station-screens-bad-pin` (they need a display here; the same two as before) |
 
 | DONE WHEN | |
 |---|---|

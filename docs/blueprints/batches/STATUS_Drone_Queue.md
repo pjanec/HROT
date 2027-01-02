@@ -13,12 +13,12 @@ related-designs:
 
 | row | state |
 |---|---|
-| **CE-13465** the buffalo shot from a Bell H-13 | DONE ([NOTE](NOTE_Drone_To_Coordinator_Buffalo_Shot_From_The_Air.md)); the smoke is running |
+| **CE-13465** the buffalo shot from a Bell H-13 | DONE ([NOTE](NOTE_Drone_To_Coordinator_Buffalo_Shot_From_The_Air.md)) |
 | **CE-13444** the taxi service · **CE-13459** · **CE-15058** | DONE ([NOTE](NOTE_Drone_To_Coordinator_Taxi_Service_Built.md)) |
 | **CE-13430** tutorial T119 | 15 of 16; the last row waits for CE-13434 ([NOTE](NOTE_Drone_To_Coordinator_T119_After_Aeros_Fix.md)) |
 | CE-13446 household trips | moved to backend |
 
-Self-wake-up: on, hourly at :31.
+Smoke 76 / 78 (the usual two without a display). idle — waiting for a handoff, and for CE-13434. Self-wake-up: on, hourly at :31.
 
 ## 0b. Before *(`2026-12-31`)*
 
