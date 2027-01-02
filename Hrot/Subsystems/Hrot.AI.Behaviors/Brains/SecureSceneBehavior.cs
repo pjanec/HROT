@@ -465,7 +465,7 @@ namespace Hrot.AI.Behaviors.Brains
                 var him = new Entity((ulong)ws.AidingPacked);
                 bool over = !world.IsAlive(held) || !CombatLife.IsAlive(world, held) || !world.IsAlive(him)
                             || Fdp.Toolkit.Combat.Injury.StateOf(world, him) == Fdp.Toolkit.Combat.InjuryState.Dead
-                            || (AtCcs(world, him, p.Ccs) && !Carried(world, him)) || now - ws.AidSince > AidTimeoutSeconds;
+                            || (Delivered(world, him, p.Ccs) && !Carried(world, him)) || now - ws.AidSince > AidTimeoutSeconds;
                 if (!over) return held;
                 // ⭐ back to the post he left — 📐 a man out of the car is no longer its rider, so FreeMan never offers him again (ir-incident-medics: the aider
                 //   stood at the CCS for the rest of the run)
@@ -505,7 +505,7 @@ namespace Hrot.AI.Behaviors.Brains
             {
                 var c = new Entity((ulong)found[i].EntityId);
                 if (!world.IsAlive(c) || Fdp.Toolkit.Combat.Injury.StateOf(world, c) != Fdp.Toolkit.Combat.InjuryState.Incapacitated) continue;   // P1 only
-                if (Carried(world, c) || AtCcs(world, c, p.Ccs)) continue;
+                if (Carried(world, c) || Delivered(world, c, p.Ccs)) continue;
                 var at = world.GetComponentRO<SimTransform>(c).Position;
                 if (InTheFire(world, now, at)) continue;   // ⛔ C3: IN the fire it is the firefighters'
                 casualty = c;
@@ -544,6 +544,12 @@ namespace Hrot.AI.Behaviors.Brains
                 Casualty = Fdp.Toolkit.Replication.EntityRef.Of(world, casualty), X = ccs.X, Y = ccs.Y,
                 Carry = true, TreatSeconds = TreatCasualtyNodes.DefaultTreatSeconds,
             }, Fdp.Core.Serialization.FdpJsonOptionsRegistry.DefaultRelaxed);
+
+        /// <summary>⭐⭐ <c>CE-19058</c> — he lies at the CCS AND his bleeding was stopped. ⛔ Was the place alone: 📐 <c>ir-incident-medics</c>, the CCS planned 5.5 m from where the bomb left him: counted as brought in, both officers walked past him to their
+        /// posts and he bled out at 113 s.</summary>
+        private static bool Delivered(EntityRepository world, Entity man, Vector3 ccs)
+            => AtCcs(world, man, ccs) && world.IsComponentTypeRegistered<Fdp.Toolkit.Combat.EffectState>() && world.HasComponent<Fdp.Toolkit.Combat.EffectState>(man)
+               && world.GetComponentRO<Fdp.Toolkit.Combat.EffectState>(man).Stabilised != 0;
 
         private static bool AtCcs(EntityRepository world, Entity man, Vector3 ccs)
         {
