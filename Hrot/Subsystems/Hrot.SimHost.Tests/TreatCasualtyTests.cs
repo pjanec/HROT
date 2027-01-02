@@ -85,10 +85,10 @@ namespace Hrot.SimHost.Tests
         public void CE13472_TreatedOrCalledAway_HeStandsUp()
         {
             using var w = new World();
-            w.Repo.RegisterComponent<Fdp.Toolkit.Tkb.Domain.StanceIntent>();
+            w.Repo.RegisterComponent<Hrot.MuscleCharacter.Animation.Components.StanceIntent>();
             var medic = w.Man(0f, Max);
-            w.Repo.AddComponent(medic, new Fdp.Toolkit.Tkb.Domain.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
-            Fdp.Toolkit.Tkb.Domain.StanceId Stance() => w.Repo.GetComponentRO<Fdp.Toolkit.Tkb.Domain.StanceIntent>(medic).TargetStance;
+            w.Repo.AddComponent(medic, new Hrot.MuscleCharacter.Animation.Components.StanceIntent { TargetStance = Fdp.Toolkit.Tkb.Domain.StanceId.Standing });
+            Fdp.Toolkit.Tkb.Domain.StanceId Stance() => w.Repo.GetComponentRO<Hrot.MuscleCharacter.Animation.Components.StanceIntent>(medic).TargetStance;
             var casualty = w.Man(1f, 20f);
             var ws = default(TreatCasualtyNodes.TreatState);
             TreatCasualtyNodes.Treat(w.Repo, medic, casualty, 1f, ref ws);
