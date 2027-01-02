@@ -124,6 +124,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
 				St.HeldLook = uint8(N(TEXT("heldLook"), 0));
 				St.TurnDegPerSec = float(N(TEXT("turn"), 0));
+				St.Posture = uint8(N(TEXT("posture"), 0));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
@@ -278,6 +279,19 @@ bool UHrotDpsWorld::LabTick(double Real)
 			UE_LOG(LogHrotLab, Display, TEXT("lab: %s crosses %s's door %d (%s) over %.1f s"), *R.Name, *Veh->Name, int32(S->LinkOpening),
 				S->Link == HrotDpsPeople::LinkEnterVehicle ? TEXT("in") : TEXT("out"), S->LinkDuration);
 		}
+		else if (!Veh && S->Link != 0 && S->Link != HrotDpsPeople::LinkEnterVehicle && S->Link != HrotDpsPeople::LinkExitVehicle)
+		{
+			// U-104: a crossing in the WORLD (a ladder, a climb: "from" / "to" in world m) - as HROT sends it (measured live 2027-01-02, the window rescue: his
+			// SimTransform moves along the path's line on the ground, z 0, while LinkTraversal carries its ends)
+			if (R.LinkStep != StepIndex)
+			{
+				R.LinkStep = StepIndex;
+				P.LinkKind = S->Link; P.LinkFrom = S->LinkFrom; P.LinkTo = S->LinkTo; P.LinkStart = Clock.Now(Real); P.LinkDuration = S->LinkDuration; P.LinkVehicleId = 0;
+				UE_LOG(LogHrotLab, Display, TEXT("lab: %s crosses (kind %d) over %.1f s"), *R.Name, int32(S->Link), S->LinkDuration);
+			}
+			const double A = FMath::Clamp((Clock.Now(Real) - P.LinkStart) / FMath::Max(0.1, double(P.LinkDuration)), 0.0, 1.0);
+			R.P = FVector3d(FMath::Lerp(P.LinkFrom.X, P.LinkTo.X, A), FMath::Lerp(P.LinkFrom.Y, P.LinkTo.Y, A), R.P.Z);
+		}
 		else if (!Veh && S->Link == 0 && P.LinkKind != 0) { P.LinkKind = 0; P.LinkOpeningId = 255; P.LinkSide = 0; P.LinkVehicleId = 0; P.LinkDuration = 0; R.LinkStep = -1; }
 		// U-96: seated in a lab vehicle - on it, as HROT puts a seated man at his vehicle
 		const FLabRow* SeatIn = nullptr;
@@ -287,7 +301,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 		if (SeatIn) R.P = SeatIn->P;
 		if (E.Board) R.Boardings.Add(E.Board->Role);
 		P.Stance = P.TargetStance = P.StanceFrom = S->Stance; P.StanceChangedAt = 0;
-		P.Held = S->Held; P.HeldLook = S->HeldLook; P.Gesture = S->Gesture; P.Injury = S->Injury; P.CarryRole = S->Carry;
+		P.Held = S->Held; P.HeldLook = S->HeldLook; P.Posture = S->Posture; P.Gesture = S->Gesture; P.Injury = S->Injury; P.CarryRole = S->Carry;
 		E.CarryOtherId = With ? With->Id : 0;
 		FHrotDpsTrackPoint K;
 		// ⚠ measured 2027-01-01: stamped with the LAB's time, the track was extrapolated from the IG clock's time (anchored to real time, ~10 s ahead

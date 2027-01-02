@@ -8,6 +8,9 @@
 #include "Animation/AttributesRuntime.h"
 #include "AnimationRuntime.h"
 #include "BonePose.h"
+#include "TwoBoneIK.h"
+#include <atomic>
+#include "Engine/SkeletalMeshSocket.h"
 #include "GameFramework/Actor.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -39,6 +42,7 @@ namespace
 		FName UpperRoot;
 		float BaseT = 0.f, UpperT = 0.f, PrevBaseT = 0.f, PrevUpperT = 0.f, BaseAlpha = 1.f, UpperAlpha = 1.f;
 		float ActionT = 0.f, ActionW = 1.f, Yaw = 0.f, Pitch = 0.f;
+		bool bLeftGrip = false; FVector LeftGrip = FVector::ZeroVector; FName GripBone;   // U-104 G
 
 		virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override
 		{
@@ -49,6 +53,7 @@ namespace
 			PrevBase = P->PrevBaseAnim; PrevUpper = P->PrevUpperAnim; PrevBaseT = P->PrevBaseTime; PrevUpperT = P->PrevUpperTime;
 			BaseAlpha = P->BaseBlendAlpha; UpperAlpha = P->UpperBlendAlpha;
 			Yaw = P->AimYawNow; Pitch = P->AimPitchNow;
+			bLeftGrip = P->bLeftHandOnGun; LeftGrip = P->LeftGripInHand; GripBone = P->GripHandBone;
 			ActionT = P->ActionTime >= 0.f ? P->ActionTime : P->ActionClock;
 		}
 
@@ -181,7 +186,49 @@ namespace
 					FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS), Output.Pose);
 				}
 			}
+			if (bLeftGrip) LeftHandOnGun(Output);   // U-104 G - after the aim (the gun has turned with the spine)
 			return true;
+		}
+
+		/** U-104 G: the left upper arm / forearm solved (two bones, the clip's elbow plane kept) so the left hand lands on the gun's support grip -
+		 *  given in the right hand's bone frame; skipped when the hand is far from it (a one-hand clip: > 70 cm) */
+		void LeftHandOnGun(FPoseContext& Output)
+		{
+			const FBoneContainer& BC = Output.Pose.GetBoneContainer();
+			auto Find = [&BC](std::initializer_list<const TCHAR*> Names) -> FCompactPoseBoneIndex
+			{
+				for (const TCHAR* N : Names) { const int32 P = BC.GetPoseBoneIndexForBoneName(FName(N)); if (P != INDEX_NONE) return BC.MakeCompactPoseIndex(FMeshPoseBoneIndex(P)); }
+				return FCompactPoseBoneIndex(INDEX_NONE);
+			};
+			const int32 RP = GripBone.IsNone() ? INDEX_NONE : BC.GetPoseBoneIndexForBoneName(GripBone);
+			const FCompactPoseBoneIndex R = RP == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : BC.MakeCompactPoseIndex(FMeshPoseBoneIndex(RP));
+			const FCompactPoseBoneIndex U = Find({ TEXT("upperarm_l"), TEXT("LeftArm"), TEXT("mixamorig:LeftArm") });
+			const FCompactPoseBoneIndex L = Find({ TEXT("lowerarm_l"), TEXT("LeftForeArm"), TEXT("mixamorig:LeftForeArm") });
+			const FCompactPoseBoneIndex H = Find({ TEXT("hand_l"), TEXT("LeftHand"), TEXT("mixamorig:LeftHand") });
+			if (R.GetInt() == INDEX_NONE || U.GetInt() == INDEX_NONE || L.GetInt() == INDEX_NONE || H.GetInt() == INDEX_NONE) return;
+			FCSPose<FCompactPose> CS; CS.InitPose(Output.Pose);
+			const FTransform TR = CS.GetComponentSpaceTransform(R), TU = CS.GetComponentSpaceTransform(U), TL = CS.GetComponentSpaceTransform(L), TH = CS.GetComponentSpaceTransform(H);
+			const FVector Target = TR.TransformPosition(LeftGrip);
+			const double Gap = FVector::Dist(Target, TH.GetLocation());
+			static std::atomic<int32> Said{ 0 };
+			if (Said.load() < 12) { ++Said; UE_LOG(LogTemp, Display, TEXT("left hand on the gun: %s's hand %.0f cm from its grip%s"), *GetAnimInstanceObject()->GetOuter()->GetOuter()->GetName(), Gap, Gap > 70.0 ? TEXT(" - left (a one-hand clip)") : TEXT(" - solved")); }
+			if (Gap > 70.0) return;   // a one-hand clip (a pistol lowered, a wave): not pulled across the body
+			const FVector Pu = TU.GetLocation(), Pl = TL.GetLocation(), Ph = TH.GetLocation();
+			FVector OutJoint, OutEnd;
+			// the pole: the clip's own elbow, pushed out from the shoulder-hand line - the arm bends the way the clip bent it
+			const FVector Mid = (Pu + Ph) * 0.5, Pole = Pl + (Pl - Mid).GetSafeNormal() * 30.0;
+			AnimationCore::SolveTwoBoneIK(Pu, Pl, Ph, Pole, Target, OutJoint, OutEnd, false, 1.0, 1.0);
+			const FQuat DU = FQuat::FindBetweenNormals((Pl - Pu).GetSafeNormal(), (OutJoint - Pu).GetSafeNormal());
+			const FVector OldLower = DU.RotateVector(Ph - Pl);
+			const FQuat DL = FQuat::FindBetweenNormals(OldLower.GetSafeNormal(), (OutEnd - OutJoint).GetSafeNormal());
+			TArray<FBoneTransform> Out;
+			FTransform NU = TU; NU.SetRotation(DU * TU.GetRotation());
+			FTransform NL = TL; NL.SetRotation(DL * DU * TL.GetRotation()); NL.SetLocation(OutJoint);
+			FTransform NH = TH; NH.SetRotation(DL * DU * TH.GetRotation()); NH.SetLocation(OutEnd);   // the hand turned with its forearm (its grip kept)
+			Out.Add(FBoneTransform(U, NU)); Out.Add(FBoneTransform(L, NL)); Out.Add(FBoneTransform(H, NH));
+			Out.Sort([](const FBoneTransform& A, const FBoneTransform& B) { return A.BoneIndex < B.BoneIndex; });
+			CS.SafeSetCSBoneTransforms(Out);
+			FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(CS), Output.Pose);
 		}
 	};
 }
@@ -372,6 +419,43 @@ UMeshComponent* UHrotPersonState::ApplyWeapon()
 	C->SetVisibility(true);
 	C->AttachToComponent(Hand, FAttachmentTransformRules::SnapToTargetNotIncludingScale, WeaponSocket);
 	C->SetRelativeTransform(WeaponOffset);
+	// U-104 G: the gun's support grip in the right hand's bone frame - a long gun's foregrip half-way to its muzzle (its Muzzle socket, else the far end
+	// of its longest axis), a pistol's (shorter than 30 cm) just ahead of its grip, where the support hand wraps it
+	bHasLeftGrip = false;
+	// the gun hangs from a SOCKET, or (measured: the crowd and police bodies' "hand_r" / "RightHand") straight from a BONE of that name
+	const USkeletalMeshSocket* So = Hand->GetSkinnedAsset() ? Hand->GetSkinnedAsset()->FindSocket(WeaponSocket) : nullptr;
+	const bool bOnBone = !So && Hand->GetBoneIndex(WeaponSocket) != INDEX_NONE;
+	if (So || bOnBone)
+	{
+		FVector Muzzle = FVector::ZeroVector; bool bMuzzle = false;
+		if (C->DoesSocketExist(TEXT("Muzzle"))) { Muzzle = C->GetSocketTransform(TEXT("Muzzle"), RTS_Component).GetLocation(); bMuzzle = true; }
+		FBox Box(ForceInit);
+		if (SM) Box = SM->GetBoundingBox(); else if (SK) Box = SK->GetBounds().GetBox();
+		if (!bMuzzle && Box.IsValid)
+		{
+			const FVector E = Box.GetExtent(); const int32 Ax = (E.X >= E.Y && E.X >= E.Z) ? 0 : (E.Y >= E.Z ? 1 : 2);
+			Muzzle = Box.GetCenter(); Muzzle[Ax] = Box.Max[Ax]; bMuzzle = true;
+		}
+		if (bMuzzle && Muzzle.Size() > 5.0)
+		{
+			const double Len = Muzzle.Size();
+			// measured (the lab, 2027-01-02): half-way on the line grip -> muzzle runs UNDER the handguard (the grip is below the barrel) - the support
+			// hand goes half-way along the BARREL's axis at the barrel's height (the muzzle's sideways / vertical offset kept, 85 %: the handguard's
+			// underside); a pistol: a quarter of the way, at the grip
+			const int32 Ax = FMath::Abs(Muzzle.X) >= FMath::Abs(Muzzle.Y) && FMath::Abs(Muzzle.X) >= FMath::Abs(Muzzle.Z) ? 0 : (FMath::Abs(Muzzle.Y) >= FMath::Abs(Muzzle.Z) ? 1 : 2);
+			FVector Grip = Muzzle * 0.85;
+			Grip[Ax] = Muzzle[Ax] * (Len < 30.0 ? 0.25 : FMath::Clamp(0.5, 14.0 / Len, 45.0 / Len));
+			if (Len < 30.0) Grip = Muzzle * 0.25;
+			// a static gun (U-97's, +Z up, gun_obj_fix.py): the box's CENTRE height is pulled down by the magazine and the stock (measured: the hand
+			// under the handguard) - the handguard sits near the box's top: 70 % of its height above the centre, the box's middle sideways
+			else if (SM && Box.IsValid && Ax != 2) { Grip.Z = Box.GetCenter().Z + Box.GetExtent().Z * 0.7; Grip[Ax == 0 ? 1 : 0] = Box.GetCenter()[Ax == 0 ? 1 : 0]; }
+			const FTransform SocketLocal = So ? So->GetSocketLocalTransform() : FTransform::Identity;
+			LeftGripInHand = SocketLocal.TransformPosition(WeaponOffset.TransformPosition(Grip));
+			GripHandBone = So ? So->BoneName : WeaponSocket; bHasLeftGrip = true;
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("left grip: %s %s (socket %s on %s)"), *Owner->GetName(), bHasLeftGrip ? *FString::Printf(TEXT("at %s in %s"), *LeftGripInHand.ToCompactString(), *GripHandBone.ToString()) : TEXT("NONE"),
+		*WeaponSocket.ToString(), Hand->GetSkinnedAsset() ? *Hand->GetSkinnedAsset()->GetName() : TEXT("-"));
 	if (bFlamethrower || bFlameFiring) ApplyFlame();
 	return C;
 }
@@ -425,6 +509,7 @@ void UHrotPersonAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		{
 			NewBase = St->BaseAnim; NewUpper = St->UpperAnim; bBaseLoops = St->bBaseLoops; ActionAnim = St->ActionAnim; UpperRootBone = St->UpperRootBone;
 			ActionTime = St->ActionTime; ActionWeight = St->ActionWeight; AimYaw = St->AimYaw; AimPitch = St->AimPitch;
+			bLeftHandOnGun = St->bLeftHandOnGun && St->bHasLeftGrip; LeftGripInHand = St->LeftGripInHand; GripHandBone = St->GripHandBone;   // U-104 G
 			PlayRate = St->PlayRate; TimeOffset = St->TimeOffset; BlendTime = St->BlendTime; AimTurnRate = St->AimTurnRate; BaseTimeForced = St->BaseTimeForced;
 			BaseBlendForced = St->BaseBlendForced; BaseBlendFrom = St->BaseBlendFrom; BaseBlendFromTime = St->BaseBlendFromTime;
 		}

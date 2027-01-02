@@ -60,6 +60,11 @@ public:
 	/** where it is held: the socket / bone, and the weapon's transform relative to it */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") FName WeaponSocket = TEXT("weapon_r");
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") FTransform WeaponOffset;
+	/** U-104 G (user 2027-01-02: "the hands far from each other for civilians and also for the police who hold the pistol"): the LEFT hand solved onto the
+	 *  gun each frame (a two-bone solve of the left upper arm / forearm in the pose's evaluation) while it is set - the gun's support grip in the right
+	 *  hand's bone frame (ApplyWeapon works it out: a long gun's foregrip, half-way to its muzzle; a pistol's grip) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") bool bLeftHandOnGun = false;
+	FVector LeftGripInHand = FVector::ZeroVector; FName GripHandBone; bool bHasLeftGrip = false;
 
 	/** ⭐ the uniform: material SLOT → material on the body (the fighting side's camo — both sides on one body asset). Applied with
 	 *  ApplyMaterials, and again in play. Slots the body does not have are ignored. */
@@ -147,6 +152,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float BlendTime = 0.25f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HROT|Person") float AimTurnRate = 240.f;
+	/** U-104 G: the left hand onto the gun (copied from the person state) */
+	bool bLeftHandOnGun = false; FVector LeftGripInHand = FVector::ZeroVector; FName GripHandBone;
 
 	// the running state (the crossfade from the previous clips, the aim as it turns)
 	float BaseTime = 0.f, UpperTime = 0.f, ActionClock = 0.f;

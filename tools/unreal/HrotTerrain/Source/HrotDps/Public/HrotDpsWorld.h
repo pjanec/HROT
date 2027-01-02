@@ -616,6 +616,7 @@ private:
 	UStaticMesh* GunMeshOf(const HrotDpsPeople::FGunLook& G);
 	/** a placed charge item (every mount grenade-like, a "charge" / IED weapon type) - drawn as the device on the ground */
 	bool IsPlacedCharge(int64 TypeId) const;
+	static bool NoLeftHand();
 	TSet<FString> ReportedMountCats;
 	TMap<int64, int32> BombRack;   // U-75: a type's drop-rack rounds (WeaponSuiteDto: a bomb mount's ammunition)
 	/** TkbType Body.Geometry (BodyGeometryDto): a CENTRE-OF-GRAVITY type's lowest ground contact, cm along body z (< 0) — its feet are there, so the
@@ -759,6 +760,7 @@ private:
 	struct FLabStep
 	{
 		double At = 0; float Speed = 0; uint8 Stance = 0, Held = 0, Gesture = 0, Injury = 0, Carry = 0; FString With;
+		uint8 Posture = 0;   // U-104: HROT's WeaponPosture (0 at ease, 1 ready, 2 aimed)
 		float TurnDegPerSec = 0;   // U-104: HROT turning him on the spot (deg/s, + = to his left, ENU) - the turn clips
 		// U-95: a door crossing (PersonState.LinkKind 9 / 10, LinkOpeningId, LinkSide, LinkVehicleId, LinkFrom / LinkTo, LinkDuration), as HROT sends it;
 		// its ends in the VEHICLE's frame (m, x forward, +y left, z up from its ground) - the type's door point and seat point
