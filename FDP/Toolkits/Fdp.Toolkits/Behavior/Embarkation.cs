@@ -224,8 +224,10 @@ namespace Fdp.Toolkit.Behavior
             if (role == SeatRole.Station) return EmbarkResult.Invalid;   // ⭐ WS-2 — a station holds a weapon, never a man
             if (IsPersonCarrier(repo, vehicle))
             {
-                // ⭐ CE-2152 (R-2009 C3) — a person carries only a man DOWN, and only while he is in the fight himself.
-                if (!Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, passenger) || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, vehicle))
+                // ⭐ CE-2152 (R-2009 C3) — a person carries only a man DOWN, and only while he is in the fight himself. ⭐⭐ R-4483 (user, 2027-01-02) — DOWN is
+                //   incapacitated OR DEAD: the dead go by the same stretchers (R-4462, CE-13462). A standing man is still refused
+                if (!(Fdp.Toolkit.Combat.Injury.IsIncapacitated(repo, passenger) || !Fdp.Toolkit.Combat.CombatLife.IsAlive(repo, passenger))
+                    || !Fdp.Toolkit.Combat.Injury.IsInTheFight(repo, vehicle))
                     return EmbarkResult.Invalid;
                 // ⭐⭐ CE-18121 — ⛔ never out of another's hands, nor out of a seat: whoever has him keeps him until he sets him down. 📐 ir-incident-medics: both medics raised him in one tick,
                 //   both were granted, two lists named him; he jumped between them every frame and the second medic stood there for good
