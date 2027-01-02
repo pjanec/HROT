@@ -4088,6 +4088,21 @@ public sealed class ScenarioChecksTests
         Assert.True(book2.Verdicts().Single(x => x.Name == "R P2 no Friend round hits a Friend man").Ok);
     }
 
+    /// <summary>⭐ <c>CE-13468</c> (the coordinator's answer 1) — the walking pack's W2 counts only a walker FREE to stand (<c>"free": true</c>); <c>free</c> belongs to a creep
+    /// flicker cue and nowhere else. 🔴 Red-proof: the pack's W2 without <c>free</c> ⇒ red.</summary>
+    [Fact]
+    public void CE13468_WalkingPack_W2_CountsOnlyAWalkerFreeToStand()
+    {
+        var checks = Parse("""{ "runFor": 30, "realism": "walking", "walkers": "side:Neutral", "expect": [] }""", out var problems);
+        Assert.Empty(problems);
+        var w2 = checks.Expect.Single(e => e.Name.StartsWith("R W2", StringComparison.Ordinal));
+        Assert.True(w2.Cue!.Free);
+        Assert.Equal("creep", w2.Cue.What);
+        Assert.False(checks.Expect.Single(e => e.Name.StartsWith("R W1", StringComparison.Ordinal)).Cue!.Free);
+        Parse("""{ "runFor": 1, "expect": [ {"name": "x", "on": "flicker", "what": "backward", "who": "A", "speed": 0.3, "deg": 120, "for": 1, "free": true} ] }""", out var misplaced);
+        Assert.Contains(misplaced, p => p.Contains("free belongs to a creep flicker cue", StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// ⭐ <c>CE-13436</c> (the user, watching <c>lc-showcase-square</c>) — <c>flicker</c> <c>what: field</c>: a beacon that goes on and off holds, one that came on once does not; <c>close</c> with <c>around</c> and
     /// <c>gesturing</c>: two medics TREATING the same casualty hold, two treating one each, or a second one only standing by, do not. 🔴 Red-proof: counting each medic near ANY casualty ⇒ "one each" holds ⇒ red.
@@ -4163,13 +4178,13 @@ public sealed class ScenarioChecksTests
         Assert.Equal((false, true), (v["Driver"].Ok, v["Drunk"].Ok));
     }
 
-    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block and one weaving ±60° do not.
+    /// <summary>⭐ <c>CE-13461</c> — <c>flicker what turn</c>: a vehicle that circles in a junction (5 m radius, 240°) holds; one turning a corner (90°), one that goes 270° round a city block, one weaving ±60° and one that stands between two turns do not.
     /// 🔴 Red-proofs: the place not asked ⇒ the block · the way it turns not asked ⇒ the weaver.</summary>
     [Fact]
     public void CE13461_Flicker_Turn_ACircleInAJunction_NotACornerNorABlock()
     {
         string Row(string who) => "{\"name\": \"" + who + "\", \"on\": \"flicker\", \"what\": \"turn\", \"who\": \"" + who + "\", \"deg\": 200, \"m\": 15}";
-        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver" }.Select(Row)) + "] }", out var problems);
+        var checks = Parse("{ \"runFor\": 30, \"expect\": [" + string.Join(",", new[] { "Circler", "Corner", "Block", "Weaver", "Parker" }.Select(Row)) + "] }", out var problems);
         Assert.Empty(problems);
         var world = new EntityRepository();
         world.RegisterComponent<NetworkIdentity>();
@@ -4191,11 +4206,13 @@ public sealed class ScenarioChecksTests
             Car("Corner", 2, t * 3f, t > 6 ? (t - 6) * 3f : 0f, Math.Clamp((t - 4) * 30f, 0f, 90f));
             Car("Block", 3, 40f * MathF.Sin(a), 40f - 40f * MathF.Cos(a), t * 22f);
             Car("Weaver", 4, t, 0f, t % 2 == 0 ? 0f : 60f);
+            int q = t < 6 ? t : t < 8 ? 6 : t - 2;   // turns into a yard, stands two samples, turns on out of it
+            Car("Parker", 5, 3f * MathF.Sin(q * 0.44f), 3f - 3f * MathF.Cos(q * 0.44f), q * 25f);
             book.Observe(t);
         }
         book.Finish(13);
         var v = book.Verdicts().ToDictionary(x => x.Name);
-        Assert.Equal((true, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok));
+        Assert.Equal((true, false, false, false, false), (v["Circler"].Ok, v["Corner"].Ok, v["Block"].Ok, v["Weaver"].Ok, v["Parker"].Ok));
         Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "flicker", "who": "A", "what": "turn", "deg": 200}] }""", out var bad);
         Assert.Contains(bad, p => p.Contains("needs m", StringComparison.Ordinal));
     }

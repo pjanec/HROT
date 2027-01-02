@@ -1193,6 +1193,13 @@ namespace CarKinem.Systems
                         }
                     }
                     keptPlanar = (pos2D - stepFrom) / dt;
+                    // ⭐ CE-13468 (the coordinator's answer 2) — a CIVILIAN whose dodge the guard turned into a slide along the wall turns to the slide (at his rate)
+                    //   and walks it, instead of sliding on facing the wall. 📐 crowd-panic Concertgoer 128: facing −133°, slid east for 2 s (W1). A soldier as before.
+                    if (civilian && keptPlanar.Value.LengthSquared() > HumanGait.StopSnapMps * HumanGait.StopSnapMps)
+                    {
+                        fwd2D = fwd0;
+                        yawRate = HumanGait.FacingTurn(ref fwd2D, keptPlanar.Value, dt, gaitTurnRate) / dt;
+                    }
                 }
             }
 
@@ -3127,6 +3134,9 @@ namespace CarKinem.Systems
             return aside * share;
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — from this speed (m/s) a swing is kept within need; creeping among people it gives them all the room it can (📐 CE-13434's boxed-in ambulance: at 1 m/s its flank brushed an onlooker).</summary>
+        public const float SteadyFromMps = 2.5f;
+
         /// <summary>
         /// ⭐⭐ <c>CE-13461</c> — a vehicle going round what STANDS in its way turns no farther off it than clears that: to the side the avoidance chose, by the angle that brings its flank past by the time its nose is there. 📐 <c>lc-showcase-armed-response</c>,
         /// 68 s: an officer had stepped 0.8 m into its lane; 1.5 m to the side would do, the push of the avoidance (made for movers) swung the car 39° and 3.5 m out, then back. 0 B.
@@ -3831,7 +3841,7 @@ namespace CarKinem.Systems
                 preferredVel, selfPos, selfVel, neighborData.Slice(0, k),
                 space, @params.MaxSpeedFwd,
                 byIntent: @params.Class == VehicleClass.Pedestrian);   // ⭐ CE-18078 — a walker held up still steps round (vehicles as before)
-            return allStand && @params.Class != VehicleClass.Pedestrian ? NoWiderThanNeeded(answer, preferredVel, selfPos, in @params, standing.Slice(0, k)) : answer;
+            return allStand && @params.Class != VehicleClass.Pedestrian && selfVel.LengthSquared() > SteadyFromMps * SteadyFromMps ? NoWiderThanNeeded(answer, preferredVel, selfPos, in @params, standing.Slice(0, k)) : answer;
         }
     }
 }
