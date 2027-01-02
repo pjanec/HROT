@@ -20,6 +20,12 @@
    "who": "Robber",
    "of": "Police station strike 1 #1",
    "how": "seated"
+  },
+  "robberHides": {
+   "on": "still",
+   "who": "Robber",
+   "m": 1.0,
+   "for": 10
   }
  },
  "expect": [
@@ -254,6 +260,16 @@
     "value": 0
    },
    "after": "(F7) the officer finds him and cuffs him"
+  },
+  {
+   "name": "REALISM (CE-13478): where he hides, the street he fled cannot see him — never exposed to his victim while he lies low (the 20 s after he settles; the arrest later walks him out, rightly)",
+   "never": {
+    "on": "exposed",
+    "who": "Robber",
+    "by": "Victim"
+   },
+   "after": "robberHides",
+   "before": "robberHides+20"
   }
  ]
 }

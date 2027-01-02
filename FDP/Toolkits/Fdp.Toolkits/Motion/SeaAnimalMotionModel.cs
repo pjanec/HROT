@@ -52,7 +52,7 @@ namespace Fdp.Toolkit.Motion
         public LocomotionClass Class => LocomotionClass.SeaAnimal;
 
         /// <summary>Speeding up and slowing down (m/s²); the turning rate (rad/s) and the sideways pull it turns at (m/s²); how fast it climbs and dives at most (m/s) and how soon it is at its depth (s).</summary>
-        public const float AccelMps2 = 5f, MaxYawRate = 1.6f, TurnMps2 = 7f, MaxVerticalMps = 3f, DepthSeconds = 0.6f;
+        public const float AccelMps2 = 5f, MaxYawRate = 1.8f, TurnMps2 = 12f, MaxVerticalMps = 3f, DepthSeconds = 0.6f;
         /// <summary>The least water under it (m), the least depth it swims at, the room it keeps off a hull (m), and how far ahead it looks for both (s of its way, at least <see cref="LookMinM"/>).</summary>
         public const float MinWaterM = 1.6f, MinDepthM = 0.3f, HullRoomM = 1f, LookSeconds = 2.5f, LookMinM = 7f;
         /// <summary>The most it pitches and rolls while it swims (degrees).</summary>

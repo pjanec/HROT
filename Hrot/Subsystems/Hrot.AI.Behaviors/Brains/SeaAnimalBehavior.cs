@@ -254,9 +254,11 @@ namespace Hrot.AI.Behaviors.Brains
             facing = facing.LengthSquared() > 1e-4f ? Vector2.Normalize(facing) : Vector2.UnitX;
             float d = from.Length();
             bool behind = d > 1e-3f && Vector2.Dot(from / d, facing) < -0.35f;   // ⭐ out of the 220° a man sees
-            if (d <= LungeFromM && behind) { ws.Wants = AnimalMode.Lunge; return NodeStatus.Running; }
+            var nose3 = Vector3.Transform(Vector3.UnitX, world.GetComponentRO<SimTransform>(self).Rotation);
+            bool linedUp = d > 1e-3f && Vector2.Dot(new Vector2(nose3.X, nose3.Y), -from / d) > 0.93f;   // ⭐ its nose on him: ⛔ run from any heading it swept past him and turned up before his eyes
+            if (d <= LungeFromM && behind && linedUp) { ws.Wants = AnimalMode.Lunge; return NodeStatus.Running; }
             // ⭐ round him, never through his sight: while it is before him it makes for his side first
-            var goal = at - facing * BehindM;
+            var goal = behind && d <= BehindM * 1.7f ? at : at - facing * BehindM;   // behind him: it turns on him
             if (!behind && d < BehindM * 3f)
             {
                 var side = new Vector2(-facing.Y, facing.X);

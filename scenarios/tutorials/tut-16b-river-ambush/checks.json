@@ -1,0 +1,80 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T16_Fighting_Aboard.md - an answer key of tutorial T16 (CE-13180), built in the editor UI only on coast. What: a Swift boat is ordered up the river into the lagoon. Two men with rifles lie on the west bank, beside the deep reach. Judge: her guns answer the fire; she drives through and never stops between them; she never runs aground, and she reaches the lagoon. Whom she hits is not judged.",
+  "runFor": 130,
+  "golden": true,
+  "anchors": {
+    "in the kill zone": {
+      "on": "near",
+      "who": "Blue Swift",
+      "point": [
+        484,
+        740
+      ],
+      "within": 60
+    },
+    "in the lagoon": {
+      "on": "near",
+      "who": "Blue Swift",
+      "point": [
+        725,
+        770
+      ],
+      "within": 25
+    }
+  },
+  "expect": [
+    {
+      "name": "the men on the bank open fire on her",
+      "on": "shot",
+      "by": "*Ambusher",
+      "target": "*Blue"
+    },
+    {
+      "name": "her guns answer",
+      "on": "shot",
+      "by": "*Blue ",
+      "at": "*Ambusher",
+      "before": 100
+    },
+    {
+      "name": "she drives through into the lagoon",
+      "on": "near",
+      "who": "Blue Swift",
+      "point": [
+        725,
+        770
+      ],
+      "within": 25,
+      "before": 120
+    },
+    {
+      "name": "REALISM: she never stops in the kill zone",
+      "never": {
+        "on": "still",
+        "who": "Blue Swift",
+        "m": 2,
+        "for": 5
+      },
+      "after": "in the kill zone",
+      "before": "in the lagoon"
+    },
+    {
+      "name": "REALISM: she never runs aground",
+      "never": {
+        "on": "field",
+        "who": "Blue Swift",
+        "path": "NavigationStatus.Phase",
+        "op": "==",
+        "value": "Aground"
+      }
+    },
+    {
+      "name": "REALISM: no round of hers strikes the boat",
+      "never": {
+        "on": "shot",
+        "by": "*Blue ",
+        "hit": "Blue Swift"
+      }
+    }
+  ]
+}

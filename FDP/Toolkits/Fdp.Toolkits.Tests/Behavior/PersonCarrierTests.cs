@@ -87,6 +87,20 @@ namespace Fdp.Toolkit.Behavior.Tests
             Assert.Equal(CarryMode.Carried, _world.GetComponentRO<IsEmbarkedTag>(down2).Mode);
         }
 
+        /// <summary>⭐⭐ <c>R-4483</c> (user, 2027-01-02; CE-13462 ②) — a DEAD man is down too: he is lifted (onto the stretcher), by a carrier in the fight; a dead
+        /// carrier carries nobody. 🔴 Red-proof: the gate back to incapacitated only ⇒ the dead man is refused ⇒ red.</summary>
+        [Fact]
+        public void R4483_ADeadMan_IsCarried_TooByACarrierInTheFight()
+        {
+            var carrier = Soldier(100f);
+            var dead = Soldier(0f);
+            var deadCarrier = Soldier(0f);
+            var body2 = Soldier(0f);
+            Assert.Equal(EmbarkResult.Invalid, Embarkation.TryEmbark(_world, body2, deadCarrier, mode: CarryMode.Carried));
+            Assert.Equal(EmbarkResult.Applied, Embarkation.TryEmbark(_world, dead, carrier, mode: CarryMode.Carried));
+            Assert.Equal(carrier, _world.GetComponentRO<IsEmbarkedTag>(dead).VehicleEntity);
+        }
+
         /// <summary>⭐ <c>CE-18121</c> — two men raise one casualty in the same tick: the first has him, the second is refused and keeps his hands free; once he is set down the second may take him.
         /// ✅ Red-proof: HeldBy answers false ⇒ both lists name him ⇒ red (📐 ir-incident-medics: he jumped between two medics every frame).</summary>
         [Fact]

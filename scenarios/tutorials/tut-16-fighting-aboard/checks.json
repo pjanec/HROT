@@ -1,0 +1,86 @@
+{
+  "$doc": "docs/presentation/tutorials/TUTORIAL_T16_Fighting_Aboard.md - an answer key of tutorial T16 (CE-13180), built in the editor UI only on coast. What: a Swift boat with her own crew sails east between two enemy speedboats, one off her port bow, one astern. Nobody tells the gunners whom to shoot. At 12 s a man on her foredeck walks to the aft deck. Judge: the tub gun takes the boat ahead and the aft gun the one astern, both at once; the aft gun never fires over the bow; no round strikes the boat itself; the man walks along the side deck while she sails and fights, never through the pilot house and never into the sea.",
+  "runFor": 75,
+  "golden": true,
+  "expect": [
+    {
+      "name": "the tub gun fires at the boat ahead",
+      "on": "shot",
+      "by": "Blue Tub Gun",
+      "target": "Red Boat Ahead",
+      "before": 30
+    },
+    {
+      "name": "the aft gun fires at the boat astern",
+      "on": "shot",
+      "by": "Blue Aft Gun",
+      "target": "Red Boat Astern",
+      "before": 30
+    },
+    {
+      "name": "both at once: the aft gun fires on after the tub gun has opened fire",
+      "on": "shot",
+      "by": "Blue Aft Gun",
+      "target": "Red Boat Astern",
+      "after": "the tub gun fires at the boat ahead",
+      "before": 10
+    },
+    {
+      "name": "REALISM: the aft gun never fires over the bow",
+      "never": {
+        "on": "shot",
+        "by": "Blue Aft Gun",
+        "target": "Red Boat Ahead"
+      },
+      "before": 20
+    },
+    {
+      "name": "REALISM: no round of hers strikes the boat or her men",
+      "never": {
+        "on": "shot",
+        "by": "*Blue",
+        "hit": "Blue Swift"
+      }
+    },
+    {
+      "name": "the man walks to the aft deck",
+      "on": "near",
+      "in": "Blue Swift",
+      "who": "Deck Hand",
+      "point": [
+        -4.6,
+        0.8,
+        1.0
+      ],
+      "within": 0.8,
+      "dz": 0.5,
+      "before": 40
+    },
+    {
+      "name": "REALISM: he never walks through the pilot house",
+      "never": {
+        "on": "throughwall",
+        "who": "Deck Hand",
+        "of": "Blue Swift"
+      }
+    },
+    {
+      "name": "REALISM: he is never in the water",
+      "never": {
+        "on": "field",
+        "who": "Deck Hand",
+        "path": "StanceStatus.Swimming",
+        "op": "==",
+        "value": 1
+      }
+    },
+    {
+      "name": "he is aboard, standing, at the end",
+      "on": "aboard",
+      "who": "Deck Hand",
+      "of": "Blue Swift",
+      "how": "standing",
+      "atEnd": true
+    }
+  ]
+}

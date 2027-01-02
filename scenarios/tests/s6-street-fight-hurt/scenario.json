@@ -1,0 +1,275 @@
+{
+ "$meta": {
+  "docType": "Hrot.Scenario",
+  "schemaVersion": 1
+ },
+ "header": {
+  "subsystemType": "Hrot.Scenario",
+  "schemaVersion": "1.0",
+  "terrainName": "living-town",
+  "description": "What: Living City S6 E3 (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13; CE-13472 ⑥, R-4484) - A MAN IS HURT IN THE STREET FIGHT. Two men fight on an empty pavement; Fighter B was hurt before it began and one blow is too much for him. A police car on its beat sees them and stops. Its officer calls an ambulance for the hurt man, arrests the one who keeps on, seats him in the car - and does not drive off: he gives the hurt man first aid and stays by him until the ambulance has him. Judge: the hurt man is attended within 30 s of the arrest, he is not arrested himself, and the police car leaves only when he is in the ambulance. Fail: the officer gets in and drives away past a wounded man. Check: scripts/scenario-regression.sh s6-street-fight-hurt"
+ },
+ "entities": {
+  "13378001-0000-4000-8000-000000000001": {
+   "SimTransform": {
+    "Position": [
+     92.8,
+     73.5,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     -0.7071068,
+     0.7071068
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 660
+   },
+   "EntityInfo": {
+    "Name": "Hospital",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "hospital"
+   },
+   "DroneStock": {
+    "Type0": 176,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378001-0000-4000-8000-000000000002": {
+   "SimTransform": {
+    "Position": [
+     188,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 662
+   },
+   "EntityInfo": {
+    "Name": "Police station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "police"
+   },
+   "DroneStock": {
+    "Type0": 178,
+    "Type1": 428,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 2,
+    "Count1": 1,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378001-0000-4000-8000-000000000003": {
+   "SimTransform": {
+    "Position": [
+     40,
+     40,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 8813
+   },
+   "EntityInfo": {
+    "Name": "Emergency services"
+   },
+   "MacroInstance": {
+    "Macro": "services/emergency-services",
+    "Args": {}
+   }
+  },
+  "13378001-0000-4000-8000-000000000004": {
+   "SimTransform": {
+    "Position": [
+     60,
+     157,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 663
+   },
+   "EntityInfo": {
+    "Name": "News station",
+    "ForceId": "Neutral"
+   },
+   "RefKey": {
+    "Value": "news"
+   },
+   "DroneStock": {
+    "Type0": 429,
+    "Type1": 0,
+    "Type2": 0,
+    "Type3": 0,
+    "Type4": 0,
+    "Type5": 0,
+    "Type6": 0,
+    "Type7": 0,
+    "Count0": 1,
+    "Count1": 0,
+    "Count2": 0,
+    "Count3": 0,
+    "Count4": 0,
+    "Count5": 0,
+    "Count6": 0,
+    "Count7": 0,
+    "Launched": 0,
+    "Recovered": 0
+   }
+  },
+  "13378001-0000-4000-8000-000000000040": {
+   "SimTransform": {
+    "Position": [
+     28,
+     150,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "TkbIdentity": {
+    "TkbType": 178
+   },
+   "EntityInfo": {
+    "Name": "Patrol 1",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "CityPatrol",
+    "Params": {
+     "PatrolRadiusMetres": 400
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13472600-0000-4000-8000-00000000000a": {
+   "SimTransform": {
+    "Position": [
+     95,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "Health": {
+    "Current": 100,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Fighter A",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "StreetFight",
+    "Params": {
+     "opponent": "13472600-0000-4000-8000-00000000000b",
+     "stubborn": true,
+     "quarrel": 0,
+     "blows": true
+    },
+    "Origin": "Superior"
+   }
+  },
+  "13472600-0000-4000-8000-00000000000b": {
+   "SimTransform": {
+    "Position": [
+     101,
+     142,
+     0
+    ],
+    "Rotation": [
+     0,
+     0,
+     1,
+     0
+    ]
+   },
+   "Health": {
+    "Current": 61,
+    "Max": 100
+   },
+   "TkbIdentity": {
+    "TkbType": 1101
+   },
+   "EntityInfo": {
+    "Name": "Fighter B",
+    "ForceId": "Neutral"
+   },
+   "Behavior": {
+    "Name": "StreetFight",
+    "Params": {
+     "opponent": "13472600-0000-4000-8000-00000000000a",
+     "stubborn": false,
+     "quarrel": 0,
+     "blows": true
+    },
+    "Origin": "Superior"
+   }
+  }
+ }
+}

@@ -1,13 +1,42 @@
 <!--STATUS
 state: LIVE
-updated: 2026-12-25
-current-answer: §1 what it teaches · §2 the INVENTORY · §3 takes (to be walked)
+updated: 2027-01-02
+current-answer: §0 the answer keys and the final takes · §1 what it teaches
+stale-below: §3 (the takes as first walked, 2026-12-25) — superseded by §0
 related-designs:
   - docs/presentation/PLAN_Tutorials.md — §1 what done means · R6 (this row)
   - docs/presentation/tutorials/TUTORIAL_T11_From_The_Sea.md — T11 first: the same boat family and the same water
   - docs/DESIGN_Simulated_User_Input.md — the camera recipe and the picker-search trap every walk now needs
 -->
 # T16 — Fighting aboard  *(reserve row R6, CE-13180)*
+
+## 0 · The answer keys and the final takes — walked `2027-01-02`, through the UI only
+
+On `coast`, golden recorded: `tut-16-fighting-aboard` ⭐ **PASS 9 / 9** · `tut-16b-river-ambush` ⭐ **PASS 6 / 6**
+
+### A. Two guns, and a man on the deck — `tut-16-fighting-aboard`
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 16.1 | 🖥 | **coast** ▸ Friendly **Swift boat (PCF)**, dragged east at (900, 350); Hostile **Speedboat** ahead to port (1300, 480) and one astern (500, 300) | A gunboat, with her crew and two guns. An enemy ahead. Another behind. |
+| 16.2 | 🖥 | *Unit ▸ Name*: *Blue Tub Gun*, *Blue Aft Gun* and the boats | Two guns. Two names. |
+| 16.3 | 🖥 | zoom in; *Add Entity* over open water ▸ **Rifleman** ▸ a **click** on her foredeck | Click on the deck, and he stands on the deck. |
+| 16.4 | 🖥 | the boat ▸ **Move to location**, 300 m east, *Speed* 4 ▸ **Apply** | She just drives. |
+| 16.5 | 🖥 | the man ▸ **Wait** 0.2 min ▸ **Move to location** ▸ *On* the boat ▸ *Location* −4.6, 0.8, 1.0, *Speed* 1.4 ▸ **Apply** | On the boat: now it is a place on her deck, wherever she is. |
+| 16.6 | 🎬 | Preview: both guns open up within a second | Nobody told them whom. Each takes what its gun can reach. |
+| 16.7 | 🎬 | the man walks aft along the side deck | And he walks past the pilot house, while she fights. |
+
+### B. Up the river — `tut-16b-river-ambush`
+
+| # | type | the take (on screen) | subtitle |
+|---|---|---|---|
+| 16.8 | 🖥 | **coast** ▸ Friendly **Swift boat (PCF)** off the river mouth (480, 580); Hostile **Insurgent** ×2 on the west bank (445, 725), (447, 755), dragged east ▸ each **Hold** ▸ **Apply** | Two men on the bank, where the river is narrow. |
+| 16.9 | 🖥 | the boat ▸ **Move to location** ▸ the lagoon (725, 770), *Arrival radius* 10 ▸ **Apply** | One order: up the river. |
+| 16.10 | 🎬 | Preview: her guns answer, she keeps going | She does not stop to fight. She drives through. |
+
+**Weak spots — shown, not hidden:** a **drag** on a deck puts the man where the drag ENDS up in the water past the bow: on a deck, click. An ordinary speedboat sinks after about six rounds, so the double fight is short. Giving each gun an order of its own was not tried: the crew chose.
+
+**Editor gaps found:** none to fix. ⭐ *Combat posture* (a behaviour, not an order) lists 23 fields: it is the technical author's form ([Mission Plan Editor](../../UX/DESIGN_Mission_Plan_Editor.md) Q1); the lesson uses **Hold**.
 
 ## 1 · ⭐ What it teaches
 
