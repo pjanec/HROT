@@ -7,7 +7,7 @@
   "subsystemType": "Hrot.Scenario",
   "schemaVersion": "1.0",
   "terrainName": "living-town",
-  "description": "What: Living City S6 E6 - AN ESCAPED BUFFALO (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md section 17 (CE-13379)). A buffalo has got loose and runs through a street of living-town, frightened by the people about it; it tosses who stands in its way. People run from it; some phone the police. One patrol car comes; its officer looks for it and shoots it while it is dangerous. Judge: the buffalo runs from people and not at them on purpose; people get out of its way; one car comes; the officer never fires into the people."
+  "description": "What: Living City S6 E6 - AN ESCAPED BUFFALO, SHOT FROM A HELICOPTER (docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md sections 17.3b and 17.3c, CE-13465). A buffalo has got loose and runs through a street of living-town; it tosses who stands in its way. People run from it; some phone the police. One patrol car comes; its officers stay in the car, report a large animal and follow it from a distance. The police send a Bell H-13: it circles the buffalo counter-clockwise, and the sniper in its open left door shoots it. The helicopter flies home and lands, the car drives home, people calm down. Judge: nobody goes after the buffalo on foot; it is always on the sniper's side of the helicopter; he hits nothing else; a minute later nobody is in panic."
  },
  "entities": {
   "13379000-0000-4000-8000-000000000001": {
@@ -345,7 +345,8 @@
      "building": "police",
      "cars": 2,
      "drones": 0,
-     "armed": 0
+     "armed": 0,
+     "marksman": 1
     }
    }
   },

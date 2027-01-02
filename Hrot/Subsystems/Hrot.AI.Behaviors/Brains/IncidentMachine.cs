@@ -157,7 +157,7 @@ namespace Hrot.AI.Behaviors.Brains
         /// <summary>⭐ <c>CE-13432</c> S3 — a closed incident's slot is freed <see cref="IncidentPicture.HoldSeconds"/> after it closed, its scene sensors with it.</summary>
         public static void Reuse(ref IncidentBook book, int slot, Entity self, EntityRepository world, SimInstant now)
         {
-            if (now - book.Slots[slot].ClosedAt < IncidentPicture.HoldSeconds) return;
+            if (now - book.Slots[slot].ClosedAt < book.Slots[slot].KeptSeconds) return;
             IncidentScene.DropSensors(slot, self, world);
             book.Slots[slot] = default;
         }

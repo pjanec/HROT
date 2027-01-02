@@ -1777,7 +1777,7 @@ graph TD
 
 *Proven solution: a police marksman (or a wildlife officer) shooting a dangerous loose animal — from a vehicle or a helicopter — is what is done when it cannot be contained; a tranquilliser dart is the gentler real option, set aside here by the user for simplicity (same picture, no new sedation mechanism).*
 
-### 17.3c How it is built (CE-13465) *(drone, `2027-01-01`; build-state: DESIGN)*
+### 17.3c How it is built (CE-13465) *(drone, `2027-01-01`; build-state: BUILT; as-built notes at the end of the section)*
 
 **INVENTORY** *(graph: `search_graph(name_pattern=".*(AirAttack|AirAmbulance|Helicopter|DoorGun|AnimalControl|…).*", label="Class")`; grep: `SearchCircle`, `FireFromSeat`, `EmergencyService.`, `DangerousAnimal`, `IsAircraft(`; ⚠ coverage cannot be checked through the CLI)*
 
@@ -1786,7 +1786,7 @@ graph TD
 | a helicopter circling counter-clockwise | ✅ `AirAttackNodes.SearchCircle`: always +30° ahead, counter-clockwise; flown by `WatchOrbitBehavior` (police, news) and the drones | ⭐ the same circle, its centre on the animal |
 | `AirAttackBehaviors` door-gun orbit (+1 = left) | ✅, but it fires WEAPON SYSTEMS mounted in the doors (`32 + k`), from 400 m | ⛔ not used: the sniper has his own rifle, no mount |
 | a man firing his own rifle from an open seat | ✅ firing seats (the motorcycle's pillion: `Exposed` + traverse arc), `PostureNodes.Fire`, the arc kept by `AimAndFireExecutor` | ⭐ seat 1 is such a seat |
-| firing at an animal | ✅ `PostureNodes.Fire(…, animal)` as `AnimalControl` does · ⛔ `FireFromSeat` takes enemies only, within 60 m | ⭐ an ordered target |
+| firing at an animal | ✅ `PostureNodes.Fire(…, animal)` as `AnimalControl` does · ⛔ `FireFromSeat` takes enemies only, within 60 m · ⛔ `FireAtTarget` fires at what a man REMEMBERS, and a calm animal is kept out of every memory (CE-3453) | ⭐ his own eyes and an ordered target |
 | the HQ sending a special unit kept at the police station | ✅ `EmergencyService.ArmedResponse` (held by a Police station), `NearestStation(air: true)`, `Launch`, `FreeHelicopter` | ⭐ one more service |
 | the officer's job at an animal | ✅ `AnimalControlBehavior`, given by `IncidentScene.OrderArrest` | ⭐ he looks from the car first |
 | home after the incident | ✅ `WatchOrbitOrder.GoHome` (CE-13432 S3) | ⭐ as it is |
@@ -1803,8 +1803,8 @@ classDiagram
   class IncidentScene { <<existing>> OrderArrest }
   class AnimalControlBehavior { <<existing>> +Look: from the car first NEW }
   class FollowAnimalBehavior { <<NEW, on the police car>> Tick }
-  class AnimalShootFromAirBehavior { <<NEW, on the helicopter>> Tick }
-  class ShootFromSeatBehavior { <<NEW, on the sniper>> Tick }
+  class AnimalHuntFromAirBehavior { <<NEW, on the helicopter>> Tick }
+  class ShootAnimalBehavior { <<NEW, on the sniper>> Tick }
   class AirAttackNodes { <<existing>> SearchCircle }
   class WatchOrbitBehavior { <<existing>> GoHome }
   class AnimalInView { <<existing>> NoticedBy SeenBy }
@@ -1812,13 +1812,13 @@ classDiagram
   AnimalControlBehavior ..> RequestKind : reports a large animal
   RequestKind ..> IncidentPicture : MarksmanWanted
   SupportCommandBehavior --> IncidentPicture
-  SupportCommandBehavior ..> AnimalShootFromAirBehavior : order
+  SupportCommandBehavior ..> AnimalHuntFromAirBehavior : order
   SupportCommandBehavior ..> WatchOrbitBehavior : released, home
   IncidentScene ..> FollowAnimalBehavior : order to the car
-  AnimalShootFromAirBehavior ..> AirAttackNodes
-  AnimalShootFromAirBehavior ..> ShootFromSeatBehavior : order to the sniper
-  AnimalShootFromAirBehavior ..> AnimalInView
-  ShootFromSeatBehavior ..> PostureNodes
+  AnimalHuntFromAirBehavior ..> AirAttackNodes
+  AnimalHuntFromAirBehavior ..> ShootAnimalBehavior : order to the sniper
+  AnimalHuntFromAirBehavior ..> AnimalInView
+  ShootAnimalBehavior ..> PostureNodes
   FollowAnimalBehavior ..> AnimalInView
 ```
 *What the prose cannot show: three new behaviours and no new dispatch: every arrow from the HQ goes through an order that exists for the ambulance and police helicopters.*
@@ -1838,10 +1838,10 @@ sequenceDiagram
   else one that gores
     O-->>HQ: report: a large animal, where it is
     HQ->>C: FollowAnimal
-    HQ->>H: launch from the station, then ShootFromAir
+    HQ->>H: launch from the station, then AnimalHuntFromAir
   end
   loop while it lives
-    C->>C: 30 to 60 m from it, nobody gets out
+    C->>C: drives on past 55 m, stops at 40 m, nobody gets out
     C-->>HQ: where it is now
     H->>H: finds it itself, circles it counter-clockwise
     H->>M: shoot it
@@ -1859,8 +1859,8 @@ graph TD
   SC --> IS["IncidentScene.OrderArrest"]
   BRAIN --> AC["AnimalControl on the officer"]
   BRAIN --> FA["FollowAnimal on the police car"]
-  BRAIN --> SA["ShootFromAir on the H-13"]
-  BRAIN --> SS["ShootFromSeat on the sniper"]
+  BRAIN --> SA["AnimalHuntFromAir on the H-13"]
+  BRAIN --> SS["ShootAnimal on the sniper"]
   SS --> WB["weapon phase: AimAndFireExecutor keeps the arc and the line of fire"]
   DG["AirAttack DoorGunOrbit"]
   classDef dead fill:#fff0f0,stroke:#c00
@@ -1874,8 +1874,18 @@ graph TD
 | H2 | ⭐ the HQ learns it is a large animal from its OFFICER's report (`Gores`), not from the caller | DONE WHEN ③; a caller's words do not say how dangerous it is |
 | H3 | ⭐ the police car follows it with the place its crew SEE it at; out of sight: where it was last seen | nobody reads another's position |
 | H4 | ⭐ orbit 60 m round it, 35 m up, about 15 m/s (starters, to be measured) | inside the M24's sure range from a moving seat; clear of roofs. ⚠ Over houses the height is over the highest roof inside the circle |
-| H5 | ⭐ single aimed shots; ⛔ never with a person near the line of fire or within 5 m behind the animal | DONE WHEN ⑤; the weapon brain keeps the line, the 5 m is new |
+| H5 | ⭐ aimed shots, 2.5 s apart; ⛔ none with a neutral on the line of fire (`LineOfFire.BlockedByNeutral`, in the weapon) | DONE WHEN ⑤. ⛔ SUPERSEDED: a 5 m rule of its own behind the animal: the weapon's own test covers it |
 | H6 | ⭐ the fear goes by itself: a dead animal is not `Dangerous` | DONE WHEN ⑦ is measured, not built |
+
+**As built — what the runs taught** *(`2027-01-02`)*
+
+| 📐 `s6-buffalo` | ⇒ |
+|---|---|
+| the sniper circled the standing buffalo for four minutes with `FireAtTarget` and never raised his rifle | `ShootAnimal`: he shoots what he SEES; the order designates the animal, which lifts the hold on a neutral for it alone |
+| the police car stood where the buffalo had died for 65 s: closing sends home only what stands at a stand of the scene | a car that FOLLOWED goes home from where it is |
+| a passer-by phoned the sniper's shots in 64 s after it was over; the HQ had forgotten the incident after 60 s, opened a MAJOR one, and the two policemen cordoned a street | a closed animal incident is kept 300 s (`IncidentPicture.KeptSeconds`) |
+
+The pilot and the sniper need nothing from the HQ after the order: home and the landing are the helicopter's own. The police station macro has `marksman` (default 0), so no other scenario gets the helicopter.
 
 ### 17.4 Rails and scenarios
 
