@@ -18,13 +18,18 @@ namespace Hrot.AI.Behaviors.Brains
     /// ⭐⭐ <c>CE-13378</c> (📄 docs/designs/city-life/DESIGN_Living_City_Everyday_Calls.md §13) — <c>BreakUpFight</c>: the officer gets out, walks up to the fight, tells them to stop
     /// (<see cref="UtteranceKind.Warning"/>, twice), and arrests the man whose fists are still up (<see cref="ArrestBehavior"/>). Everybody stopped, or nobody there ⇒ back to the car.
     /// <para>⭐ He knows a fight by what anybody sees: raised fists. ⭐ He writes only himself.</para>
+    /// <para>⭐⭐ <c>CE-13472</c> ⑥ (R-4484, the user: <i>"yes to both leans"</i>) — WHOEVER IS LEFT HURT IS ATTENDED: seeing him he tells the HQ at once (a man down: its ambulance comes), and when the
+    /// fight is over — his prisoner in the car, or nobody to arrest — he gives first aid (<see cref="TreatCasualtyNodes"/>, the one treatment step) and stays by him until the ambulance has taken him.
+    /// 📐 the user, live: with everybody down "found no one alive to arrest, getting back to car and leaving".</para>
     /// </summary>
     public static class BreakUpFightBehavior
     {
         public const float StandOffM = 4f, LookM = 20f, WarnSeconds = 5f, NobodySeconds = 6f, SettleSeconds = 5f, ShoutSeconds = 3f;
+        /// <summary>How often he looks round for the hurt (s), and how long he stays by a man he has treated (s).</summary>
+        public const float LookRoundSeconds = 0.5f, StaysSeconds = 180f;
         private const float WalkSpeed = 1.8f;
 
-        public enum Phase : byte { Out = 0, WalkUp = 1, Warned = 2, Settle = 3, Arrest = 4, Board = 5 }
+        public enum Phase : byte { Out = 0, WalkUp = 1, Warned = 2, Settle = 3, Arrest = 4, Board = 5, Aid = 6, Stay = 7 }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct BreakUpFightParams { public Entity Vehicle; public Vector3 Scene; }
@@ -39,6 +44,11 @@ namespace Hrot.AI.Behaviors.Brains
             public EmbarkNodeParams Board;
             public Entity Suspect;
             public ArrestBehavior.ArrestState Arrest;
+            /// <summary>⭐ <c>CE-13472</c> ⑥ — 1 once he has told the HQ of the hurt; when he last looked; whom he treats or stands by; the treatment; when he last said so (<c>CasualtyClaim</c>).</summary>
+            public byte Called;
+            public SimInstant LookedAt, ClaimedAt;
+            public Entity Hurt;
+            public TreatCasualtyNodes.TreatState Treating;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -64,6 +74,7 @@ namespace Hrot.AI.Behaviors.Brains
             var car = p.Vehicle;
             if (car.IsNull || !world.IsAlive(car) || !world.HasComponent<PassengerBuffer>(car) || !world.HasComponent<SimTransform>(car)) return NodeStatus.Failure;
             double now = world.SimulationTime;
+            if (s.Called == 0 && (Phase)s.Phase is not (Phase.Out or Phase.Board)) TellOfTheHurt(ref s, self, world, now);
             switch ((Phase)s.Phase)
             {
                 case Phase.Out:
@@ -78,6 +89,7 @@ namespace Hrot.AI.Behaviors.Brains
                     var man = Fighter(world, self, p.Scene, LookM);
                     var to = man.IsNull ? p.Scene : world.GetComponentRO<SimTransform>(man).Position.AsVector3;
                     if (!man.IsNull) s.Since = (SimInstant)Math.Max(now, 1e-6);
+                    else if (Attends(ref s, self, world, now)) return NodeStatus.Running;   // ⭐ CE-13472 ⑥ — no fight any more, somebody lies there
                     if (Flat(world.GetComponentRO<SimTransform>(self).Position.AsVector3, to) > StandOffM)
                     {
                         Walk(ref s, self, world, to);
@@ -113,7 +125,30 @@ namespace Hrot.AI.Behaviors.Brains
                 case Phase.Arrest:
                 {
                     var job = new ArrestBehavior.ArrestParams { Vehicle = car, Suspect = s.Suspect, Scene = p.Scene, HasScene = 1 };
-                    return ArrestBehavior.Tick(ref job, ref s.Arrest, self, world);   // ⭐ it ends with him back in the car
+                    bool leading = s.Arrest.Phase != (byte)ArrestBehavior.Phase.Board;
+                    var done = ArrestBehavior.Tick(ref job, ref s.Arrest, self, world);   // ⭐ it ends with him back in the car
+                    // ⭐ CE-13472 ⑥ — his man is in the car (or got away): before he gets in himself, whoever is hurt
+                    if (leading && done == NodeStatus.Running && s.Arrest.Phase == (byte)ArrestBehavior.Phase.Board) Attends(ref s, self, world, now);
+                    return done;
+                }
+
+                case Phase.Aid:
+                {
+                    if (now - (double)s.ClaimedAt >= 1.0) { s.ClaimedAt = (SimInstant)now; MedicalResponseBehavior.Claim(world, self, (long)s.Hurt.PackedValue, now); }   // ⭐ he who walks stands still for him
+                    if (TreatCasualtyNodes.Treat(world, self, s.Hurt, TreatCasualtyNodes.DefaultTreatSeconds, ref s.Treating) == NodeStatus.Running) return NodeStatus.Running;
+                    MedicalResponseBehavior.Unclaim(world, self);   // ⭐ the ambulance's crew may have him
+                    s.Treating = default;
+                    Halt(ref s, self, world);
+                    Go(ref s, Phase.Stay, now);
+                    return NodeStatus.Running;
+                }
+
+                case Phase.Stay:   // ⭐ by him until the ambulance has him
+                {
+                    if (now - (double)s.LookedAt < LookRoundSeconds) return NodeStatus.Running;
+                    if (Attends(ref s, self, world, now)) return NodeStatus.Running;   // the next one
+                    bool waits = world.IsAlive(s.Hurt) && Injury.StateOf(world, s.Hurt) is InjuryState.Wounded or InjuryState.Incapacitated && !world.HasComponent<IsEmbarkedTag>(s.Hurt);
+                    return waits && now - (double)s.Since < StaysSeconds ? NodeStatus.Running : Done(ref s, self, world, now);
                 }
 
                 default:
@@ -122,8 +157,45 @@ namespace Hrot.AI.Behaviors.Brains
             }
         }
 
+        /// <summary>Another order while he gives first aid: he gets up, and the hurt man is anybody's again.</summary>
+        [BTreeDeactivator("Hrot.AI.Behaviors.Brains.BreakUpFightBehavior.Tick")]
+        public static void Deactivate_Tick(ref BreakUpFightParams p, ref BreakUpFightState s, Entity self, EntityRepository world)
+        {
+            if ((Phase)s.Phase != Phase.Aid) return;
+            TreatCasualtyNodes.Leave(world, self, ref s.Treating);
+            MedicalResponseBehavior.Unclaim(world, self);
+        }
+
+        /// <summary>⭐ <c>CE-13472</c> ⑥ — he sees somebody hurt: he tells the HQ, once (a call that found no HQ is made again).</summary>
+        private static void TellOfTheHurt(ref BreakUpFightState s, Entity self, EntityRepository world, double now)
+        {
+            if (now - (double)s.LookedAt < LookRoundSeconds) return;
+            s.LookedAt = (SimInstant)now;
+            var me = world.GetComponentRO<SimTransform>(self).Position.AsVector3;
+            var hurt = EmergencyDispatch.NearestHurt(world, self, me, LookM);
+            if (hurt.IsNull) return;
+            if (EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.ManDown, world.GetComponentRO<SimTransform>(hurt).Position.AsVector3, EmergencyDispatch.HurtHeNoticed(world, self, me, LookM)))
+                s.Called = 1;
+        }
+
+        /// <summary>Somebody hurt is left about here: he goes to him.</summary>
+        private static bool Attends(ref BreakUpFightState s, Entity self, EntityRepository world, double now)
+        {
+            s.LookedAt = (SimInstant)now;
+            var hurt = EmergencyDispatch.NearestHurt(world, self, world.GetComponentRO<SimTransform>(self).Position.AsVector3, LookM);
+            if (hurt.IsNull) return false;
+            Halt(ref s, self, world);
+            if (Gestures.Of(world, self) == GestureKind.Warning) Gestures.Set(world, self, GestureKind.None);
+            s.Hurt = hurt;
+            s.Treating = default;
+            s.ClaimedAt = default;
+            Go(ref s, Phase.Aid, now);
+            return true;
+        }
+
         private static NodeStatus Done(ref BreakUpFightState s, Entity self, EntityRepository world, double now)
         {
+            if ((Phase)s.Phase != Phase.Stay && Attends(ref s, self, world, now)) return NodeStatus.Running;
             Halt(ref s, self, world);
             if (Gestures.Of(world, self) == GestureKind.Warning) Gestures.Set(world, self, GestureKind.None);
             Go(ref s, Phase.Board, now);
