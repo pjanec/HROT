@@ -11,7 +11,7 @@ related-designs:
 
 ## 1. Now
 
-**`2027-01-01` 23:40 UTC — 🟡 CE-13468 (people walk believably, [handoff](HANDOFF_Coordinator_To_Terrain_People_Walk_Believably.md), scope frozen at `4cc204022a`) BUILDING.** Before: 23:05 idle. CE-13432 DONE (S1–S3, smoke 76 / 76; [S3 note](NOTE_Terrain_To_Coordinator_CE13432_S3_Done.md)); terrain's row of PLAN_Coordinator_S6_Overnight is finished.
+**`2027-01-02` 07:05 UTC — 🟡 CE-13468 (people walk believably) BUILDING, three questions with the coordinator ([progress note](NOTE_Terrain_To_Coordinator_CE13468_Progress_Questions.md)).** WB-1…5 + the W2 wait built; W3 W4 green in both showcases, W1 green in city-life; left: W2 in a crush, W1 on a wall, R5 (the flee, the panic brain's). Before: `2027-01-01` 23:40 UTC — 🟡 CE-13468 (people walk believably, [handoff](HANDOFF_Coordinator_To_Terrain_People_Walk_Believably.md), scope frozen at `4cc204022a`) BUILDING.
 ### ⭐ `2026-12-31` — HANDOFF_Coordinator_To_Terrain_S6_The_Crowd_At_A_Gate (CE-13376, dispatched `49c07b1cd7`)
 | # | step | state |
 |---|---|---|
