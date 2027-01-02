@@ -166,7 +166,8 @@
     "max": 60,
     "within": 10
    },
-   "after": "patrolBStands"
+   "after": "patrolBStands",
+   "before": "and seated in the back of Patrol B"
   },
   {
    "name": "REALISM: nobody drives the drunk's car away",

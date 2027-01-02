@@ -257,6 +257,7 @@ namespace Hrot.Editor.Director
         private readonly Dictionary<(CheckCue Cue, int Unit), float> _yawAt = new();
         private readonly Dictionary<(CheckCue Cue, int Unit), float> _awayAt = new();   // ⭐ CE-13290 — grows: the distance at `since`
         private readonly CheckCue[] _growsCues;
+        private readonly CheckCue[] _everCues;   // ⭐ CE-13446 — every exists cue with ever: its seen set grows every sample
         private readonly CheckCue[] _headingCues;   // ⭐ CE-4774 — every heading cue: its reference yaw is taken every sample, whether or not its row is judged then (an atEnd row is judged once)   // ⭐ CE-4774 — heading: the yaw at `since`
         // ⭐ CE-2456 — the standing vehicles' cover points of THIS sample (the AI's own live rule), built on the first cover cue that asks
         private List<Fdp.Toolkit.Spatial.Eqs.CoverPoint>? _vehiclePoints;
@@ -291,6 +292,7 @@ namespace Hrot.Editor.Director
             // ⚠ the logs live beside the world and outlast a load: only what happens from now on counts
             var cues = checks.Expect.Select(e => e.Cue).Concat(checks.Anchors.Values).SelectMany(c => c.Tree()).ToArray();
             _headingCues = cues.Where(c => c.On == "heading").ToArray();
+            _everCues = cues.Where(c => c.On == "exists" && c.Ever).ToArray();   // ⭐ CE-13446
             _growsCues = cues.Where(c => c.On == "grows").ToArray();
             _wallCues = cues.Where(c => c.On == "throughwall").ToArray();
             _whileEventCues = cues.Where(c => c.While != null && CheckCue.IsEvent(c.On)).ToArray();
@@ -331,6 +333,7 @@ namespace Hrot.Editor.Director
             ReadRows();
             ResolveReferences();
             for (int i = 0; i < _headingCues.Length; i++) CaptureHeading(_headingCues[i]);
+            for (int i = 0; i < _everCues.Length; i++) ExistsHolds(_everCues[i]);   // ⭐ CE-13446 — an ever cue sees every sample, whether or not its row is judged then (an atEnd row is judged once)
             for (int i = 0; i < _growsCues.Length; i++) CaptureDistance(_growsCues[i]);
             TrackFrame();
             (_crossed, _crossedNow) = (_crossedNow, _crossed);
@@ -552,6 +555,8 @@ namespace Hrot.Editor.Director
                     return PerceivesHolds(c) ? _rel : null;  // ⭐ CE-2476 — per unit
                 case "bunched":
                     return Lasted(c, -1, BunchedHolds(c)) ? _rel : null;
+                case "inhull":
+                    return InHullHolds(c) ? _rel : null;       // ⭐ CE-13490 — per unit
                 case "touch":
                     return Lasted(c, -1, TouchHolds(c)) ? _rel : null;   // ⭐ CE-18128
                 case "hud":
@@ -1037,12 +1042,18 @@ namespace Hrot.Editor.Director
             return false;
         }
 
+        /// <summary>⭐ CE-13446 — an <c>ever</c> exists cue's ids seen so far.</summary>
+        private readonly Dictionary<CheckCue, HashSet<int>> _everSeen = new();
+
         private bool ExistsHolds(CheckCue c)
         {
             if (c.Spec.Who is not { } who) return false;
             int n = 0;
+            HashSet<int>? seen = null;
+            if (c.Ever && !_everSeen.TryGetValue(c, out seen)) _everSeen[c] = seen = new HashSet<int>();   // ⭐ CE-13446 — grown once per cue, not per frame
             foreach (var id in UnitsNamed(who))
-                if (HealthOf(id) is not { } hp || hp > 0f) n++;
+                if (HealthOf(id) is not { } hp || hp > 0f) { n++; seen?.Add(id); }
+            if (seen != null) n = seen.Count;
             return Quantified(c.Quantifier, n, n);
         }
 
@@ -1266,7 +1277,9 @@ namespace Hrot.Editor.Director
                 }
                 else if (c.What is "backward" or "creep" or "snap" or "spin")   // ⭐ CE-13468 — the walking rows (DESIGN_Combat_Realism_Pack §4a)
                 {
-                    if (GaitSample(id) is not { } g) continue;
+                    // ⭐ a walker not walking this sample (down, aboard) breaks any run the row was timing: 📐 crowd-panic Concertgoer 91 slowed at 4.9 s, lay in the
+                    //   blast's drop to 12.6 s and got up through 0.3 m/s in 0.1 s — the skipped samples left the timer running and 4.9 → 12.75 s read as a creep
+                    if (GaitSample(id) is not { } g) { Lasted(c, id, false); continue; }
                     units++;
                     if (Lasted(c, id, !(c.Free && InBodyContact(id)) && GaitBreaks(c, t, g.Yaw, g.Velocity))) held++;
                     continue;
@@ -2015,6 +2028,43 @@ namespace Hrot.Editor.Director
                 _hulls.Add((new CarKinem.Controllers.ParkedHull(at, fwd, length * 0.5f, width * 0.5f), t.Position.Z));
             }
             return false;
+        }
+
+        /// <summary>⭐ <c>CE-13490</c> — <c>inhull</c>: a LIVE man <see cref="AnchorSpec.Who"/> names, on his own feet (no seat, no deck, in no doorway), stands at least <c>m</c> metres inside a vehicle's hull, on its level.
+        /// 📌 The user saw a policeman standing in the middle of his car: he had been authored into a seat somebody else was spawned into, and no row could say it. Quantified.</summary>
+        private bool InHullHolds(CheckCue c)
+        {
+            if (c.Spec.Who is not { } who || (_w.SimWorld ?? _w.World) is not { } world || !world.IsComponentTypeRegistered<CarKinem.Core.VehicleParams>()) return false;
+            _hulls.Clear();
+            foreach (var v in world.Query().With<CarKinem.Core.VehicleParams>().With<SimTransform>().Build())
+            {
+                if (!CarKinem.Controllers.HullClearance.HasHull(in world.GetComponentRO<CarKinem.Core.VehicleParams>(v))) continue;
+                Fdp.Toolkit.Diagnostics.Gizmos.EntityFootprint.Dimensions(world, v, out float length, out float width);
+                if (length <= 2f * c.M || width <= 2f * c.M) continue;
+                var t = world.GetComponentRO<SimTransform>(v);
+                var f = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, t.Rotation);
+                _hulls.Add((new CarKinem.Controllers.ParkedHull(new System.Numerics.Vector2(t.Position.X, t.Position.Y),
+                    System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(f.X, f.Y) + new System.Numerics.Vector2(1e-6f, 0f)), length * 0.5f - c.M, width * 0.5f - c.M), t.Position.Z));
+            }
+            int units = 0, held = 0;
+            foreach (var id in UnitsNamed(who))
+            {
+                if (HealthOf(id) is not > 0f) continue;
+                var e = new Fdp.Toolkit.Replication.EntityRef(id).Resolve(world);
+                if (e.IsNull || !world.IsAlive(e) || !world.HasComponent<SimTransform>(e)
+                    || world.HasComponent<CarKinem.Core.VehicleParams>(e) && CarKinem.Controllers.HullClearance.HasHull(in world.GetComponentRO<CarKinem.Core.VehicleParams>(e))) continue;
+                units++;
+                bool inside = false;
+                if (!Seated(world, e) && !(world.IsComponentTypeRegistered<Fdp.Toolkit.Terrain.Aboard>() && world.HasComponent<Fdp.Toolkit.Terrain.Aboard>(e))
+                    && !(world.IsComponentTypeRegistered<Fdp.Toolkit.Navigation.LinkTraversal>() && world.HasComponent<Fdp.Toolkit.Navigation.LinkTraversal>(e)))
+                {
+                    var p = world.GetComponentRO<SimTransform>(e).Position;
+                    foreach (var (hull, z) in _hulls)
+                        if (MathF.Abs(z - p.Z) < 1.5f && hull.Overlaps(new System.Numerics.Vector2(p.X, p.Y), System.Numerics.Vector2.UnitX, 0.01f, 0.01f)) { inside = true; break; }
+                }
+                if (Lasted(c, id, inside)) held++;
+            }
+            return Quantified(c.Quantifier, units, held);
         }
 
         // ── ⭐⭐ CE-5130 — the route cue (DESIGN_Sparse_Terrain_Build §7a): the path the mover HOLDS, never a second plan ──────

@@ -35,6 +35,8 @@ public enum HeldLook : byte
     Crossbow,
     /// <summary>⭐ CE-3902 look (flame §9.7 V-6) — a hand line (<c>WeaponCategory.WaterCannon</c>): a short thick nozzle held at the waist, its hose trailing behind.</summary>
     Hose,
+    /// <summary>⭐ CE-13487 — a pistol in its holster (<see cref="HeldWeapons.IsHolstered"/>).</summary>
+    HolsteredPistol,
 }
 
 /// <summary>⭐ CE-1173 / CE-1174 (People Display §5 U12, U13) — what a held weapon's colour must tell the truth about.</summary>
@@ -116,6 +118,13 @@ public static class HeldWeapons
 
     /// <summary>A look that is a TUBE (it replaces the rifle along its line, and on the shoulder when aimed).</summary>
     public static bool IsTube(HeldLook look) => look is HeldLook.Rpg or HeldLook.MissileTube or HeldLook.Manpads;
+
+    /// <summary>
+    /// ⭐⭐ <c>CE-13487</c> — THE one rule: a POLICEMAN's pistol at ease is in its holster (🔒 the user, `2027-01-02`, of an officer walking to a stopped car: <i>"officer went there with pistol in hands - not OK"</i>). Threatened, or covering
+    /// somebody, his weapon brain says Ready or Aimed, and it is in his hands. ⛔ Policemen only: a soldier's at ease is lowered in both hands (🔒 the user, `2026-10-30`).
+    /// </summary>
+    public static bool IsHolstered(EntityRepository world, Entity man, HeldLook inHands, Fdp.Toolkit.Combat.Components.WeaponPostureKind posture)
+        => inHands == HeldLook.Pistol && posture == Fdp.Toolkit.Combat.Components.WeaponPostureKind.AtEase && Fdp.Toolkit.Combat.Armament.IsSecurityForce(world, man);
 
     /// <summary>A look worth showing slung when it is NOT in his hands: a tube or a mortar (a spare rifle or pistol is not drawn).</summary>
     public static bool IsSlungShown(HeldLook look) => IsTube(look) || look == HeldLook.Mortar;

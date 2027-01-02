@@ -1442,6 +1442,30 @@ hinged part, the U-44 wake, the U-45 splash's place in `OnEffect`).*
 | ⚠ HROT, not fixed here | the editor shut down once and hung once with its window shown (main thread in native frames, 0 CPU, the debug port queued); hidden (`-HideHrot`) it ran twice - reported in the note |
 | ⏳ | acro: does HROT seat the M2 gunner standing; the gun-on-carrier kits (U-54's 600 / 601 / 602 / 608 still the roof MG on a vehicle); the damaged ship (CE-19034: smoke, settling, list as HROT states); the filmed run (CE-19035) |
 
+## ⭐ U-104 From the second showcase round (`2027-01-02`) — the IG's queue *(unreal-ig; build-state: DESIGN — A–E, K, N, Q in the source, not built; M committed; the rest open)*
+
+The user watched buffalo, traffic-stop, weapon-in-view, window-rescue and street-fight live (recordings kept: see the coordinator notes of the day). HROT's findings went to the coordinator; these are the IG's.
+
+| | the user saw | cause (measured) | fix |
+|---|---|---|---|
+| A | the Bell H-13 drawn as a fighter jet | type 430 missing from the type-to-kit table ⇒ the Air fallback F-16D | `{430, NC/DA_Air_BellH13}` (in the source) |
+| B | a surrendering woman holds her purse over her head | the outfit's hand props were hidden only while HROT fills the hands | also while both hands are busy: hands up, cuffed, treating, a sign, a throw, surrender (in the source) |
+| C | the firefighters carry a rifle | any mount category but grenade / unknown was taken for a firearm — theirs is `WaterCannon` (`Fire_Hose`) | a firearm is smallarms / machinegun / atgm / rocket; any other category is logged once and holds nothing (in the source) |
+| D | the incendiary device drawn as a standing machine gun | a placed charge (every mount grenade, `explosive_charge`) fell to the armed-item look | `IsPlacedCharge`: the IED model for a home-made one (IED / incendiary), else the C4 block, on the ground (in the source) |
+| E | "Man with a pistol" drawn as a woman | the IG never read the DPS `Appearance` topic (`Sex`, `AgeClass`, `IsWoman`, `IsChild`, `Seed`) — the crowd body is random | subscribe; the crowd body by sex and age class |
+| F | the buffalo's legs drawn unsorted | its materials likely came in as translucent | opaque blend; lab |
+| G | the rifleman's hands 30+ cm apart; the police pistol in an open hand | the Mixamo retargets | 🔒 user: *"the animation would look good with any rifle if the hands are put closer to each other when aiming standing - no need for per-frame IK"* ⇒ a BAKED correction: the left arm turned in onto the foregrip, fingers closed on the pistol grip, once per skeleton |
+| H | ladder climbing not facing the building (firefighter, crowd body); the carry down slides vertically into the wall | HROT's path is tilted and faces the wall (measured) — the IG's ladder drawing on the non-soldier kits, and the carry ignoring the tilt | lab: the ladder on each kit, the carried pair along the ladder line |
+| I | the casualty laid face up, then turning face down | the placed clip's end vs the casualty's lying pose | lab |
+| J | the police look "pale like a ghost" during get in / out (the mesh crumpled) | the boarding clips are the soldier skeleton's; accepted as "compatible" on the police kits, the rest-pose difference tears the skin | per-body copies of the Board.* clips (offline retarget) — a first piece of U-100 |
+| K | after getting out, a pause and then a ~0.5 m jump to the standing figure | the clip ends where its own root put him, then the IG snaps to HROT's point | ease the clip's last part onto HROT's stand point (no snap) |
+| L | the seated officer's hand raised through the seat | the seated pose for a held pistol | lab |
+| M | textures blurred ("STREAMING POOL OVER BUDGET") | `r.Streaming.PoolSize` 1000 (the engine's default); the GPU has 8 GB | 2000 (`DefaultEngine.ini`, HrotUnreal `3871685d`) |
+| N | the police silent at an arrest | HROT sends no police utterance (only the military set) | asked of HROT: `Police` · `HandsUp` · `GetDown` · `DropIt` · `UnderArrest` · `StepBack` ([note](../../blueprints/batches/NOTE_UnrealIg_To_Coordinator_Police_Shouts.md)); the IG plays `police/<kind>_<m\|f>` at the officer by his sex (`hrot_police_lines.ps1`, 36 lines) — in the source |
+| O | the fire engine comes without beacons | HROT sent them (type 170 Beacon, mask 0x10); `DA_Truck_FireUral` had no beacon lamps | `hrot_heli_lights.py` job: two blue flashing lenses on the cab roof from the body's bounds, the truck's own lamps kept — lab |
+| P | the air ambulance's position / anti-collision lights and beacon, the police and ambulance beacons "too strong" | 80–800 cd over 2.5–6 m painted the ground | the helicopters 12 / 120 cd over 1.2 / 3 m (`hrot_heli_lights.py`); every car kit's Beacon / AntiCollision capped at 120 cd / 3 m (`hrot_dim_beacons.py`) |
+| Q | crabs in the city park | U-103 took any ground at beach height for a beach | a SEA is ≥ 0.25 km² of water tiles (a pond / a river: no sea life); a beach is within 25 m of the water — in the source |
+
 ## ⭐ U-103 Ambient sea and beach life around the view — IG-only *(unreal-ig, `2027-01-02`; build-state: BUILT — lab ✅, live ⏳)*
 
 > 🔒 **User:** *"the fish130 - please break into individual animated models, please create randomly around the camera in the sea/beach - one hrot type for

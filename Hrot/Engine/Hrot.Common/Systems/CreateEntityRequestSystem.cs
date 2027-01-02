@@ -371,7 +371,7 @@ namespace Hrot.Common.Systems
                     }
                     seatPresets.AddRange(load);
                 }
-                if (seatPresets.Count > 0)
+                if (seatPresets.Count > 0 || Hrot.Common.EntityCreation.SeatPresets.Of(parentTemplate).Count > 0 && fallbackComponents?.Exists(c => c is Fdp.Toolkit.Behavior.Components.SeatPresetsFilled) != true)   // ⭐ CE-13490 — filled by its author is filled too
                 {
                     fallbackComponents ??= new List<object>();
                     fallbackComponents.Add(new Fdp.Toolkit.Behavior.Components.SeatPresetsFilled { Filled = 1 });

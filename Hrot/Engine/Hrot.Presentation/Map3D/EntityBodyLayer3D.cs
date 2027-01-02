@@ -484,6 +484,7 @@ public sealed partial class EntityBodyLayer3D : ISceneLayer, IDisposable   // �
                         && Shouldering(world, e, carriage, tkb, simTime))
                         inHands = HeldLook.MissileTube;   // CE-1090 — just fired a launcher, whatever is selected now
                     mortarFired = inHands == HeldLook.Mortar && heldPosture != WeaponPostureKind.AtEase;
+                    if (carriage.Kind == CarriageKind.Free && HeldWeapons.IsHolstered(world, e, inHands, heldPosture)) inHands = HeldLook.HolsteredPistol;   // ⭐ CE-13487
                     parts = BlockFigure.Held(parts, inHands, heldPosture, mortarFired ? MortarMouth : null);
                     if (HeldWeapons.IsTube(inHands) && heldPosture == WeaponPostureKind.Aimed) _shouldering.Add(e);
                     else if (!heldLoad.IsNull) _loadInHands.Add(e);   // his carried launcher is in his hands: not drawn on his back

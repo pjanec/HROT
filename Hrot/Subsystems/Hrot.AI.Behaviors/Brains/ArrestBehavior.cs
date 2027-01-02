@@ -28,7 +28,7 @@ namespace Hrot.AI.Behaviors.Brains
         public const float SearchRadiusM = 30f, ChallengeM = 15f, ReachM = 1.6f, WaitForHimM = 3f, ResumeHimM = 2.2f, ArriveWithHimM = 3f, ComplySeconds = 30f;
         private const float WalkSpeed = 1.4f, CarPointM = 1f, AskEverySeconds = 0.5f;
 
-        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8, /* ⭐ CE-13395 */ Collect = 9 }
+        public enum Phase : byte { Out = 0, Find = 1, Approach = 2, Restrain = 3, Search = 4, Lead = 5, Seat = 6, Board = 7, Hunt = 8, /* ⭐ CE-13395 */ Collect = 9, /* ⭐ CE-13491 */ TakeOut = 10 }
 
         /// <summary>⭐ <c>CE-13381</c> — his run (m/s), his jog while he searches, and how long he searches with no sight of the man (s).</summary>
         public const float RunSpeed = 5f, SearchSpeed = 2.5f;
@@ -49,6 +49,8 @@ namespace Hrot.AI.Behaviors.Brains
             public uint Look;
             /// <summary>⭐ <c>CE-3945</c> — the call was a ROBBERY of a bag: only somebody's bag proves the man (a weapon alone does not).</summary>
             public byte Bag;
+            /// <summary>⭐ <c>CE-13491</c> — the stolen car (Null = none told).</summary>
+            public Entity Car;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -67,6 +69,10 @@ namespace Hrot.AI.Behaviors.Brains
             public Vector3 LastSeen;
             public SimInstant UnseenSince;
             public byte Leg;
+            /// <summary>⭐ <c>CE-13491</c> — the stolen car: since when he goes to it, 1 once he looked into it, and where it stood then.</summary>
+            public SimInstant CarSince;
+            public byte CarLooked;
+            public Vector3 CarAt;
             /// <summary>⭐ <c>CE-13395</c> — the thing on the ground he is picking up, since when, his pick-up action, and how many he has.</summary>
             public Entity Thing;
             public SimInstant ThingSince;
@@ -99,6 +105,7 @@ namespace Hrot.AI.Behaviors.Brains
                 Hunt = authored.Hunt ? (byte)1 : (byte)0,
                 Look = authored.Look,
                 Bag = authored.Bag ? (byte)1 : (byte)0,
+                Car = authored.Car.Ref.Resolve(world),
             };
             block.State = default;
         }
@@ -132,6 +139,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
 
+            if (phase == Phase.TakeOut) return TakeOut(ref p, ref s, self, world, at, now);   // ⭐ CE-13491
             if (phase == Phase.Hunt) return Hunt(ref p, ref s, self, world, at, now);
 
             if (phase == Phase.Find)
@@ -170,7 +178,7 @@ namespace Hrot.AI.Behaviors.Brains
 
                 case Phase.Approach:
                     if (s.Challenged == 0 && far <= ChallengeM) { Callouts.Say(world, self, UtteranceKind.Challenge, man); s.Challenged = 1; }
-                    if (!CustodyRules.Complies(world, man))
+                    if (!CustodyRules.Complies(world, man) && !Effects.IsKnockedDown(world, man))   // ⭐ CE-13491 — taken out of the car and held down, he is cuffed as he is
                     {
                         if (s.Told == 0 && far <= ChallengeM)
                         {
@@ -191,7 +199,9 @@ namespace Hrot.AI.Behaviors.Brains
                     return NodeStatus.Running;
 
                 case Phase.Restrain:
-                    if (CustodyRules.IsRestrained(world, man)) { s.Phase = (byte)Phase.Search; s.AskedAt = default; return NodeStatus.Running; }
+                    // ⭐ CE-13479 — cuffed already (left there by another officer): he takes HIM over too, else the man follows nobody. 📐 lc-showcase-noticing: the officer waited for him by the car for ever.
+                    //   ⚠ Who holds him is known only where his custody is applied.
+                    if (CustodyRules.IsRestrained(world, man) && (world.GetComponentRO<Custody>(man).HeldBy == self || !CustodyRules.Owns(world, man))) { s.Phase = (byte)Phase.Search; s.AskedAt = default; return NodeStatus.Running; }
                     if (far > ReachM) { s.Phase = (byte)Phase.Approach; return NodeStatus.Running; }
                     Ask(ref s, world, man, self, CustodyVerb.Restrain, now);
                     return NodeStatus.Running;
@@ -212,7 +222,11 @@ namespace Hrot.AI.Behaviors.Brains
                     if (custody.Searched != 0 && s.Evidence == 0 && !(p.Bag != 0 ? BagNear(world, self, s.LastSeen) : Evidence(world, self, s.LastSeen)).IsNull) s.Evidence = 1;   // ⭐ CE-13395 — or what he let go of when he gave up
                     if (custody.Searched != 0 && p.Look != 0 && s.Evidence == 0)
                     {
-                        if (s.Armed != 0) EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, world.GetComponentRO<SimTransform>(man).Position.AsVector3);   // ⭐ CE-3945 — held for the weapon
+                        if (s.Armed != 0)
+                        {
+                            EmergencyDispatch.Call(world, self, Fdp.Toolkit.Squad.Command.RequestKind.SuspectHeld, world.GetComponentRO<SimTransform>(man).Position.AsVector3);   // ⭐ CE-3945 — held for the weapon
+                            CustodyRules.Ask(world, man, self, CustodyVerb.LeaveHeld);   // ⭐ CE-13479 — he waits HERE: 📐 lc-showcase-noticing, he walked after the hunting officer, 60 m off and back
+                        }
                         else CustodyRules.Ask(world, man, self, CustodyVerb.ReleaseCustody);
                         s.Armed = 0;
                         s.ClearedBefore = s.Cleared; s.Cleared = man; s.Suspect = Entity.Null;
@@ -294,6 +308,7 @@ namespace Hrot.AI.Behaviors.Brains
                 return NodeStatus.Running;
             }
             if (now - s.UnseenSince > HuntSeconds) return GiveUp(ref s, self, world);
+            if (LooksInTheCar(ref p, ref s, self, world, at, now)) return NodeStatus.Running;   // ⭐ CE-13491
             var to = SearchPoint(s.LastSeen, s.Leg);
             if (s.Walking != 0 && Vector3.Distance(s.WalkTo, to) <= 1f && LocomotionMoveTo.Status(world, self) != NodeStatus.Running)   // there, or no way there: the next
             {
@@ -302,6 +317,67 @@ namespace Hrot.AI.Behaviors.Brains
                 to = SearchPoint(s.LastSeen, s.Leg);
             }
             Walk(ref s, self, world, to, s.Leg == 0 ? RunSpeed : SearchSpeed);
+            return NodeStatus.Running;
+        }
+
+        /// <summary>⭐ <c>CE-13491</c> — a stolen car standing within this of him he goes to (m); he looks in from this near its driver's door (m); he walks to it at most this long (s); a man told to get out
+        /// has this long (s) before he is taken out.</summary>
+        public const float CarWithinM = 150f, LookInM = 1.5f;
+        public const double ToTheCarSeconds = 90.0, GetOutSeconds = 6.0;
+
+        /// <summary>⭐⭐ <c>CE-13491</c> (the user, live: <i>"police officer searching the place wont find him, going around the area, while the stolen car with the thief is standing on the street"</i>) —
+        /// THE STOLEN CAR IS THE FIRST PLACE HE LOOKS, once for every place it stands at. Somebody in it ⇒ he is told to get out (<see cref="TakeOut"/>). Empty ⇒ the search goes on round the car.
+        /// False = nothing to look into: none told, far off, or it drives.</summary>
+        private static bool LooksInTheCar(ref ArrestParams p, ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            var car = p.Car;
+            if (car.IsNull || !world.IsAlive(car) || !world.HasComponent<SimTransform>(car) || !Carjacking.Stands(world, car)) { s.CarSince = default; return false; }
+            var stands = world.GetComponentRO<SimTransform>(car).Position.AsVector3;
+            if (Vector3.Distance(at, stands) > CarWithinM || s.CarLooked != 0 && Vector3.Distance(stands, s.CarAt) < 5f) return false;
+            if (s.CarSince == default) s.CarSince = (SimInstant)Math.Max(now, 1e-6);
+            if (!Carjacking.TryDoor(world, car, out var door)) door = stands;
+            bool gaveUp = now - s.CarSince > ToTheCarSeconds;
+            if (!gaveUp && new Vector2(at.X - door.X, at.Y - door.Y).Length() > LookInM) { Walk(ref s, self, world, door, RunSpeed); return true; }
+            Halt(ref s, self, world);
+            s.CarSince = default;
+            var man = gaveUp ? Entity.Null : Carjacking.DriverOf(world, car);
+            if (man.IsNull)
+            {
+                s.CarLooked = 1; s.CarAt = stands;
+                if (!gaveUp) { s.LastSeen = stands; s.Leg = 1; }   // he left it here: round it
+                return true;
+            }
+            s.Suspect = man; s.Evidence = 1;   // ⭐ he sits in the stolen car: that is the proof
+            s.ToldAt = (SimInstant)now;
+            Callouts.Say(world, self, UtteranceKind.CmdComeOut, man);
+            world.Bus.PublishManaged(new Fdp.Toolkit.Behavior.Events.AssignTacticalIntentEvent
+            {
+                Entity = man, IntentId = BehaviorNames.ComplyAtCheckpoint, JsonParams = "{}", Origin = BehaviorOrigin.Reaction,
+            });
+            s.Phase = (byte)Phase.TakeOut;
+            return true;
+        }
+
+        /// <summary>⭐ <c>CE-13491</c> — "out, hands up" (the checkpoint's step). He gets out ⇒ the arrest as ever. He stays in his seat — a player, a man who will not — ⇒ he is taken out and held down
+        /// (<see cref="Carjacking.PullOut"/>). It drives off ⇒ the hunt goes on.</summary>
+        private static NodeStatus TakeOut(ref ArrestParams p, ref ArrestState s, Entity self, EntityRepository world, Vector3 at, double now)
+        {
+            var man = s.Suspect;
+            if (!world.IsAlive(man)) return GiveUp(ref s, self, world);
+            if (!IsEmbarked(world, man))
+            {
+                if (!BoardingDoors.On(world, man, Fdp.Toolkit.Navigation.TraversalKind.ExitVehicle)) s.Phase = (byte)Phase.Approach;
+                return NodeStatus.Running;
+            }
+            if (!world.IsAlive(p.Car) || !Carjacking.Stands(world, p.Car)) { s.Phase = (byte)Phase.Hunt; s.UnseenSince = default; s.CarLooked = 0; return NodeStatus.Running; }
+            if (now - s.ToldAt < GetOutSeconds)   // ⭐ CE-13416 — he makes room at the door meanwhile
+            {
+                var room = TrafficStopTalkBehavior.StepBack(world, p.Car, default);
+                if (now >= (double)s.ToldAt && new Vector2(at.X - room.X, at.Y - room.Y).Length() > 0.6f) Walk(ref s, self, world, room); else Halt(ref s, self, world);
+                return NodeStatus.Running;
+            }
+            if (Carjacking.PullOut(world, self, p.Car, police: true)) { s.ToldAt = (SimInstant)(now + 10.0); return NodeStatus.Running; }   // on his way out; asked again should it fail
+            if (Carjacking.TryDoor(world, p.Car, out var door) && new Vector2(at.X - door.X, at.Y - door.Y).Length() > LookInM) Walk(ref s, self, world, door);
             return NodeStatus.Running;
         }
 
@@ -463,6 +539,14 @@ namespace Hrot.AI.Behaviors.Brains
         private static bool IsEmbarked(EntityRepository world, Entity e)
             => world.IsComponentTypeRegistered<IsEmbarkedTag>() && world.HasComponent<IsEmbarkedTag>(e);
 
+        /// <summary>⭐ <c>CE-13479</c> — cuffed and in another living officer's hands: that one's prisoner. 📐 lc-showcase-noticing: the second car's officer took the robber out of the first one's
+        /// hands, and the man he was sent for stayed on the pavement. ⚠ A man only DETAINED by a guard (<c>HoldAndCall</c>) is there to be taken.</summary>
+        private static bool LedByAnother(EntityRepository world, Entity man, Entity self)
+        {
+            ref readonly var c = ref world.GetComponentRO<Custody>(man);
+            return c.Restrained != 0 && !c.HeldBy.IsNull && c.HeldBy != self && world.IsAlive(c.HeldBy);
+        }
+
         /// <summary>The man in custody nearest <paramref name="scene"/> within <see cref="SearchRadiusM"/>, or Null. ⭐ Asked once per arrest.</summary>
         private static Entity NearestHeld(EntityRepository world, Entity self, Vector3 scene)
         {
@@ -472,6 +556,7 @@ namespace Hrot.AI.Behaviors.Brains
             foreach (var man in world.Query().With<Custody>().With<SimTransform>().Build())
             {
                 if (man == self || !CustodyRules.InCustody(world, man)) continue;
+                if (IsEmbarked(world, man) || LedByAnother(world, man, self)) continue;
                 float d = Vector3.DistanceSquared(world.GetComponentRO<SimTransform>(man).Position.AsVector3, scene);
                 if (d <= best) { best = d; found = man; }
             }

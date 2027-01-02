@@ -3424,6 +3424,36 @@ public sealed class ScenarioChecksTests
         Assert.Contains(bad, p => p.Contains("is is one of", StringComparison.Ordinal));
     }
 
+    /// <summary>⭐ <c>CE-13446</c> (pl-rush-hour ①) — <c>exists</c> with <c>ever</c> counts every distinct entity the name has matched since the start, gone or not (trips whose
+    /// cars left the world); without it only the live ones. <c>ever</c> on another cue is refused. 🔴 Red-proof: the seen set ignored ⇒ the live count (1) ⇒ red.</summary>
+    [Fact]
+    public void CE13446_ExistsEver_CountsEveryOneSinceTheStart()
+    {
+        var checks = Parse("""
+            { "runFor": 10, "expect": [
+                {"name": "three cars have been out", "on": "exists", "who": "*Household car", "ever": true, "quantifier": "atLeast:3", "atEnd": true},
+                {"name": "never three at once", "never": {"on": "exists", "who": "*Household car", "quantifier": "atLeast:3"}}] }
+            """, out var problems);
+        Assert.Empty(problems);
+        var w = new FakeWorld { World = new EntityRepository() };
+        using var _w = w.World;
+        var book = new ConditionBook(checks, w, 0);
+        for (int t = 0; t <= 8; t++)
+        {
+            w.U.Ids.Clear(); w.Comps.Clear();
+            int car = t < 3 ? 1 : t < 6 ? 2 : 3;   // one car at a time: each leaves the world before the next is made
+            w.U.Ids["Household car 9." + car] = 100 + car;
+            w.Comps[100 + car] = new JsonObject();
+            book.Observe(t);
+        }
+        book.Finish(9);
+        var v = book.Verdicts().ToDictionary(x => x.Name);
+        Assert.True(v["three cars have been out"].Ok);
+        Assert.True(v["never three at once"].Ok);
+        Parse("""{ "runFor": 10, "expect": [{"name": "a", "on": "still", "who": "Tank", "m": 1, "for": 1, "ever": true}] }""", out var bad);
+        Assert.Contains(bad, p => p.Contains("ever belongs to an exists cue"));
+    }
+
     /// <summary>
     /// ⭐⭐ <c>CE-13113</c> (Water &amp; Boats §10.6a rows 1 / 5 / 7) — <c>exists</c> counts the live entities a name matches (a boat with no health counts; a dead man
     /// does not), and under <c>never</c> says "gone"; <c>land</c> reads each live unit's position against the terrain's water (dry / water). The grammar names a
@@ -3478,6 +3508,37 @@ public sealed class ScenarioChecksTests
         Parse("""{ "runFor": 1, "expect": [{"name": "x", "on": "land", "who": "A"}, {"name": "y", "on": "exists"}] }""", out var bad);
         Assert.Contains(bad, p => p.Contains("a land cue's is is one of", StringComparison.Ordinal));
         Assert.Contains(bad, p => p.Contains("an exists cue needs who", StringComparison.Ordinal));
+    }
+
+    /// <summary>⭐ <c>CE-13490</c> — <c>inhull</c>: a man on his feet in the middle of a car; beside it, or in a seat of it, he is not. 🔴 Red-proof: the seat not read ⇒ the seated one counts.</summary>
+    [Theory]
+    [InlineData(0.3, 0.2, false, true)]
+    [InlineData(0.3, 0.2, true, false)]    // he sits in it
+    [InlineData(0.3, 1.4, false, false)]   // beside its door
+    public void CE13490_InHull_AManStandingInACar(double x, double y, bool seated, bool inside)
+    {
+        var checks = Parse("""{ "runFor": 10, "expect": [ {"name": "in", "on": "inhull", "who": "*Officer", "m": 0.2} ] }""", out var problems);
+        Assert.Empty(problems);
+        var world = new EntityRepository();
+        world.RegisterComponent<SimTransform>(); world.RegisterComponent<CarKinem.Core.VehicleParams>(); world.RegisterComponent<Fdp.Toolkit.Replication.Components.NetworkIdentity>();
+        world.RegisterComponent<Fdp.Toolkit.Behavior.Components.IsEmbarkedTag>();
+        var w = new FakeWorld { World = world };
+        Entity Unit(string name, int id, System.Numerics.Vector3 at)
+        {
+            var e = world.CreateEntity();
+            world.AddComponent(e, new Fdp.Toolkit.Replication.Components.NetworkIdentity { Value = id });
+            world.AddComponent(e, new SimTransform { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+            w.U.Ids[name] = id;
+            w.Comps[id] = new JsonObject { ["Health"] = new JsonObject { ["Current"] = 100, ["Max"] = 100 } };
+            return e;
+        }
+        var car = Unit("Police car", 11, default);
+        world.AddComponent(car, new CarKinem.Core.VehicleParams { Class = CarKinem.Core.VehicleClass.PersonalCar, Length = 5f, Width = 2f });
+        var man = Unit("Officer", 12, new System.Numerics.Vector3((float)x, (float)y, 0f));
+        if (seated) world.AddComponent(man, new Fdp.Toolkit.Behavior.Components.IsEmbarkedTag { VehicleEntity = car });
+        var book = new ConditionBook(checks, w, 0);
+        book.Observe(1); book.Finish(10);
+        Assert.Equal(inside, book.Verdicts().Single().Ok);
     }
 
     /// <summary>⭐⭐ <c>CE-18128</c> — <c>touch</c>: two vehicles, 5 × 2 m, one across the other's nose. Overlapping by half a metre ⇒ they touch; side by side with a hand's breadth between ⇒ not, a third one far off
