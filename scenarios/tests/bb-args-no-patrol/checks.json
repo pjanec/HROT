@@ -2,6 +2,9 @@
  "$doc": "bb-args-no-patrol (CE-13450).",
  "runFor": 120,
  "golden": false,
+ "later": [
+  "Patrol 1"
+ ],
  "expect": [
   {
    "name": "the block's stock holds two police cars",
@@ -16,7 +19,7 @@
    "name": "no car leaves until called: none is made",
    "never": {
     "on": "exists",
-    "who": "*Patrol"
+    "who": "Patrol 1"
    }
   },
   {

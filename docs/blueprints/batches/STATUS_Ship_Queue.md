@@ -8,11 +8,13 @@ current-answer: IN PROGRESS
 ## DONE since `2026-12-31`
 CE-13394 · CE-15028 · CE-3794 · CE-16043 (a ramp and those on their way over it) · CE-13403 (`lc-showcase-patrol-notices`) · CE-16044 · CE-16046 · CE-16048 · CE-16049 · CE-13421 (the APC's rear). Gates: [the report](NOTE_Ship_To_Coordinator_Patrol_Showcase_And_Apc_Ramps.md).
 
-## IN PROGRESS
-Nothing. Last closed: CE-16034 ([report](NOTE_Ship_To_Coordinator_Convoy_Ambush.md)).
+## IN PROGRESS *(`2027-01-02` 00:00)*
+**CE-13470** — in and out only while the vehicle stands ([handoff](HANDOFF_Coordinator_To_Ship_Walkable_Surfaces_And_Standing_Doors.md)). Suspect, to confirm from a recording: `BoardingDoors.Drives` reads `SimVelocity`, which a car driven by the traffic may not carry.
 
 ## NEXT
-**idle — waiting for a handoff.** CE-16050 (ramps with no shape) is filed; the user has been asked whether ship takes it.
+**CE-13469** — nobody walks on a tree crown, through a window or a wall.
+
+Last closed: CE-16050 ([report](NOTE_Ship_To_Coordinator_Plain_Ramps.md)).
 
 ## FILED, NOT TAKEN
 CE-16045 (a swimmer never gets back aboard a landing craft under way; older, CE-16039's family).

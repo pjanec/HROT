@@ -5144,22 +5144,93 @@ namespace CarKinem.Tests.Systems
             Assert.True(off < 0.2f && swing < 5f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees"));
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — the scene at 68 s of lc-showcase-armed-response: a patrol car parked in the next lane, one officer stepped out 0.8 m into this one, he sets off along the street as the car comes, the other officer on the far side. The car moves
+        /// over ONCE and comes back once: its heading changes side no more than that, by less than 20°. 🔴 Red-proof: the line not shifted (<c>AsideOfPeople</c> = 0) ⇒ the avoidance swings it.</summary>
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(2.4f)]
+        public void CE13461_PastOfficersGettingOut_ItMovesOverOnce(float walks)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-40f, -40f), Quaternion.Identity, new[] { new Vector3(-40f, -40f, 0f), new Vector3(50f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            StandingCar(repo, new Vector3(0f, -36.8f, 0f));
+            var at = new[] { new Vector2(0.4f, -39.2f), new Vector2(0.4f, -34.6f) };
+            var men = new Entity[2];
+            for (int m = 0; m < 2; m++) { men[m] = StandingCar(repo, new Vector3(at[m], 0f)); repo.SetComponent(men[m], VehiclePresets.GetPreset(VehicleClass.Pedestrian)); }
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float most = 0f, off = 0f, nearest = float.MaxValue; int changes = 0, side = 0; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 30 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                for (int m = 0; m < 2; m++)
+                {
+                    bool goes = walks > 0f && i > 4 * 60;
+                    if (goes) at[m].X += walks / 60f;
+                    repo.SetComponent(men[m], new SimTransform { Position = new Vector3(at[m], 0f), Rotation = Quaternion.Identity }); repo.SetComponent(men[m], new SimVelocity { Linear = new Vector3(goes ? walks : 0f, 0f, 0f) });
+                }
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);
+                float yaw = MathF.Atan2(f.Y, f.X) * 57.3f; most = MathF.Max(most, MathF.Abs(yaw)); off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f));
+                int s = yaw > 4f ? 1 : yaw < -4f ? -1 : 0; if (s != 0 && s != side) { changes++; side = s; }
+                var d = at[0] - new Vector2(t.Position.X, t.Position.Y);
+                float lx = MathF.Max(0f, MathF.Abs(Vector2.Dot(d, f)) - 2.95f), ly = MathF.Max(0f, MathF.Abs(d.X * f.Y - d.Y * f.X) - 1.1f);
+                nearest = MathF.Min(nearest, MathF.Sqrt(lx * lx + ly * ly));
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {t.Position.X:F0},{t.Position.Y + 40f:F1},{yaw:F0}"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            string what = System.FormattableString.Invariant($"{changes} sides, {most:F0} degrees, {off:F1} m out, {nearest:F2} m from him:") + log;
+            Assert.True(there, what);
+            Assert.True(nearest > 0.4f, what);
+            Assert.True(changes <= 2 && most < 20f && off < 2.5f, what);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — a car coming the other way in the next lane (3.2 m aside) is passed straight; one that cuts across into its lane is still given way to. 🔴 Red-proofs: oncoming not asked ⇒ row 1 · what it crosses not asked ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(0f, true)]
+        [InlineData(-2f, false)]
+        public void CE13461_AnOncomingCarInItsOwnLane_IsNoReasonToSwerve(float across, bool straight)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
+            repo.SetComponent(e, car);
+            var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
+            var n = StandingCar(repo, new Vector3(30f, -36.8f, 0f));
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float off = 0f;
+            for (int i = 0; i < 5 * 60; i++)
+            {
+                float x = 30f - 8f * i / 60f, y = -36.8f;   // the second one is about to cut in: still in its lane, moving across
+                repo.SetComponent(n, new SimTransform { Position = new Vector3(x, y, 0f), Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI) });
+                repo.SetComponent(n, new SimVelocity { Linear = new Vector3(-8f, across, 0f) });
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                off = MathF.Max(off, MathF.Abs(repo.GetComponent<SimTransform>(e).Position.Y + 40f));
+            }
+            pool.Dispose(); repo.Dispose();
+            if (straight) Assert.True(off < 0.2f, $"it swerved {off:F2} m");
+            else Assert.True(off > 0.3f, $"it did not give way ({off:F2} m)");
+        }
+
         /// <summary>⭐⭐ <c>CE-13461</c> — a man who stands 0.8 m into its lane: it goes round him, touches him not, and swings no wider than that takes (3.5 m and 39° before). 🔴 Red-proof: the push of the avoidance taken whole ⇒ too wide.</summary>
         [Theory]
-        [InlineData(0.8f)]
-        [InlineData(-0.8f)]
-        public void CE13461_AManHalfInItsLane_IsPassedWithNoMoreThanNeeded(float aside)
+        [InlineData(0.8f, 0f)]
+        [InlineData(-0.8f, 0f)]
+        [InlineData(0.8f, 1.5f)]   // he walks on along the street as it comes
+        public void CE13461_AManHalfInItsLane_IsPassedWithNoMoreThanNeeded(float aside, float walks)
         {
             var (repo, e, pool) = HullWorld(new Vector2(-30f, -40f), Quaternion.Identity, new[] { new Vector3(-30f, -40f, 0f), new Vector3(40f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
             repo.SetComponent(e, car);
             var nav = repo.GetComponent<NavState>(e); nav.TargetSpeed = 8f; repo.SetComponent(e, nav);
             var man = new Vector2(0f, -40f + aside);
-            repo.SetComponent(StandingCar(repo, new Vector3(man, 0f)), VehiclePresets.GetPreset(VehicleClass.Pedestrian));
+            var him = StandingCar(repo, new Vector3(man, 0f));
+            repo.SetComponent(him, VehiclePresets.GetPreset(VehicleClass.Pedestrian));
             var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
             float off = 0f, swing = 0f, nearest = float.MaxValue;
             for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
             {
+                if (walks > 0f) { man.X += walks / 60f; repo.SetComponent(him, new SimTransform { Position = new Vector3(man, 0f), Rotation = Quaternion.Identity }); repo.SetComponent(him, new SimVelocity { Linear = new Vector3(walks, 0f, 0f) }); }
                 repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
                 var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);
                 off = MathF.Max(off, MathF.Abs(t.Position.Y + 40f)); swing = MathF.Max(swing, MathF.Abs(MathF.Atan2(f.Y, f.X)) * 57.3f);
@@ -5172,6 +5243,41 @@ namespace CarKinem.Tests.Systems
             Assert.True(there, "it never got there");
             Assert.True(nearest > 0.3f, System.FormattableString.Invariant($"it passed {nearest:F2} m from him ({off:F1} m out, {swing:F0} degrees)"));
             Assert.True(off < 2.5f && swing < 27f, System.FormattableString.Invariant($"it swung {off:F1} m out, {swing:F0} degrees ({nearest:F2} m from him)"));
+        }
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — the same from a stand, its path ROUNDED as the solver rounds it (📐 1633 at 286 s: facing south, its lane 4.3 m to the north, bound west; mirrored east here): 100° round, never the 260° the other way. 🔴 Red-proof: the side its
+        /// first metre lies on taken for the side it goes.</summary>
+        [Theory]
+        [InlineData(-98f, 4.3f)]
+        [InlineData(-102f, 4.3f)]
+        [InlineData(-90f, 4.3f)]
+        [InlineData(-80f, 4.3f)]
+        [InlineData(98f, -4.3f)]
+        [InlineData(85f, -4.3f)]
+        public void CE13461_ARoundedWayBehindIt_IsTurnedToTheShortWay(float facing, float laneY)
+        {
+            const float X = 0f, Y = -40f;
+            var pts = new System.Collections.Generic.List<Vector3>(); var kinds = new System.Collections.Generic.List<byte>();
+            float r = 4.2f; int n = 8;   // the arc the solver puts there
+            pts.Add(new Vector3(X, Y, 0f));
+            for (int i = 0; i <= n; i++) { float a = i * MathF.PI * 0.5f / n; pts.Add(new Vector3(X + r - r * MathF.Cos(a), Y + MathF.Sign(laneY) * (MathF.Abs(laneY) - r + r * MathF.Sin(a)), 0f)); }
+            pts.Add(new Vector3(X + 60f, Y + laneY, 0f));
+            var (repo, e, pool) = HullWorld(new Vector2(X, Y), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, facing * MathF.PI / 180f), pts.ToArray());
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            repo.SetComponent(e, car);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float turned = 0f, most = 0f, least = 0f; float last = facing * MathF.PI / 180f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation); float yaw = MathF.Atan2(f.Y, f.X);
+                turned += MathF.IEEERemainder(yaw - last, 2f * MathF.PI); last = yaw; most = MathF.Max(most, turned); least = MathF.Min(least, turned);
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y:F1} {yaw * 57.3f:F0}° s{repo.GetComponent<NavState>(e).ProgressS:F1})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True((most - least) * 57.3f < 180f, $"it turned through {(most - least) * 57.3f:F0}°:" + log);
+            Assert.True(there, "it never got there:" + log);
         }
 
         /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
@@ -5204,6 +5310,8 @@ namespace CarKinem.Tests.Systems
         [InlineData(-31f, 5.7f, -2f)]
         [InlineData(61f, -4f, 0f)]     // the mirror: turns right
         [InlineData(90f, -5f, 0f)]
+        [InlineData(103f, -4.8f, 0f)]  // 1633 at 295 s (mirrored): the way starts straight behind it and goes off to its right
+        [InlineData(-103f, 4.8f, 0f)]
         public void CE13461_ItsPathStartsInsideItsTurningCircle_ItTurnsOntoItTheShortWay(float facing, float laneY, float joinX)
         {
             const float X = 0f, Y = -40f;

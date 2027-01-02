@@ -146,6 +146,39 @@
     "op": "<=",
     "value": 0
    }
+  },
+  {
+   "name": "(R6) REALISM: done treating he stands by, upright: he does not crouch on over the man (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "StanceIntent.TargetStance",
+    "op": "==",
+    "value": "Crouched"
+   },
+   "after": "(F4b) the officer gets out and treats him before the ambulance is there+1",
+   "before": "(F6) an ambulance medic comes to him"
+  },
+  {
+   "name": "(R7) REALISM: no policeman aims his weapon: there is no threat (CE-13472)",
+   "never": {
+    "on": "field",
+    "who": "*SecurityPatrol",
+    "path": "WeaponPosture.Kind",
+    "op": "==",
+    "value": "Aimed"
+   }
+  },
+  {
+   "name": "(R8) REALISM: he is carried to the ambulance at a walk, 0.9 m/s or more, not crouched along (CE-13472)",
+   "on": "field",
+   "who": "The man down",
+   "path": "SimVelocity.Linear",
+   "op": ">=",
+   "value": 0.9,
+   "for": 4,
+   "after": "(F6) an ambulance medic comes to him",
+   "before": "seated"
   }
  ]
 }

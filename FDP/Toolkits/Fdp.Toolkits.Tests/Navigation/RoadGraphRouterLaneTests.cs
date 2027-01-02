@@ -91,6 +91,29 @@ namespace Fdp.Toolkit.Navigation.Tests
             finally { road.Dispose(); }
         }
 
+        /// <summary>⭐⭐ <c>CE-13461</c> — a VEHICLE beside its lane joins it ahead and leaves it ahead of its goal, on a slant: no corner sharper than 40°, and nothing of its path lies behind where it stands. A short road leg is joined
+        /// within a third of it; before a bend it joins before the bend. 🔴 Red-proof: joined at the point beside it ⇒ a right angle.</summary>
+        [Theory]
+        [InlineData(20f, 180f)]
+        [InlineData(180f, 20f)]
+        [InlineData(60f, 90f)]
+        public void CE13461_AVehicleJoinsItsLaneAhead_OnASlant(float from, float to)
+        {
+            var road = Road(4);
+            try
+            {
+                float way = MathF.Sign(to - from);
+                var planner = new RoutePlanner();
+                Assert.NotNull(planner.Plan(new RouteQuery(new Vector3(from, -way * 1f, 0f), new Vector3(to, -way * 1f, 0f), RoadUse.StronglyPrefer, layerMask: (uint)NavLayerMask.Vehicle), road, null, null, out _));
+                var pts = planner.Points;
+                for (int i = 0; i < pts.Count; i++) Assert.True((pts[i].X - from) * way > -0.01f, $"{pts[i]} lies behind it");
+                for (int i = 1; i < pts.Count - 1; i++)
+                    Assert.True(Vector3.Dot(Vector3.Normalize(pts[i] - pts[i - 1]), Vector3.Normalize(pts[i + 1] - pts[i])) > 0.766f, $"a sharp corner at {pts[i]}");
+                Assert.Contains(pts, p => MathF.Abs(p.Y + way * 5.25f) < 0.01f);   // and it does drive its lane
+            }
+            finally { road.Dispose(); }
+        }
+
         /// <summary>⭐⭐ <c>CE-18136</c> — 📌 lc-showcase-square: a vehicle beside the middle of a four-lane street, its lane 4.8 m the other side of it. Its route joins the road in its lane and leaves it from
         /// there: nowhere does it turn back on itself. 🔴 Red-proof: joined at the centre line ⇒ red.</summary>
         [Fact]

@@ -1510,6 +1510,7 @@ needs no new phase and no new `PhaseEventKind`, and ⭐ every future carrier (th
 | 📐 measured (ir-incident-medics) | ⭐ as built | rail |
 |---|---|---|
 | the medics ran the soldiers' BOUND (crouched → prone → crouched every 1.5 s): `TacticalGait.Threatened` counted the police they saw and the crowd's footsteps they heard | a NEUTRAL man is threatened only by FIRE — a hit, a near miss, a heard shot / blast / flame (`IsFire`); the men he knows are no threat to him. ⭐ And nobody is threatened by a NEUTRAL he remembers — the one enemy test's rule (`SquadContacts.IsEnemy`, CE-2353) | `TacticsTreesTests.CE13435_ANeutralMan_*` |
+| **CE-13472** (`2027-01-02`, tutorial; the user, live: *"then crouched there with pistol aimed until doctor came"*) — the treatment's kneel was never taken back: whoever treated stayed crouched until he next walked | ⭐ done with him, or called away: the gesture off and he STANDS UP (down only while threatened) — `TreatCasualtyNodes.GetUp`. 📐 The weapon: the recording says `WeaponPosture` AtEase from start to end, nothing in his hands — the aimed pistol is how the image generator drew a crouched policeman | `TreatCasualtyTests.CE13472_*`; rows in `lc-showcase-patrol-notices`, `ir-patrol-finds` |
 | ⭐ **CE-13464** (`2027-01-01`) — the officers bounded (crouched → prone → run) at a goring buffalo and a biting dog | an ANIMAL is no fire threat: a remembered, heard or squad-pool animal never makes the bound (it stays an enemy for ENGAGING it — `SquadContacts.IsEnemy` unchanged); and a HIT (any health drop) with no near miss while an animal he knows is within `BiteReachMetres` (8 m — it attacks from 6 m, bites, backs off; 📐 4.0–4.6 m off him while the Hit was fresh) is a BITE, not a round | `TacticsTreesTests.CE13464_*` |
 | one medic per casualty | ⭐ drone's CE-15056 (the farther of two medics lets go) — ⛔ not built twice here (coordinator STEER `CE13435_Not_Fear_Side_Blind_Threat`) | — |
 | the scenario rows | ⭐ the coordinator's two CE-13435 realism rows (no stance flicker, 4 changes in 10 s · one medic treats a casualty — `close` + `gesturing`, CE-13436's grammar), in `lc-showcase-square` and now `ir-incident-medics`. ⚠ A treatment re-kneel (kneel, rise as the man shifts, kneel again: 3 changes in 6 s) is within the row — measured, not a defect | — |
@@ -1554,7 +1555,7 @@ unload per vehicle kind.*
 | ⭐ the paramedic, pilot and crewman STAY ABOARD | the ground ambulance's rule (CE-13348: only the hurt are admitted; the crew ride on) — one rule for both carriers; a flight crew returns to its machine for the next call, and a man left on a roof with no way into the building reads worse than a crew with its aircraft. ⛔ Not decided by the user yet — named in the note |
 | the hold ends once no CASUALTY rides — for an ambulance-service flyer at a hospital only | ⛔ a troop helicopter unloading near a hospital keeps "nobody alive aboard" |
 
-#### 20.1f The medics never finish at the armed response — measured, two decisions open *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
+#### 20.1f The medics never finish at the armed response — measured; ① ② DECIDED A / A by the user `2027-01-02` *(behaviors, `2027-01-01`; CE-13462; build-state: DESIGN)*
 
 📐 Measured live, `lc-showcase-armed-response` (HTTP probe every 5 s, 180–470 s; the user's own recording `ca675169` is on unreal-ig's node):
 
@@ -1580,8 +1581,8 @@ sequenceDiagram
 
 | decision | options | ⭐ lean |
 |---|---|---|
-| **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | **A** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
-| **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | **A** — keeps §10a's "after the living" literally; B is simpler but breaks it. ⛔ awaiting the user |
+| **① who goes with the loaded ambulance** | A: a medic with no LIVING man in hand goes back (`GoBack`) as soon as his own ambulance carries a casualty · B: every medic's claim names his ambulance while he works, so it waits for the whole crew | ✅ **A — DECIDED by the user `2027-01-02`** — the crew leaves together; a dead medic holds no claim (`MedicComes` skips the dead). ⚠ a medic mid-treatment of a second man is still left (a row of its own) · B makes a P1 wait in the ambulance while a partner treats another |
+| **② the dead** (§10a: *after the living, in the same ambulances*) | A: after admitting, the ambulance comes BACK to its stand while bodies remain unloaded at its incident · B: a body rides in a free seat of the run that takes the last living man | ✅ **A — DECIDED by the user `2027-01-02`** (*"yes to both medic leans"*) — keeps §10a's "after the living" literally |
 | ③ the hurt gangster under guard | the row's *"or the design says how"* | not measured yet — in this run no officer went with him |
 
 ### 20.2 S3 row 1 — the two gestures, and the ambulance's doors while a casualty is loaded *(backend, `2026-12-29`; CE-13308; build-state: BUILT — R-4456)*

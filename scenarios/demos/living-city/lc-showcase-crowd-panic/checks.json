@@ -2,6 +2,8 @@
  "$doc": "docs/DESIGN_Scenario_Regression.md section 3 - CE-13404 (S6 showcase in the nice city): a panicking concert crowd and its gates. No golden: no Living City scenario keeps one (their traffic and crowds are judged by rows).",
  "runFor": 90,
  "golden": false,
+ "realism": "walking",
+ "walkers": "side:Neutral",
  "expect": [
   {
    "name": "(R1) the blast panics the crowd - at least 100 of 196 run (a fifth freeze, some cower)",

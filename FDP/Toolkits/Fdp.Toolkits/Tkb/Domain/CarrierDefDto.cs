@@ -79,8 +79,9 @@ namespace Fdp.Toolkit.Tkb.Domain
     public record PersonCarryDto
     {
         /// <summary>Top-speed factor while carrying on the shoulder. ⭐ <c>CE-3932</c> (unreal-ig's carry note C) — 0.18 of a person's 6 m/s sprint ≈ 1.1 m/s, a walk
-        /// with a man in his arms (the IG's Carry Walking clip moves 0.89 m/s; up to 1.2 still looks right). 📐 Before 0.5: 16 m in 6.5 s, ≈ 2.5 m/s.</summary>
-        public float CarrySpeedFactor { get; init; } = 0.18f;
+        /// with a man in his arms (the IG's Carry Walking clip moves 0.89 m/s; up to 1.2 still looks right). 📐 Before 0.5: 16 m in 6.5 s, ≈ 2.5 m/s.
+        /// ⭐ <c>CE-13472</c> — 0.2: a paramedic runs 5.5 m/s, a firefighter 5 ⇒ 1.1 and 1.0 m/s, a soldier 1.2 (the user: "painfully slowly"; the handoff's 1.0–1.2).</summary>
+        public float CarrySpeedFactor { get; init; } = 0.2f;
         /// <summary>Top-speed factor while dragging.</summary>
         public float DragSpeedFactor { get; init; } = 0.3f;
         /// <summary>How far behind the carrier a carried casualty is held (m): on the shoulder.</summary>
