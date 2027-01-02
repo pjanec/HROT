@@ -7,6 +7,7 @@ stale-below: nothing
 known-rot: none
 known-conflict: none
 related-designs:
+  - DESIGN_Dispatch_Radio.md — the dispatch radio: the HQ's calls and orders heard as radio lines
   - ../motion-models/DESIGN_Motion_Domains.md — §5o OWNS the civilian gait (turn rate, standing, eased avoidance; CE-13468); §5.3 here keeps bodies apart
   - DESIGN_City_Director.md — OWNS the city director: BackgroundCrimes (§18 here) grown into a menu of incidents with pacing (CE-13429)
   - PLAN_Living_City.md — the programme; this is its S6 (everyday calls and situations)
