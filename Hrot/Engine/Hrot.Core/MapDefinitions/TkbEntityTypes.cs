@@ -551,6 +551,8 @@ namespace Hrot.Map.Common
         public const long Heli_AirAmbulance = 427;
         public const long Heli_Police = 428;
         public const long Heli_News = 429;
+        /// <summary>⭐ CE-13465 (Everyday Calls §17.3c) — the Bell H-13, two seats: the pilot right, a marksman left at the removed door.</summary>
+        public const long Heli_BellH13 = 430;
         public const long Tiltrotor_V22 = 425;
 
         // Composite Units
