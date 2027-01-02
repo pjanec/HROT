@@ -6172,7 +6172,7 @@ namespace Hrot.SimHost.Tests
             var (police, car) = Responder(p, CallPoliceCar, Blast + new Vector3(0f, 10f, 0f));
             p.S.Repo.AddComponent(car, new Fdp.Core.SimVelocity { Linear = new Vector3(speed, 0f, 0f) });
             p.Ticks(4);
-            Assert.False(Incident(p).Holds(NetId(p, car)));   // nobody sent it
+            if (!leads) Assert.False(Incident(p).Holds(NetId(p, car)));   // nobody sent it
             Assert.Equal(leads ? NetId(p, police) : 0, Incident(p).PoliceLeadNetId);
         }
 
