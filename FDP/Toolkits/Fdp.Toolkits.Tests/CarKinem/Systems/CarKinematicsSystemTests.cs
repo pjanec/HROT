@@ -5147,9 +5147,11 @@ namespace CarKinem.Tests.Systems
         /// <summary>⭐⭐⭐ <c>CE-13461</c> — the scene at 68 s of lc-showcase-armed-response: a patrol car parked in the next lane, one officer stepped out 0.8 m into this one, he sets off along the street as the car comes, the other officer on the far side. The car moves
         /// over ONCE and comes back once: its heading changes side no more than that, by less than 20°. 🔴 Red-proof: the line not shifted (<c>AsideOfPeople</c> = 0) ⇒ the avoidance swings it.</summary>
         [Theory]
-        [InlineData(0f)]
-        [InlineData(2.4f)]
-        public void CE13461_PastOfficersGettingOut_ItMovesOverOnce(float walks)
+        [InlineData(0f, 0f, 4f)]
+        [InlineData(2.4f, 0f, 4f)]
+        [InlineData(2f, -1.3f, 4.6f)]   // he sets off slantwise toward its lane as it comes up beside him
+        [InlineData(2f, -1.3f, 4.9f)]
+        public void CE13461_PastOfficersGettingOut_ItMovesOverOnce(float walks, float across, float from)
         {
             var (repo, e, pool) = HullWorld(new Vector2(-40f, -40f), Quaternion.Identity, new[] { new Vector3(-40f, -40f, 0f), new Vector3(50f, -40f, 0f) }, startSpeed: 8f);
             var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f;
@@ -5165,9 +5167,9 @@ namespace CarKinem.Tests.Systems
             {
                 for (int m = 0; m < 2; m++)
                 {
-                    bool goes = walks > 0f && i > 4 * 60;
-                    if (goes) at[m].X += walks / 60f;
-                    repo.SetComponent(men[m], new SimTransform { Position = new Vector3(at[m], 0f), Rotation = Quaternion.Identity }); repo.SetComponent(men[m], new SimVelocity { Linear = new Vector3(goes ? walks : 0f, 0f, 0f) });
+                    bool goes = walks > 0f && i > from * 60f && at[m].Y > -44f;
+                    if (goes) at[m] += new Vector2(walks, across) / 60f;
+                    repo.SetComponent(men[m], new SimTransform { Position = new Vector3(at[m], 0f), Rotation = Quaternion.Identity }); repo.SetComponent(men[m], new SimVelocity { Linear = goes ? new Vector3(walks, across, 0f) : Vector3.Zero });
                 }
                 repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
                 var t = repo.GetComponent<SimTransform>(e); var f3 = Vector3.Transform(Vector3.UnitX, t.Rotation); var f = new Vector2(f3.X, f3.Y);

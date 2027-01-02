@@ -3059,7 +3059,7 @@ namespace CarKinem.Systems
                 float along = Vector2.Dot(to, dir), left = dir.X * to.Y - dir.Y * to.X;
                 if (along < -p.Length * 0.5f) continue;
                 float shift = p.Width * 0.5f + reach + side * left;   // how far to that side its line must move
-                if (shift > 0f) need = MathF.Max(need, MathF.Atan2(shift, MathF.Max(2f, along - p.Length * 0.25f)));
+                if (shift > 0f) need = MathF.Max(need, MathF.Atan2(shift, MathF.Max(0.75f * p.Length, along - p.Length * 0.25f)));
             }
             if (MathF.Abs(turn) <= need) return answer;
             float c = MathF.Cos(need), s = side * MathF.Sin(need);
@@ -3678,7 +3678,8 @@ namespace CarKinem.Systems
                 
                 if (allStand && @params.Class != VehicleClass.Pedestrian)   // ⭐ CE-13461
                 {
-                    allStand = !neighborEntity.IsNull && Stands(repo, neighborEntity);
+                    allStand = !neighborEntity.IsNull && Stands(repo, neighborEntity)
+                               && !(repo.HasComponent<VehicleParams>(neighborEntity) && repo.GetComponentRO<VehicleParams>(neighborEntity).Class == VehicleClass.Quadruped);   // an animal: nudged past, as CE-18059 has it
                     if (allStand) standing[k] = (pos, BesideReach(repo, neighborEntity, pos, preferredVel));
                 }
                 // neighborEntity is a full Entity handle (Index + Generation) — no reconstruction needed.
