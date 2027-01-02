@@ -102,6 +102,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
 			}
+			if (O->HasField(TEXT("sex"))) { const FString Sx = O->GetStringField(TEXT("sex")); R.bSex = true; R.Sex = Sx.Equals(TEXT("female"), ESearchCase::IgnoreCase) ? 2 : Sx.Equals(TEXT("male"), ESearchCase::IgnoreCase) ? 1 : 0; }
 			const FVector3d At = Vec(O, TEXT("at"));
 			R.P = FVector3d(At.X, At.Y, 0);
 			R.Heading = FMath::DegreesToRadians(O->HasField(TEXT("heading")) ? O->GetNumberField(TEXT("heading")) : 0.0);
@@ -118,6 +119,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 				St.LinkFrom = Vec(S, TEXT("from")); St.LinkTo = Vec(S, TEXT("to")); St.LinkDuration = float(N(TEXT("duration"), 0));
 				St.SeatIn = S->HasField(TEXT("seatIn")) ? S->GetStringField(TEXT("seatIn")) : FString(); St.Seat = uint8(N(TEXT("seat"), 255));
 				St.HeldLook = uint8(N(TEXT("heldLook"), 0));
+				St.TurnDegPerSec = float(N(TEXT("turn"), 0));
 				R.Steps.Add(St);
 			}
 			LabRows.Add(R); ++I;
@@ -140,6 +142,19 @@ bool UHrotDpsWorld::LabTick(double Real)
 				}
 				// U-102: a hand weapon item, as its TkbType says it (its mount's WeaponType, a hand Look)
 				if (O->HasField(TEXT("handWeapon"))) { HandWeaponTypes.Add(R.TypeId); MountWeaponTypes.Add(R.TypeId, { O->GetStringField(TEXT("handWeapon")) }); MountCategories.Add(R.TypeId, { TEXT("smallarms") }); }
+				// U-104: a vehicle row's (an item's) mounts and its type name, as its TkbType gives them - a placed charge, an unknown category
+				if (O->HasField(TEXT("mounts")))
+				{
+					TArray<FString> Cats, Names;
+					for (const TSharedPtr<FJsonValue>& MV : O->GetArrayField(TEXT("mounts")))
+					{
+						const TSharedPtr<FJsonObject> M = MV->AsObject();
+						Cats.Add(M->HasField(TEXT("category")) ? M->GetStringField(TEXT("category")).ToLower() : FString(TEXT("smallarms")));
+						Names.Add(M->HasField(TEXT("weaponType")) ? M->GetStringField(TEXT("weaponType")) : FString());
+					}
+					MountCategories.Add(R.TypeId, Cats); MountWeaponTypes.Add(R.TypeId, Names);
+				}
+				if (O->HasField(TEXT("typeName"))) TypeNames.Add(R.TypeId, O->GetStringField(TEXT("typeName")));
 				if (O->HasField(TEXT("doors")))
 					for (const TPair<FString, TSharedPtr<FJsonValue>>& D : O->GetObjectField(TEXT("doors"))->Values)
 						DoorSlots.FindOrAdd(R.TypeId).Add(FCString::Atoi(*D.Key), int32(D.Value->AsNumber()));
@@ -210,6 +225,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 					{ M->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable); M->GetStaticMeshComponent()->SetStaticMesh(Cube); M->SetActorScale3D(FVector(0.5)); }
 			E.bHasEntity = true; E.Domain = R.bVehicle ? SimNetGateway_Protocol_DdsPlayer_DomainGround : SimNetGateway_Protocol_DdsPlayer_DomainPerson;
 			E.TypeId = R.TypeId; E.Dis = R.Dis; E.Name = R.Name;
+			if (R.bSex) { E.Sex = R.Sex; E.bHasAppearance = true; }
 			E.bHasPerson = !R.bVehicle;
 		}
 		if (R.bRound)
@@ -229,6 +245,7 @@ bool UHrotDpsWorld::LabTick(double Real)
 			if (E.Actor.IsValid() && E.LightMask != R.LightMask) { E.LightMask = R.LightMask; ApplyLights(E); }
 			continue;
 		}
+		R.Heading += FMath::DegreesToRadians(double(S->TurnDegPerSec)) * Dt;   // U-104: a turn on the spot
 		const FVector3d Fwd(FMath::Cos(R.Heading), FMath::Sin(R.Heading), 0);
 		const FLabRow* With = nullptr;
 		for (const FLabRow& O : LabRows) if (!S->With.IsEmpty() && O.Name == S->With) With = &O;

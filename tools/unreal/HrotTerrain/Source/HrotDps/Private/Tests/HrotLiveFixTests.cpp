@@ -126,7 +126,8 @@ bool FHrotLiveFixAircraftTest::RunTest(const FString&)
 	for (const int64 Technical : { 104, 105, 106, 108, 109, 110 })   // U-19h 21: the technicals / pickup are not grey boxes
 	{
 		const TSoftObjectPtr<UHrotVehicleKit>* K = W->KitsByType.Find(Technical);
-		TestTrue(*FString::Printf(TEXT("TKB %lld (technical / pickup) has the truck kit"), Technical), K && K->ToSoftObjectPath().GetAssetName() == TEXT("DA_City_vehicle04_Truck"));
+		// U-54 (2026-12-25): the technicals have their own model now, the pickup technical (was the city truck) - the rail follows the as-built
+		TestTrue(*FString::Printf(TEXT("TKB %lld (technical / pickup) has the technical's kit"), Technical), K && K->ToSoftObjectPath().GetAssetName() == TEXT("DA_Pickup_Technical"));
 	}
 	const TSoftObjectPtr<UHrotVehicleKit>* Air = W->KitsByDomain.Find(TEXT("Air"));
 	TestTrue(TEXT("any other aircraft: the F-16 kit"), Air && Air->ToSoftObjectPath().GetAssetName() == TEXT("DA_Air_F16D"));

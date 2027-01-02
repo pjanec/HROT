@@ -34,6 +34,7 @@
 #include "HrotRiding.h"
 #include "HrotPeopleLod.h"
 #include "HrotLadder.h"
+#include "HrotWeaponFx.h"
 #include "HrotWaves.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
@@ -45,6 +46,7 @@
 #include "Components/ChildActorComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/BlueprintGeneratedClass.h"
+#include "Engine/InheritableComponentHandler.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "Engine/SCS_Node.h"
 #include "Components/SkinnedMeshComponent.h"
@@ -140,6 +142,7 @@ namespace
 	using FRound = SimNetGateway_Protocol_DdsPlayer_Round;
 	using FMunitionLook = SimNetGateway_Protocol_DdsPlayer_MunitionLook;
 	using FVehicleLook = SimNetGateway_Protocol_DdsPlayer_VehicleLook;
+	using FAppearance = SimNetGateway_Protocol_DdsPlayer_Appearance;
 	using FTkbType = SimNetGateway_Protocol_DdsPlayer_TkbType;
 	using FAnimalS = SimNetGateway_Protocol_DdsPlayer_Animal;
 	using FFlameJet = SimNetGateway_Protocol_DdsPlayer_FlameJet;
@@ -363,6 +366,7 @@ bool UHrotDpsWorld::Start(int32 Domain, const FString& Partition)
 	Sub(TEXT("DPS_MunitionLook"), &UHrotDpsWorld::OnMunitionLook);
 	Sub(TEXT("DPS_Round"), &UHrotDpsWorld::OnRound);
 	Sub(TEXT("DPS_VehicleLook"), &UHrotDpsWorld::OnVehicleLook);
+	Sub(TEXT("DPS_Appearance"), &UHrotDpsWorld::OnAppearance);   // U-104 E: the body by HROT's sex
 	Sub(TEXT("DPS_TkbType"), &UHrotDpsWorld::OnTkbType);
 	Sub(TEXT("DPS_Animal"), &UHrotDpsWorld::OnAnimal);
 	Sub(TEXT("DPS_FlameJet"), &UHrotDpsWorld::OnFlameJet);
@@ -617,9 +621,13 @@ namespace
 	{
 		const UHrotPersonState* St = A ? A->FindComponentByClass<UHrotPersonState>() : nullptr;
 		UMeshComponent* W = St ? St->GetWeaponComponent() : nullptr;
-		if (!W || !W->DoesSocketExist(TEXT("Muzzle"))) return false;
-		Out = W->GetSocketTransform(TEXT("Muzzle"));
-		return true;
+		if (!W) return false;
+		if (W->DoesSocketExist(TEXT("Muzzle"))) { Out = W->GetSocketTransform(TEXT("Muzzle")); return true; }
+		// U-104 (user 2027-01-02: "the new weapons ... they are missing the muzzle flash effect. Only the illumination is present"): U-97's guns are static
+		// meshes with no Muzzle socket - the flash fell back to HROT's point (inside the body: its light showed, its cards did not). Their barrel is
+		// +X (gun_obj_fix.py), their longest axis: the shared guess (UHrotWeaponFx::MuzzleTransform) finds its end
+		if (W->IsA<UStaticMeshComponent>()) { Out = UHrotWeaponFx::MuzzleTransform(W, TEXT("Muzzle")); return true; }
+		return false;
 	}
 }
 
@@ -1013,6 +1021,25 @@ void UHrotDpsWorld::OnUtterance(const FHrotDpsSample& S)
 		Count(FString::Printf(TEXT("animal call: %s"), Set));
 		return;
 	}
+	// U-104 (live 2027-01-02: "police when arresting robber (he surrenders) is not calling anything - should be some shouts"): the police's commands,
+	// asked of HROT as Utterance kinds (NOTE_UnrealIg_To_Coordinator_Police_Shouts) - played at the officer in his body's voice (hrot_police_lines.ps1)
+	static const TCHAR* const PoliceKinds[] = { TEXT("Police"), TEXT("HandsUp"), TEXT("GetDown"), TEXT("DropIt"), TEXT("UnderArrest"), TEXT("StepBack") };
+	for (const TCHAR* P : PoliceKinds)
+		if (Kind.Equals(P, ESearchCase::IgnoreCase))
+		{
+			const FEnt* E = Ents.Find(D.SpeakerId);
+			AActor* Who = E ? E->Actor.Get() : nullptr;
+			UHrotSoundscape* Sc = UHrotSoundscape::Get(this);
+			if (!Who || !Sc) { Count(TEXT("police shout: not drawn")); return; }
+			const bool bFemale = E->Sex == 2 || (E->Sex == 0 && E->Kit.IsValid() && KitSex(E->Kit.Get()) == 2);
+			USoundBase* Snd = Sc->Pick(FString::Printf(TEXT("police/%s_%s"), *Kind.ToLower(), bFemale ? TEXT("f") : TEXT("m")));
+			if (!Snd) { Count(TEXT("police shout: no line")); return; }
+			UGameplayStatics::SpawnSoundAttached(Snd, Who->GetRootComponent(), NAME_None, FVector(0, 0, 160), EAttachLocation::KeepRelativeOffset, true,
+				1.f, FMath::FRandRange(0.97f, 1.03f), 0.f, Sc->Falloff(3.f, 50.f));
+			Count(FString::Printf(TEXT("police shout: %s"), P));
+			UE_LOG(LogHrotDpsWorld, Display, TEXT("police shout: %d (%s) %s"), D.SpeakerId, *E->Name, P);
+			return;
+		}
 	const FVoiceCue Cue = HrotVoiceLines::ForUtterance(UTF8_TO_TCHAR(D.Kind));
 	if (Cue.IsEmpty()) { Count(TEXT("voice: no line (utterance)")); return; }
 	SayCue(Cue, D.SpeakerId, 0, true, FString::Printf(TEXT("{who} Utterance %s"), *FString(UTF8_TO_TCHAR(D.Kind))));
@@ -1853,6 +1880,17 @@ const HrotDpsPeople::FGunLook* UHrotDpsWorld::GunLookOf(const FEnt& E) const
 	return nullptr;
 }
 
+bool UHrotDpsWorld::IsPlacedCharge(int64 TypeId) const
+{
+	// every mount a throw / charge and one of them a CHARGE by HROT's name ("explosive_charge", an IED) - not a grenadier's hand grenades
+	const TArray<FString>* Cats = MountCategories.Find(TypeId);
+	const TArray<FString>* WTs = MountWeaponTypes.Find(TypeId);
+	if (!Cats || !WTs || Cats->Num() == 0) return false;
+	for (const FString& C : *Cats) if (C != TEXT("grenade")) return false;
+	for (const FString& W : *WTs) if (W.Contains(TEXT("charge"), ESearchCase::IgnoreCase) || W.Contains(TEXT("ied"), ESearchCase::IgnoreCase)) return true;
+	return false;
+}
+
 UStaticMesh* UHrotDpsWorld::GunMeshOf(const HrotDpsPeople::FGunLook& G)
 {
 	// loaded once and held (a mesh loaded on demand and held by nothing is collected - the U-77 trap)
@@ -2117,7 +2155,8 @@ void UHrotDpsWorld::VoiceTalk(FEnt& E, double Real)
 	// says a line now and then (scripts/unreal/hrot_small_talk.ps1: the Windows voices, talk/phone_|chat_ m|f), heard within ~20 m of the view
 	const HrotDpsPeople::FIn& In = E.Person;
 	const bool bPhone = In.Held == HrotDpsPeople::HeldPhone || In.Gesture == HrotDpsPeople::GesturePhoneCall;
-	const bool bChat = In.CivilianMode == HrotDpsPeople::CivGather && In.Gesture == 0;
+	// U-104: HROT's own talk (Gesture Talking / SittingTalking: his turn) is small talk too; a gathered group without it still chats
+	const bool bChat = (In.CivilianMode == HrotDpsPeople::CivGather && In.Gesture == 0) || In.Gesture == HrotDpsPeople::GestureTalking || In.Gesture == HrotDpsPeople::GestureSittingTalking;
 	if ((!bPhone && !bChat) || In.Injury != 0) { E.TalkNextAt = 0; return; }
 	if (E.TalkNextAt == 0) { E.TalkNextAt = Real + FMath::FRandRange(0.5, 5.0); return; }   // not all at once
 	if (Real < E.TalkNextAt) return;
@@ -2166,6 +2205,27 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	AActor* A = E.Actor.Get();
 	UHrotPersonState* St = A ? A->FindComponentByClass<UHrotPersonState>() : nullptr;
 	if (!K || !St) return;
+	// U-104 E: a crowd kit's sex is known only once a body is DRESSED (City Sample's construction script puts the m_ / f_ mesh on - measured: not in the
+	// blueprint's components) - learned from the first dressed body; a person of the other sex is dressed again, once, now the kit is known
+	if (const uint8* Known = KitSexes.Find(K); Known && *Known == 0)
+		if (const USkeletalMeshComponent* Ld = St->FindLeader(); Ld && Ld->GetSkinnedAsset())
+		{
+			const FString N = Ld->GetSkinnedAsset()->GetName();
+			const uint8 Learnt = N.StartsWith(TEXT("f_")) ? 2 : N.StartsWith(TEXT("m_")) ? 1 : 0;
+			if (Learnt)
+			{
+				KitSexes.Add(K, Learnt);
+				UE_LOG(LogHrotDpsWorld, Display, TEXT("body kit %s: %s (learnt from %s)"), *K->GetName(), Learnt == 2 ? TEXT("female") : TEXT("male"), *N);
+				if (E.Sex != 0 && E.Sex != Learnt && E.Redressed < 4)   // (each try learns one more kit)
+				{
+					++E.Redressed;
+					UE_LOG(LogHrotDpsWorld, Display, TEXT("appearance: %s is %s - dressed again"), *E.Name, E.Sex == 2 ? TEXT("a woman") : TEXT("a man"));
+					const int32 Id = EntityOfActor(A);
+					A->Destroy(); E.Actor = nullptr; DeferredSpawns.Add(Id);
+					return;
+				}
+			}
+		}
 	// U-77 (2026-12-31, the police drawn in their T-pose live while posed in the lab): a SHOWN body whose leader cannot animate - told once per person
 	if (!A->IsHidden() && !E.bAnimChecked)
 	{
@@ -2196,7 +2256,15 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 		{
 			// a FIREARM in his hands - a throw ("grenade": the civilians' only mount, CE-3234's stone) is not one (live 2026-11-22: every civilian
 			// carried a rifle; the wire said Held None, his type's one mount was Grenade). The selected mount if it is one, else any he has
-			auto Firearm = [](const FString& C) { return C != TEXT("unknown") && C != TEXT("grenade"); };
+			// live 2027-01-02 (lc-showcase-window-rescue: "firefighters have a rifle"): their one mount is a WaterCannon ("Fire_Hose") - a firearm is now
+			// only a category that IS one; any other is logged once and held as nothing
+			auto Firearm = [this](const FString& C)
+			{
+				if (C == TEXT("smallarms") || C == TEXT("machinegun") || C == TEXT("atgm") || C == TEXT("rocket")) return true;
+				if (C != TEXT("unknown") && C != TEXT("grenade") && !ReportedMountCats.Contains(C))
+				{ const_cast<UHrotDpsWorld*>(this)->ReportedMountCats.Add(C); UE_LOG(LogHrotDpsWorld, Display, TEXT("a person's mount category '%s' is no firearm: nothing in his hands"), *C); }
+				return false;
+			};
 			const int32 Slot = M->IsValidIndex(E.ActiveSlot) ? E.ActiveSlot : 0;
 			bool bArmed = M->IsValidIndex(Slot) && Firearm((*M)[Slot]);
 			for (int32 I = 0; I < M->Num() && !bArmed; ++I) bArmed = Firearm((*M)[I]);
@@ -2208,7 +2276,8 @@ void UHrotDpsWorld::ApplyPerson(FEnt& E, double SimNow, double Dt)
 	E.Person.Speed = In.Speed;
 	In.LastGait = E.LastGait;
 	{   // U-76: how fast HROT turns him (the drawn pose's heading), smoothed over ~0.25 s - the turn-on-the-spot clips are looped while he turns
-		const double Yaw = HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
+		// U-104: the DRAWN heading (Place turns him at most MaxPersonTurnDegPerSec toward HROT's) - the turn clips play while he visibly turns
+		const double Yaw = A ? A->GetActorRotation().Yaw : HrotDpsMotion::ToUnreal(E.Shown.Q).Rotator().Yaw;
 		if (E.LastYawDeg < 1e8 && Dt > 1e-4)
 		{
 			const float Raw = float(FMath::FindDeltaAngleDegrees(E.LastYawDeg, Yaw) / Dt);
@@ -2915,6 +2984,13 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainMunition && !E.bRound) { E.DrawnAs = TEXT("(waiting for its Round)"); return; }
 	// CE-12006 (measured, Stechovice flight 2026-11-24): a person's construction script dresses him (SetCharacterDefinition + SetGroomBinding,
 	// 25-60 ms each) - eight in one frame froze it 368 ms. At most MaxPersonSpawnsPerFrame new people a frame; the rest wait their turn (Tick)
+	// U-104 E: a person waits up to 0.5 s for his Appearance (the body is chosen by its sex); then he is drawn without it
+	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && !E.bHasAppearance)
+	{
+		const double Now = RealNow();
+		if (E.FirstSeenReal < 0) E.FirstSeenReal = Now;
+		if (Now - E.FirstSeenReal < 0.5) { DeferredSpawns.Add(Id); return; }
+	}
 	if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && MaxPersonSpawnsPerFrame > 0)
 	{
 		if (PersonSpawnsThisFrame >= MaxPersonSpawnsPerFrame) { DeferredSpawns.Add(Id); return; }
@@ -3064,6 +3140,17 @@ void UHrotDpsWorld::SpawnIfReady(int32 Id, FEnt& E)
 						bBomber ? 1.f : 0.8f, bBomber ? 0.5f : FMath::Clamp(0.6f / FMath::Max(DroneSpanM, 0.2f), 0.7f, 1.6f), FMath::FRandRange(0.f, 5.f),
 						// U-75: heard as far as HROT says (NedTkbCatalog DroneKinds: FPV 400 m, recon 100 m, bomber 500 m - its big props a low hum, x0.5)
 						Sc->Falloff(bBomber ? 8.f : 4.f, bBomber ? 500.f : DroneSpanM <= 0.4f ? 400.f : 100.f));
+		}
+		else if (bWeaponSystem && IsPlacedCharge(E.TypeId))
+		{
+			// live 2027-01-02 (lc-showcase-window-rescue: "incendiary shown as machinegun"): a placed charge (its mounts all grenade-like, "explosive_charge")
+			// is the device itself on the ground - the IED model for a home-made one (an incendiary, an IED), else the C4 block
+			const FString* Nm = TypeNames.Find(E.TypeId);
+			const bool bHomeMade = Nm && (Nm->Contains(TEXT("IED"), ESearchCase::IgnoreCase) || Nm->Contains(TEXT("Incendiar"), ESearchCase::IgnoreCase));
+			UStaticMesh* M = HrotLoadRooted<UStaticMesh>(bHomeMade ? TEXT("/Game/Hrot/Munitions/Ied/SM_Ied_Gun.SM_Ied_Gun") : TEXT("/Game/Hrot/Munitions/C4/SM_C4_Gun.SM_C4_Gun"));
+			UStaticMeshComponent* C = B->GetStaticMeshComponent();
+			C->SetStaticMesh(M); C->SetRelativeScale3D(FVector::OneVector); C->SetRelativeLocationAndRotation(FVector(0, 0, 1.0), FRotator::ZeroRotator);
+			E.DrawnAs = FString::Printf(TEXT("placed charge (%s)"), M ? *M->GetName() : TEXT("-"));
 		}
 		else if (bWeaponSystem && HandWeaponTypes.Contains(E.TypeId))
 		{
@@ -4707,7 +4794,7 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	// parent - the US soldier's leader (SkeletalMesh_0) hangs under a component that carries his 90 cm origin height; its own relative missed it
 	const FTransform Rel = Body->GetComponentTransform().GetRelativeTransform(A->GetActorTransform());
 	const FVector Sc = A->GetActorScale3D().GetAbs();
-	const FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();
+	FQuat ActorQ = BodyQ * Rel.GetRotation().Inverse();   // (U-104: eased onto HROT's heading at the end of an exit)
 	FVector ActorP = BodyP - ActorQ.RotateVector(Rel.GetTranslation() * Sc);
 	// U-99 (live 2027-01-01, lc-showcase-car-theft: the thief's "animation played but DID NOT MOVE himself in the car ... on the exit fully INSIDE
 	// THE CAR"): the boarding clips carry the walk into / out of the seat on the ROOT bone (measured: 178 cm across the door); the crowd bodies'
@@ -4735,6 +4822,22 @@ bool UHrotDpsWorld::PlaceBoarding(FEnt& E)
 	E.bCarMirror = false;
 	// the travel through the ACTOR's scale, mirror included - as the rendered root would go (a mirrored row's clip walks to the other side)
 	if (!MissingTravel.IsNearlyZero()) ActorP += ActorQ.RotateVector(Rel.GetRotation().RotateVector(MissingTravel) * S);
+	// U-104 K (live 2027-01-02: "when finishing get-out anim there is a little pause and then jump around half a meter of the standing figure as HROT
+	// movement takes over"): getting OUT, the last 40% of the clip eases his ground point onto HROT's own (where he stands once it ends) - no snap
+	if (E.Person.LinkKind == HrotDpsPeople::LinkExitVehicle && R.Length > 0)
+	{
+		const float Ease = FMath::SmoothStep(0.6f, 1.0f, T / R.Length);
+		if (Ease > 0.f)
+		{
+			const FVector Hrot = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetLocation();
+			ActorP.X = FMath::Lerp(ActorP.X, Hrot.X, double(Ease));
+			ActorP.Y = FMath::Lerp(ActorP.Y, Hrot.Y, double(Ease));
+			// and his heading onto HROT's (the facing he keeps once the clip ends - no turn snap after it)
+			FQuat HrotQ = HrotDpsMotion::ToUnreal(E.Shown, OriginCm).GetRotation();
+			if (E.MeshYaw != 0) HrotQ = HrotQ * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw));
+			ActorQ = FQuat::Slerp(ActorQ, HrotQ, Ease);
+		}
+	}
 	const FTransform To(ActorQ, ActorP, S);
 	if (HrotDpsMotion::NeedsPlace(A->GetActorTransform(), To)) { A->SetActorTransform(To); ++PlacedActors; }
 	return true;
@@ -4871,6 +4974,23 @@ void UHrotDpsWorld::Place(FEnt& E, double Real)
 			T.SetRotation(FRotator(E.SwimPitch, Yaw, 0).Quaternion() * FRotator(0, Yaw, 0).Quaternion().Inverse() * T.GetRotation());
 		}
 		if (E.MeshYaw != 0) T.SetRotation(T.GetRotation() * FQuat(FVector::UpVector, FMath::DegreesToRadians(E.MeshYaw)));   // the model's own facing
+		// U-104 (user 2027-01-02: police getting out "finishing their animation as standing, facing from the cruiser, then pausing for a short while, and
+		// then suddenly turning very fast, almost like teleported, 180 degrees ... should be smooth, interpolated"): a person on foot is TURNED toward
+		// HROT's heading at most MaxPersonTurnDegPerSec from where his body faces now (continuous from the exit clip) - a jump becomes a short turn,
+		// which the turn clips step through (ApplyPerson measures the DRAWN turn)
+		if (E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && E.Person.CarryRole == 0 && E.AboardVehicleId == 0 && !E.bFirstPlace)
+		{
+			const double Dt = FMath::Clamp(Real - E.LastTurnPlaceReal, 0.0, 0.2);
+			const double From = A->GetActorRotation().Yaw, Want = T.GetRotation().Rotator().Yaw;
+			const double D = FMath::FindDeltaAngleDegrees(From, Want), Step = MaxPersonTurnDegPerSec * Dt;
+			if (FMath::Abs(D) > Step && Dt > 0)
+			{
+				FRotator R = T.GetRotation().Rotator(); R.Yaw = From + FMath::Sign(D) * Step;
+				T.SetRotation(R.Quaternion());
+				if (LabState == 1 && Real - E.LastTurnLogReal > 0.1) { E.LastTurnLogReal = Real; UE_LOG(LogHrotDpsWorld, Display, TEXT("lab turn: %s drawn %.0f, HROT %.0f (%.0f to go)"), *E.Name, R.Yaw, Want, D - FMath::Sign(D) * Step); }
+			}
+		}
+		E.bFirstPlace = false; E.LastTurnPlaceReal = Real;
 		if (E.MeshZ != 0) T.AddToTranslation(FVector(0, 0, E.MeshZ));                                                          // and its origin
 		if (E.CrossDrop != 0.f) T.AddToTranslation(FVector(0, 0, E.CrossDrop));   // U-42: a climb's body kept on HROT's ground (ApplyPerson measures it)
 		if (!E.CrossShift.IsZero()) T.AddToTranslation(E.CrossShift);             // U-46: a trench climb-out drawn at the wall (ApplyPerson)
@@ -6308,6 +6428,54 @@ TArray<int32> UHrotDpsWorld::JetShooterIds() const
 
 // ── U-18i: civilians, riders ──
 
+uint8 UHrotDpsWorld::KitSex(const UHrotPersonKit* K) const
+{
+	if (!K) return 0;
+	if (const uint8* Had = KitSexes.Find(K)) return *Had;
+	auto OfMesh = [](const USkeletalMesh* M) -> uint8
+	{
+		if (!M) return 0;
+		const FString N = M->GetName();
+		return N.StartsWith(TEXT("f_")) ? 2 : N.StartsWith(TEXT("m_")) ? 1 : 0;
+	};
+	uint8 Sex = K->GetName().Contains(TEXT("Female")) ? 2 : OfMesh(K->BodyMesh);
+	// a crowd kit: its BodyClass blueprint holds the body (measured on the assets: BP_Person_NN -> m_tal_unw_base / f_tal_nrw_base ...). ⚠ measured
+	// (the lab, 2027-01-02): the child blueprints set it as an OVERRIDE of the parent's component (the inheritable component handler), not in their
+	// own construction script - both are read, the class and its parents, the child's first
+	for (const UBlueprintGeneratedClass* Bp = Cast<UBlueprintGeneratedClass>(K->BodyClass.LoadSynchronous()); Bp && Sex == 0; Bp = Cast<UBlueprintGeneratedClass>(Bp->GetSuperClass()))
+	{
+		if (UInheritableComponentHandler* H = const_cast<UBlueprintGeneratedClass*>(Bp)->GetInheritableComponentHandler(false))
+		{
+			TArray<UActorComponent*> Ts; H->GetAllTemplates(Ts);
+			for (const UActorComponent* T : Ts) if (const USkeletalMeshComponent* C = Cast<USkeletalMeshComponent>(T)) if (const uint8 X = OfMesh(C->GetSkeletalMeshAsset())) { Sex = X; break; }
+		}
+		if (Sex == 0 && Bp->SimpleConstructionScript)
+			for (const USCS_Node* Nd : Bp->SimpleConstructionScript->GetAllNodes())
+				if (const USkeletalMeshComponent* C = Nd ? Cast<USkeletalMeshComponent>(Nd->ComponentTemplate) : nullptr)
+					if (const uint8 X = OfMesh(C->GetSkeletalMeshAsset())) { Sex = X; break; }
+	}
+	KitSexes.Add(K, Sex);
+	UE_LOG(LogHrotDpsWorld, Display, TEXT("body kit %s: sex %s"), *K->GetName(), Sex == 2 ? TEXT("female") : Sex == 1 ? TEXT("male") : TEXT("unknown"));
+	return Sex;
+}
+
+void UHrotDpsWorld::OnAppearance(const FHrotDpsSample& S)
+{
+	const FAppearance& D = *static_cast<const FAppearance*>(S.Data);
+	if (!S.bValid) return;
+	FEnt& E = Ents.FindOrAdd(D.EntityId);
+	const uint8 Sex = D.Sex == SimNetGateway_Protocol_DdsPlayer_SexFemale || D.IsWoman ? 2 : D.Sex == SimNetGateway_Protocol_DdsPlayer_SexMale ? 1 : 0;
+	const bool bChanged = Sex != E.Sex;
+	E.Sex = Sex; E.bHasAppearance = true;
+	// drawn before it came with a body of the other sex: dressed again (the next spawn pass)
+	if (bChanged && Sex != 0 && E.Actor.IsValid() && E.Domain == SimNetGateway_Protocol_DdsPlayer_DomainPerson && E.Kit.IsValid() && KitSex(E.Kit.Get()) != 0 && KitSex(E.Kit.Get()) != Sex)
+	{
+		UE_LOG(LogHrotDpsWorld, Display, TEXT("appearance: %d (%s) is %s - dressed again"), D.EntityId, *E.Name, Sex == 2 ? TEXT("a woman") : TEXT("a man"));
+		E.Actor->Destroy(); E.Actor = nullptr;
+		DeferredSpawns.Add(D.EntityId);
+	}
+}
+
 UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 {
 	// a CIVILIAN gets a crowd body by its id: the same one on every channel. ⭐ HROT CE-6557: a life form of the SISO civilian categories
@@ -6322,14 +6490,28 @@ UHrotPersonKit* UHrotDpsWorld::KitOfPerson(int32 Id, const FEnt& E) const
 			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceOfficer.DA_Person_PoliceOfficer")),
 			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceMale1.DA_Person_PoliceMale1")),
 			HrotLoadRooted<UHrotPersonKit>(TEXT("/Game/Hrot/People/DA_Person_PoliceFemale1.DA_Person_PoliceFemale1")) };
-		if (UHrotPersonKit* K = Police[uint32(Id) % 3]) return K;
+		if (E.Sex == 2 && Police[2]) return Police[2];   // U-104 E: by HROT's sex (the one female body), else by the id
+		if (E.Sex == 1) { if (UHrotPersonKit* K = Police[uint32(Id) % 2]) return K; }
+		else if (UHrotPersonKit* K = Police[uint32(Id) % 3]) return K;
 	}
 	if (const TSoftObjectPtr<UHrotPersonKit>* T = PersonKitsByType.Find(E.TypeId)) if (UHrotPersonKit* K = T->LoadSynchronous()) return K;   // U-62: a type's own body
 	TArray<FString> Parts; E.Dis.ParseIntoArray(Parts, TEXT("."));
 	const int32 PersonCat = Parts.Num() > 3 ? FCString::Atoi(*Parts[3]) : -1;
 	const bool bCivilian = Parts.Num() > 3 && FCString::Atoi(*Parts[0]) == HrotDisCodes::Kind::LifeForm
 		&& ((PersonCat >= HrotDisCodes::LifeFormCategory::CivilianFirst && PersonCat <= HrotDisCodes::LifeFormCategory::CivilianLast) || PersonCat == 2);
-	if (bCivilian && CivilianKits.Num()) return CivilianKits[uint32(Id) % uint32(CivilianKits.Num())].LoadSynchronous();
+	if (bCivilian && CivilianKits.Num())
+	{
+		if (E.Sex != 0)   // U-104 E (live: "Man with a pistol" drawn as a woman): a crowd body of HROT's sex, by his id among those
+		{
+			// a kit known to be of his sex; else one not yet known (it is learnt when dressed - U-104 E); never one known to be the other
+			TArray<UHrotPersonKit*, TInlineAllocator<32>> Of, Unknown;
+			for (const TSoftObjectPtr<UHrotPersonKit>& C : CivilianKits)
+				if (UHrotPersonKit* K = C.LoadSynchronous()) { const uint8 Ks = KitSex(K); if (Ks == E.Sex) Of.Add(K); else if (Ks == 0) Unknown.Add(K); }
+			if (Of.Num()) return Of[uint32(Id) % uint32(Of.Num())];
+			if (Unknown.Num()) return Unknown[uint32(Id) % uint32(Unknown.Num())];
+		}
+		return CivilianKits[uint32(Id) % uint32(CivilianKits.Num())].LoadSynchronous();
+	}
 	// U-32: an IRREGULAR (his type's outfit has no uniform top) gets an insurgent body by his id
 	if (IrregularTypes.Contains(E.TypeId) && IrregularKits.Num()) return IrregularKits[uint32(Id) % uint32(IrregularKits.Num())].LoadSynchronous();
 	return PersonKit.Get();
