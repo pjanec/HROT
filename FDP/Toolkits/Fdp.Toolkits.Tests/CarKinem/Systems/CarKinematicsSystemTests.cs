@@ -5641,6 +5641,50 @@ namespace CarKinem.Tests.Systems
             Assert.True(there, "it never got there:" + log);
         }
 
+        /// <summary>⭐⭐⭐ <c>CE-13461</c> — 1643 at 333 s: back from going round a parked ambulance, 2.5 m beside its path and 7 m before its end, the path stepping aside to its stand between: it runs in to the end without a circle. ⚠ Not red without the farther aim (the
+        /// passing over of what it cannot reach saves it here); the aim itself is railed below.</summary>
+        [Theory]
+        [InlineData(4f, -76f)]
+        [InlineData(4f, -90f)]
+        [InlineData(4.5f, -103f)]
+        [InlineData(3f, -82f)]
+        public void CE13461_BesideItsPath_ItAimsFartherAhead(float beside, float facing)
+        {
+            var (repo, e, pool) = HullWorld(new Vector2(beside, -33.5f), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, facing * MathF.PI / 180f), new[] { new Vector3(0f, -26f, 0f), new Vector3(0f, -36.5f, 0f), new Vector3(1.5f, -39f, 0f), new Vector3(2.1f, -46f, 0f) }, startSpeed: 6f);
+            var nav0 = repo.GetComponent<NavState>(e); nav0.ProgressS = 7.5f; nav0.TargetSpeed = 6f; repo.SetComponent(e, nav0);
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f; car.MaxSteerAngle = (Fdp.Core.Angle)0.6f;
+            repo.SetComponent(e, car); InTheGrid(repo, e);
+            var spatial = new SpatialHashSystem(); var kin = new CarKinematicsSystem(pool);
+            float turned = 0f, most = 0f, least = 0f, last = facing * MathF.PI / 180f; var log = new System.Text.StringBuilder();
+            for (int i = 0; i < 40 * 60 && repo.GetComponent<NavState>(e).HasArrived == 0; i++)
+            {
+                repo.Tick(); spatial.Execute(repo, 1f / 60f); kin.Execute(repo, 1f / 60f);
+                var t = repo.GetComponent<SimTransform>(e); var f = Vector3.Transform(Vector3.UnitX, t.Rotation); float yaw = MathF.Atan2(f.Y, f.X);
+                turned += MathF.IEEERemainder(yaw - last, 2f * MathF.PI); last = yaw; most = MathF.Max(most, turned); least = MathF.Min(least, turned);
+                if (i % 30 == 0) log.Append(System.FormattableString.Invariant($" {i / 60f:F1}s({t.Position.X:F1},{t.Position.Y:F1} {yaw * 57.3f:F0}° s{repo.GetComponent<NavState>(e).ProgressS:F1})"));
+            }
+            bool there = repo.GetComponent<NavState>(e).HasArrived != 0;
+            pool.Dispose(); repo.Dispose();
+            Assert.True(there && (most - least) * 57.3f < 90f, $"there {there}, it turned through {(most - least) * 57.3f:F0}°:" + log);
+        }
+
+        /// <summary>⭐⭐ <c>CE-13461</c> — at a bend a vehicle ON its path aims near (the corner is followed closely, CE-3029); 2.5 m beside it, at least its full lookahead on. 🔴 Red-proof: no farther aim off the path ⇒ row 2.</summary>
+        [Theory]
+        [InlineData(0.3f, false)]
+        [InlineData(2.5f, true)]
+        [InlineData(-4f, true)]
+        public void CE13461_OffItsPath_TheAimIsFartherOn(float beside, bool far)
+        {
+            using var pool = new TrajectoryPoolManager();
+            pool.RegisterTrajectoryWithKey(new[] { new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), new Vector3(10f, 30f, 0f) }, 5);
+            var nav = new NavState { Mode = KinematicsMode.CustomTrajectory, TrajectoryId = 5, TargetSpeed = 6f, ProgressS = 9f };
+            var car = VehiclePresets.GetPreset(VehicleClass.PersonalCar); car.Length = 5.9f; car.Width = 2.2f; car.WheelBase = 3f;
+            var at = new Vector2(9f, beside);
+            var aim = CarKinem.Controllers.HullClearance.AimPoint(pool, in nav, in car, true, 9f, 6f, at);
+            float on = aim.X < 9.99f ? aim.X - 9f : 1f + aim.Y;   // metres of path ahead of it
+            Assert.Equal(far, on >= CarKinematicsSystem.PathLookahead(in car, 6f) - 0.01f);
+        }
+
         /// <summary>⭐ <c>CE-13461</c> — what is never passed over: on open ground the progress goes on past the unreachable point; with a pond on the straight way there, or with the path's own leg in water or over a link, it stays.
         /// 🔴 Red-proofs: the water on the way not asked ⇒ the pond · the legs' marks not asked ⇒ the last two.</summary>
         [Theory]

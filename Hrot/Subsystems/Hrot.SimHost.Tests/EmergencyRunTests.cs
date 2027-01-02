@@ -611,6 +611,28 @@ namespace Hrot.SimHost.Tests
             Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.Working : (byte)EmergencyRunBehavior.Leg.ToStand, s.Leg);
         }
 
+        /// <summary>⭐ <c>CE-13461</c> — at its waiting place in the middle of the street a vehicle stops in its lane, 15 m before it or less, however slowly it comes; farther off it goes on. 🔴 Red-proof: only its stopping distance asked ⇒ row 1.</summary>
+        [Theory]
+        [InlineData(189f, 7.4f, true)]
+        [InlineData(180f, 7.4f, false)]
+        public void CE13461_AtItsWaitingPlace_ItStopsInItsLane(float x, float speed, bool stops)
+        {
+            var w = World();
+            var b = new CarKinem.Road.RoadNetworkBuilder();
+            b.AddNode(new Vector2(0, 0)); b.AddNode(new Vector2(400, 0));
+            b.AddSegment(new Vector2(0, 0), new Vector2(400, 0), new Vector2(400, 0), new Vector2(400, 0), 14f, 3.2f, 4, 0, 1);
+            using var holder = new CarKinem.Road.RoadNetworkHolder(b.Build(25f, 40, 40), takeOwnership: true);
+            w.SetSingletonManaged(holder);
+            var v = Vehicle(w, new Vector3(x, -4.8f, 0));
+            w.AddComponent(v, new SimVelocity { Linear = new Vector3(speed, 0, 0) });
+            var p = new EmergencyRunBehavior.EmergencyRunParams { Rvp = new Vector3(200, 0, 0), Stand = new Vector3(380, 0, 0), Speed = 12f };
+            var s = new EmergencyRunBehavior.EmergencyRunState { Leg = (byte)EmergencyRunBehavior.Leg.ToRvp, Issued = 1 };
+            ref var channel = ref w.GetComponentRW<LocomotionChannel>(v);
+            channel.Status = NodeStatus.Running;
+            EmergencyRunBehavior.Tick(ref p, ref s, v, w);
+            Assert.Equal(stops ? (byte)EmergencyRunBehavior.Leg.AtRvp : (byte)EmergencyRunBehavior.Leg.ToRvp, s.Leg);
+        }
+
         /// <summary>⭐ <c>CE-18123</c> — not called in and on its own way, it stops at the scene's edge; farther off, or driven by the traffic, it goes on to the rendezvous.
         /// 🔴 Red-proofs: the rule dropped ⇒ row 1 · its distance dropped ⇒ row 2 · its traffic test dropped ⇒ row 3.</summary>
         [Theory]
